@@ -1,0 +1,149 @@
+import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+Widget _wrap({
+  required TextEditingController controller,
+  VoidCallback? onSend,
+  VoidCallback? onAttach,
+  VoidCallback? onMic,
+  bool enabled = true,
+  TextDirection direction = TextDirection.ltr,
+}) {
+  return MaterialApp(
+    home: Directionality(
+      textDirection: direction,
+      child: Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: AppChatInputBar(
+            controller: controller,
+            hintText: 'Ask Aqdy about the terms',
+            onSend: onSend ?? () {},
+            onAttach: onAttach ?? () {},
+            onMic: onMic,
+            enabled: enabled,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('shows the hint, send, mic and attach actions', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_wrap(controller: controller, onMic: () {}));
+
+    expect(find.text('Ask Aqdy about the terms'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+    expect(find.byIcon(Icons.mic_none), findsOneWidget);
+    expect(find.byIcon(Icons.attach_file), findsOneWidget);
+  });
+
+  testWidgets('keeps the input borderless', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_wrap(controller: controller));
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration?.border, InputBorder.none);
+    expect(field.decoration?.enabledBorder, InputBorder.none);
+    expect(field.decoration?.focusedBorder, InputBorder.none);
+  });
+
+  testWidgets('typing updates the controller and send reports the tap', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    var sends = 0;
+    var attaches = 0;
+
+    await tester.pumpWidget(
+      _wrap(
+        controller: controller,
+        onSend: () => sends++,
+        onAttach: () => attaches++,
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'Check clause 4');
+    expect(controller.text, 'Check clause 4');
+
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.tap(find.byIcon(Icons.attach_file));
+    await tester.pump();
+
+    expect(sends, 1);
+    expect(attaches, 1);
+  });
+
+  testWidgets('lays out in RTL without overflowing a narrow screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320 * 3, 200 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _wrap(controller: controller, onMic: () {}, direction: TextDirection.rtl),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('stays above the on-screen keyboard when hosted in the body', (
+    tester,
+  ) async {
+    // 360 x 800 logical screen with a 300dp tall keyboard.
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    addTearDown(tester.view.reset);
+
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    // The supported placement: last child of the body, content above it.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const Expanded(child: SizedBox.expand()),
+              AppChatInputBar(
+                controller: controller,
+                hintText: 'Ask Aqdy about the terms',
+                onSend: () {},
+                onAttach: () {},
+              ),
+            ],
+          ),
+          bottomNavigationBar: const SizedBox(height: 80),
+        ),
+      ),
+    );
+
+    const keyboardTop = 800.0 - 300.0;
+    final bar = find.byType(AppChatInputBar);
+
+    expect(
+      tester.getBottomLeft(bar).dy,
+      lessThanOrEqualTo(keyboardTop),
+      reason: 'the composer must sit above the keyboard, not under it',
+    );
+    expect(
+      tester.getTopLeft(bar).dy,
+      greaterThanOrEqualTo(0),
+      reason: 'the composer must stay on screen',
+    );
+  });
+}

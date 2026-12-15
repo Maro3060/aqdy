@@ -1,0 +1,74 @@
+# Task: shared widgets (header, bottom nav, chat composer)
+
+- **Branch:** `feature/shared/widgets`
+- **Feature:** `shared`
+- **Dev:** marwa
+- **Goal:** Provide the shared shell widgets (`AppHeader`, `AppBottomNav`,
+  `AppChatInputBar`), each covered by widget tests, so feature screens can be
+  built against them.
+
+## Scope declaration
+
+- `lib/shared/widgets/**`
+- `test/shared/**`
+- this file
+
+Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
+`lib/features/**`, any feature ARB file, `android/**`, `pubspec.yaml`.
+
+## Tests
+
+- [x] `AppBottomNav` renders labels, highlights the current item, reports taps
+- [x] `AppHeader` renders brand/badge/language/help, fires callbacks, no overflow in RTL
+- [x] `AppChatInputBar` renders hint/send/mic/attach, has no inner input border,
+      reports send and attach, no overflow in RTL
+
+## Steps / TODO
+
+- [x] 1. Fix `AppBottomNav` import (`flutter/material.dart` -> `material_ui`) so it
+      shares `MaterialLocalizations` with the app shell; add tests
+- [x] 2. Add `AppHeader` (sparkle mark, "Aqdy AI", language pill, help action)
+- [x] 3. Add `AppChatInputBar` (floating pill: send, mic, borderless field, attach)
+- [ ] 4. Theme: reverted at the dev's request (blue theme removed)
+- [ ] Final: definition of done (AGENTS.md section 11)
+
+## Shared-code proposals
+
+
+### Proposal: put the cross-drive Kotlin workaround in the repo
+
+- File: `android/gradle.properties`
+- Why: on Windows, when the project is not on the same drive as the pub cache,
+  `:shared_preferences_android:compileDebugKotlin` fails with
+  `IllegalArgumentException: this and base files have different roots`.
+  Currently worked around only on this machine via
+  `~/.gradle/gradle.properties`, so every other dev/CI on Windows hits it.
+
+```diff
+ org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=4G -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError
+ android.useAndroidX=true
++# Different drive than the pub cache -> Kotlin incremental cache cannot
++# relativize source paths. See AGENTS.md task file for details.
++kotlin.incremental=false
+```
+
+## Observed issues (not fixed)
+
+- `android/`: Kotlin `2.4.10` is flagged as soon-to-be-unsupported by the Flutter
+  tool; needs `2.4.20+` in `android/settings.gradle`.
+- `lib/core/l10n/l10n.dart` has an empty delegate list, so no feature strings are
+  registered yet; the shared widgets therefore take all text as parameters.
+- `lib/app.dart` still ships the Flutter counter template as its home screen.
+- **Keyboard covers a bottom-bar host:** `Scaffold.bottomNavigationBar` is pinned
+  to the bottom of the screen, so anything passed there (composer, nav bar) is
+  hidden by the on-screen keyboard. `AppChatInputBar` must be hosted in
+  `Scaffold.body`; the chat feature should follow this when it builds the real
+  screen.
+
+## Progress log
+
+- 2026-12-15: fixed `AppBottomNav` import, added `AppHeader`; tests green.
+- 2026-12-15: blue `AppTheme` added then reverted on request.
+- 2026-12-15: added `AppChatInputBar` (mockup pill, inner input border removed).
+- 2026-12-15: composer moved from `bottomNavigationBar` into the body so the
+  keyboard no longer hides it.

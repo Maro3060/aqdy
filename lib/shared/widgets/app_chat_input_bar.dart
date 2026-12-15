@@ -1,0 +1,145 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Floating chat composer.
+///
+/// Layout: send button, microphone, borderless text field, attach button — all
+/// inside one elevated pill. Colors come from [Theme]; every visible string
+/// comes from the caller so the widget stays localization-agnostic.
+///
+/// Placement matters: keep this inside the `Scaffold.body` (for example as the
+/// last child of a `Column`, with the message list in an `Expanded` above it).
+/// A widget passed to `Scaffold.bottomNavigationBar` is pinned to the bottom of
+/// the screen and is covered by the on-screen keyboard, whereas the body is
+/// resized above [MediaQuery.viewInsets] while the field is focused.
+class AppChatInputBar extends StatelessWidget {
+  const AppChatInputBar({
+    super.key,
+    required this.controller,
+    required this.hintText,
+    required this.onSend,
+    required this.onAttach,
+    this.onMic,
+    this.sendTooltip,
+    this.attachTooltip,
+    this.micTooltip,
+    this.minLines = 1,
+    this.maxLines = 5,
+    this.enabled = true,
+  });
+
+  final TextEditingController controller;
+
+  /// Placeholder shown while the field is empty.
+  final String hintText;
+
+  final VoidCallback onSend;
+  final VoidCallback onAttach;
+
+  /// Omitted when voice input is not available.
+  final VoidCallback? onMic;
+
+  final String? sendTooltip;
+  final String? attachTooltip;
+  final String? micTooltip;
+
+  final int minLines;
+  final int maxLines;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.14),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Material(
+            color: colors.primary,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: enabled ? onSend : null,
+              child: Tooltip(
+                message: sendTooltip ?? '',
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.arrow_upward,
+                    size: 22,
+                    color: enabled
+                        ? colors.onPrimary
+                        : colors.onPrimary.withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (onMic != null)
+            IconButton(
+              onPressed: enabled ? onMic : null,
+              tooltip: micTooltip,
+              icon: const Icon(Icons.mic_none, size: 22),
+              color: colors.onSurfaceVariant,
+              padding: EdgeInsets.zero,
+            ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 4, 6),
+              child: TextField(
+                controller: controller,
+                enabled: enabled,
+                minLines: minLines,
+                maxLines: maxLines,
+                textInputAction: TextInputAction.newline,
+                keyboardType: TextInputType.multiline,
+                style: theme.textTheme.bodyMedium,
+                decoration: InputDecoration(
+                  hintText: hintText,
+                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  contentPadding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: enabled ? onAttach : null,
+            tooltip: attachTooltip,
+            icon: const Icon(Icons.attach_file, size: 20),
+            style: IconButton.styleFrom(
+              foregroundColor: colors.onSurfaceVariant,
+              side: BorderSide(color: colors.outlineVariant),
+              fixedSize: const Size(40, 40),
+              padding: EdgeInsets.zero,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
