@@ -25,6 +25,7 @@ class AppChatInputBar extends StatelessWidget {
     this.minLines = 1,
     this.maxLines = 5,
     this.enabled = true,
+    this.canSend,
   });
 
   final TextEditingController controller;
@@ -45,6 +46,42 @@ class AppChatInputBar extends StatelessWidget {
   final int minLines;
   final int maxLines;
   final bool enabled;
+
+  /// Whether the send action is available.
+  ///
+  /// Defaults to `null`, meaning the button enables itself as soon as the field
+  /// holds at least one non-whitespace character, and disables again when the
+  /// field is empty. Pass an explicit value to also block sending for other
+  /// reasons (for example while a reply is still streaming).
+  final bool? canSend;
+
+  bool _resolveCanSend(TextEditingValue value) =>
+      enabled && (canSend ?? value.text.trim().isNotEmpty);
+
+  Widget _buildSendButton(ColorScheme colors, bool isSendEnabled) {
+    return Material(
+      color: isSendEnabled ? colors.primary : colors.surfaceContainerHighest,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: isSendEnabled ? onSend : null,
+        child: Tooltip(
+          message: sendTooltip ?? '',
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              Icons.arrow_upward,
+              size: 22,
+              color: isSendEnabled
+                  ? colors.onPrimary
+                  : colors.onSurfaceVariant.withValues(alpha: 0.38),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,27 +104,10 @@ class AppChatInputBar extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Material(
-            color: colors.primary,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: enabled ? onSend : null,
-              child: Tooltip(
-                message: sendTooltip ?? '',
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    Icons.arrow_upward,
-                    size: 22,
-                    color: enabled
-                        ? colors.onPrimary
-                        : colors.onPrimary.withValues(alpha: 0.5),
-                  ),
-                ),
-              ),
-            ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) =>
+                _buildSendButton(colors, _resolveCanSend(value)),
           ),
           if (onMic != null)
             IconButton(

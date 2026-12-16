@@ -73,6 +73,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Check clause 4');
     expect(controller.text, 'Check clause 4');
+    await tester.pump();
 
     await tester.tap(find.byIcon(Icons.arrow_upward));
     await tester.tap(find.byIcon(Icons.attach_file));
@@ -80,6 +81,78 @@ void main() {
 
     expect(sends, 1);
     expect(attaches, 1);
+  });
+
+  testWidgets('send is disabled while the field is empty', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    var sends = 0;
+
+    await tester.pumpWidget(
+      _wrap(controller: controller, onSend: () => sends++),
+    );
+
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.pump();
+    expect(sends, 0, reason: 'nothing to send with an empty field');
+
+    await tester.enterText(find.byType(TextField), 'a');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.pump();
+    expect(sends, 1, reason: 'a single character enables send');
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.pump();
+    expect(sends, 1, reason: 'clearing the field disables send again');
+  });
+
+  testWidgets('whitespace alone does not enable send', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    var sends = 0;
+
+    await tester.pumpWidget(
+      _wrap(controller: controller, onSend: () => sends++),
+    );
+
+    for (final blank in [' ', '   ', '\n']) {
+      await tester.enterText(find.byType(TextField), blank);
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+    }
+
+    expect(sends, 0);
+  });
+
+  testWidgets('an explicit canSend: false wins over non-empty text', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'Check clause 4');
+    addTearDown(controller.dispose);
+    var sends = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppChatInputBar(
+            controller: controller,
+            hintText: 'Ask Aqdy about the terms',
+            onSend: () => sends++,
+            onAttach: () {},
+            canSend: false,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.pump();
+
+    expect(sends, 0);
   });
 
   testWidgets('lays out in RTL without overflowing a narrow screen', (

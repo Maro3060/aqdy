@@ -21,7 +21,8 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
 - [x] `AppBottomNav` renders labels, highlights the current item, reports taps
 - [x] `AppHeader` renders brand/badge/language/help, fires callbacks, no overflow in RTL
 - [x] `AppChatInputBar` renders hint/send/mic/attach, has no inner input border,
-      reports send and attach, no overflow in RTL
+      reports send and attach, no overflow in RTL, keeps send disabled until the
+      field has a non-whitespace character, stays above the keyboard
 
 ## Steps / TODO
 
@@ -72,3 +73,5 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
 - 2026-12-15: added `AppChatInputBar` (mockup pill, inner input border removed).
 - 2026-12-15: composer moved from `bottomNavigationBar` into the body so the
   keyboard no longer hides it.
+- 2026-12-16: send button disabled until the field holds a non-whitespace
+  character; optional `canSend` override for streaming states.

@@ -135,6 +135,7 @@ class _PreviewHomeState extends State<_PreviewHome> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(_composerController.text)),
                       );
+                      _composerController.clear();
                     },
                     onAttach: () {
                       ScaffoldMessenger.of(context).showSnackBar(
