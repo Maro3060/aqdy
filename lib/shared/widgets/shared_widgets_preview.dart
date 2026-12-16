@@ -6,6 +6,7 @@
 import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
+import 'package:aqdy/shared/widgets/app_notification_card.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:aqdy/shared/widgets/app_text_field.dart';
 import 'package:material_ui/material_ui.dart';
@@ -138,6 +139,24 @@ class _PreviewHomeState extends State<_PreviewHome> {
                             AppPrimaryButton(
                               label: _isArabic ? 'تسجيل الدخول' : 'Log in',
                               onPressed: () {},
+                            ),
+                            const SizedBox(height: 24),
+                            AppNotificationCard(
+                              title: _isArabic
+                                  ? 'ملف PDF جاهز'
+                                  : 'PDF Export Ready',
+                              timestamp: _isArabic
+                                  ? 'قبل ١٢ دقيقة'
+                                  : '12 mins ago',
+                              message: _isArabic
+                                  ? 'تم إنشاء ملف PDF للقراءة فقط مع أختام '
+                                        'توقيع رقمية موثّقة.'
+                                  : 'Your read-only PDF has been generated '
+                                        'with verified digital sign-seals.',
+                              actionLabel: _isArabic
+                                  ? 'تحميل PDF'
+                                  : 'Download PDF',
+                              onActionTap: () {},
                             ),
                           ],
                         ),

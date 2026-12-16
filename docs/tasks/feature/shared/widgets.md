@@ -4,8 +4,9 @@
 - **Feature:** `shared`
 - **Dev:** marwa
 - **Goal:** Provide the shared shell widgets (`AppHeader`, `AppBottomNav`,
-  `AppChatInputBar`), each covered by widget tests, so feature screens can be
-  built against them.
+  `AppChatInputBar`) and the shared UI atoms the feature screens build against
+  (`AppPrimaryButton`, `AppTextField`, `AppNotificationCard`), each covered by
+  widget tests.
 
 ## Scope declaration
 
@@ -27,6 +28,9 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
       when disabled, uses the brand gradient + stadium shape, mirrors in RTL
 - [x] `AppTextField` renders hint/leading icon, feeds the controller, is filled
       and rounded, uses primary for focus and error for errors, obscures, RTL-safe
+- [x] `AppNotificationCard` renders title/timestamp/message/action, hides the
+      optional parts, reports card and action taps without bubbling, is rounded
+      and outlined by theme colors, RTL-safe
 
 ## Steps / TODO
 
@@ -34,7 +38,10 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
       shares `MaterialLocalizations` with the app shell; add tests
 - [x] 2. Add `AppHeader` (sparkle mark, "Aqdy AI", language pill, help action)
 - [x] 3. Add `AppChatInputBar` (floating pill: send, mic, borderless field, attach)
-- [ ] 4. Theme: reverted at the dev's request (blue theme removed)
+- [x] 4. Theme: reverted at the dev's request (blue theme removed)
+- [x] 5. Add `AppPrimaryButton` (brand gradient, stadium, disabled state, RTL)
+- [x] 6. Add `AppTextField` (filled, rounded, leading icon, focus/error borders)
+- [x] 7. Add `AppNotificationCard` (title, timestamp, message, pill action)
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
@@ -97,3 +104,5 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
   `matchTextDirection` (adding a manual flip cancels the framework mirror).
 - 2026-12-16: added `AppTextField` (filled, rounded, leading icon, focus/error
   borders) and stacked it above the button in the preview.
+- 2026-12-16: added `AppNotificationCard` (outlined rounded card, relative
+  timestamp, optional leading icon and pill action).
