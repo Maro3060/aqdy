@@ -25,6 +25,8 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
       field has a non-whitespace character, stays above the keyboard
 - [x] `AppPrimaryButton` renders the label and arrow, reports taps, renders inert
       when disabled, uses the brand gradient + stadium shape, mirrors in RTL
+- [x] `AppTextField` renders hint/leading icon, feeds the controller, is filled
+      and rounded, uses primary for focus and error for errors, obscures, RTL-safe
 
 ## Steps / TODO
 
@@ -93,3 +95,5 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
   RTL: gradient stops are resolved to plain alignments because a `BoxDecoration`
   paints gradients with a null text direction; the arrow is left to `Icon`'s
   `matchTextDirection` (adding a manual flip cancels the framework mirror).
+- 2026-12-16: added `AppTextField` (filled, rounded, leading icon, focus/error
+  borders) and stacked it above the button in the preview.

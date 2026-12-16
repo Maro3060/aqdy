@@ -7,6 +7,7 @@ import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
+import 'package:aqdy/shared/widgets/app_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const _PreviewApp());
@@ -66,10 +67,12 @@ class _PreviewHomeState extends State<_PreviewHome> {
   int _index = 0;
   bool _isArabic = false;
   final _composerController = TextEditingController();
+  final _emailController = TextEditingController();
 
   @override
   void dispose() {
     _composerController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -121,9 +124,22 @@ class _PreviewHomeState extends State<_PreviewHome> {
                         padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: 24,
                         ),
-                        child: AppPrimaryButton(
-                          label: _isArabic ? 'تسجيل الدخول' : 'Log in',
-                          onPressed: () {},
+                        child: Column(
+                          children: [
+                            AppTextField(
+                              controller: _emailController,
+                              hintText: _isArabic
+                                  ? 'محامٍ@شركة.com أو اسم المستخدم'
+                                  : 'lawyer@firm.com or username',
+                              leadingIcon: Icons.person_outline,
+                              keyboardType: TextInputType.emailAddress,
+                            ),
+                            const SizedBox(height: 16),
+                            AppPrimaryButton(
+                              label: _isArabic ? 'تسجيل الدخول' : 'Log in',
+                              onPressed: () {},
+                            ),
+                          ],
                         ),
                       ),
                     ],
