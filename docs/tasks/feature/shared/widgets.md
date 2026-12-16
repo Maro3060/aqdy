@@ -23,6 +23,8 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
 - [x] `AppChatInputBar` renders hint/send/mic/attach, has no inner input border,
       reports send and attach, no overflow in RTL, keeps send disabled until the
       field has a non-whitespace character, stays above the keyboard
+- [x] `AppPrimaryButton` renders the label and arrow, reports taps, renders inert
+      when disabled, uses the brand gradient + stadium shape, mirrors in RTL
 
 ## Steps / TODO
 
@@ -34,6 +36,18 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
+
+### Proposal: shared string set for the shared widgets
+
+- Files: `lib/core/l10n/` (protected) — e.g. `shared_en.arb` / `shared_ar.arb`
+- Why: `AppHeader`, `AppBottomNav`, `AppChatInputBar` and `AppPrimaryButton` all
+  take their text as parameters, which is correct, but there is no shared string
+  source yet (`lib/core/l10n/l10n.dart` registers no delegates). Every host has
+  to hardcode the text, which is why the preview currently carries literals like
+  `Log in` / `تسجيل الدخول`.
+- Ask: add a shared ARB pair with `logIn`, `send`, `attach`, `inputHint`, `help`
+  and expose `context.sharedL10n` so feature screens and `lib/shared` demos read
+  the same strings. Generate with `tool/gen_l10n.sh`.
 
 
 ### Proposal: put the cross-drive Kotlin workaround in the repo
@@ -75,3 +89,7 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/core/**`,
   keyboard no longer hides it.
 - 2026-12-16: send button disabled until the field holds a non-whitespace
   character; optional `canSend` override for streaming states.
+- 2026-12-16: added `AppPrimaryButton` (blue-to-violet gradient, stadium shape).
+  RTL: gradient stops are resolved to plain alignments because a `BoxDecoration`
+  paints gradients with a null text direction; the arrow is left to `Icon`'s
+  `matchTextDirection` (adding a manual flip cancels the framework mirror).

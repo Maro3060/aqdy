@@ -6,6 +6,7 @@
 import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
+import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const _PreviewApp());
@@ -114,6 +115,16 @@ class _PreviewHomeState extends State<_PreviewHome> {
                       Text(
                         'Selected index: $_index',
                         style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 32),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 24,
+                        ),
+                        child: AppPrimaryButton(
+                          label: _isArabic ? 'تسجيل الدخول' : 'Log in',
+                          onPressed: () {},
+                        ),
                       ),
                     ],
                   ),
