@@ -1,3 +1,4 @@
+import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +8,10 @@ Widget _wrap({
   String label = 'Log in',
   IconData? icon = Icons.arrow_forward,
   TextDirection direction = TextDirection.ltr,
+  AppBrandColors? brand,
 }) {
   return MaterialApp(
+    theme: ThemeData(extensions: [?brand]),
     home: Directionality(
       textDirection: direction,
       child: Scaffold(
@@ -70,7 +73,10 @@ void main() {
     final decoration = ink.decoration! as BoxDecoration;
     final gradient = decoration.gradient! as LinearGradient;
 
-    expect(gradient.colors, AppPrimaryButton.brandGradient.colors);
+    expect(gradient.colors, [
+      AppBrandColors.brand.gradientStart,
+      AppBrandColors.brand.gradientEnd,
+    ]);
     // Stops are resolved to plain alignments so the decoration cannot fall back
     // to LTR: LTR runs left -> right.
     expect(gradient.begin, Alignment.centerLeft);
@@ -84,15 +90,14 @@ void main() {
     );
 
     final ink = tester.widget<Ink>(find.byType(Ink));
-    final gradient = (ink.decoration! as BoxDecoration).gradient! as LinearGradient;
+    final gradient =
+        (ink.decoration! as BoxDecoration).gradient! as LinearGradient;
 
     expect(gradient.begin, Alignment.centerRight);
     expect(gradient.end, Alignment.centerLeft);
   });
 
-  testWidgets('leaves arrow mirroring to the framework in RTL', (
-    tester,
-  ) async {
+  testWidgets('leaves arrow mirroring to the framework in RTL', (tester) async {
     await tester.pumpWidget(
       _wrap(onPressed: () {}, direction: TextDirection.rtl),
     );
@@ -104,10 +109,7 @@ void main() {
       reason: 'Material arrows are mirrored by Icon when in RTL',
     );
     expect(
-      find.ancestor(
-        of: find.byType(Icon),
-        matching: find.byType(Transform),
-      ),
+      find.ancestor(of: find.byType(Icon), matching: find.byType(Transform)),
       findsNothing,
       reason: 'a manual flip would cancel the framework mirror',
     );
@@ -124,5 +126,45 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('takes its colors from the AppBrandColors theme extension', (
+    tester,
+  ) async {
+    const brand = AppBrandColors(
+      gradientStart: Color(0xFF111111),
+      gradientEnd: Color(0xFF222222),
+      onGradient: Color(0xFF333333),
+    );
+    await tester.pumpWidget(_wrap(onPressed: () {}, brand: brand));
+
+    final ink = tester.widget<Ink>(find.byType(Ink));
+    final gradient =
+        (ink.decoration! as BoxDecoration).gradient! as LinearGradient;
+    expect(gradient.colors, [brand.gradientStart, brand.gradientEnd]);
+    expect(
+      tester.widget<Text>(find.text('Log in')).style?.color,
+      brand.onGradient,
+    );
+    expect(tester.widget<Icon>(find.byType(Icon)).color, brand.onGradient);
+  });
+
+  testWidgets('is announced as one button with its label once', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_wrap(onPressed: () {}));
+
+    expect(
+      tester.getSemantics(find.byType(AppPrimaryButton)),
+      matchesSemantics(
+        label: 'Log in',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    handle.dispose();
   });
 }

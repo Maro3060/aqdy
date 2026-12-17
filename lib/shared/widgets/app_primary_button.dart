@@ -1,9 +1,10 @@
+import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Primary call-to-action button.
 ///
-/// Full-width and stadium-shaped, filled with the Aqdy blue-to-violet brand
-/// gradient and a trailing arrow. The gradient runs start-to-end and the arrow
+/// Full-width and stadium-shaped, filled with the Aqdy brand gradient from the
+/// [AppBrandColors] theme extension and a trailing arrow. The gradient runs start-to-end and the arrow
 /// mirrors, so the whole button flips with the text direction in Arabic.
 class AppPrimaryButton extends StatelessWidget {
   const AppPrimaryButton({
@@ -13,18 +14,8 @@ class AppPrimaryButton extends StatelessWidget {
     this.icon = Icons.arrow_forward,
     this.height = 56,
     this.gradient,
-    this.foregroundColor = Colors.white,
+    this.foregroundColor,
   });
-
-  /// Brand gradient used when [gradient] is not supplied.
-  ///
-  /// It is a brand asset rather than a theme token, so it lives here; pass
-  /// [gradient] to override it.
-  static const LinearGradient brandGradient = LinearGradient(
-    begin: AlignmentDirectional.centerStart,
-    end: AlignmentDirectional.centerEnd,
-    colors: [Color(0xFF2B4FE8), Color(0xFF9B2BE8)],
-  );
 
   final String label;
 
@@ -36,16 +27,17 @@ class AppPrimaryButton extends StatelessWidget {
 
   final double height;
 
-  /// Overrides [brandGradient].
+  /// Overrides the theme's [AppBrandColors.gradient].
   final Gradient? gradient;
 
-  /// Text and icon color; white is the designed on-gradient color.
-  final Color foregroundColor;
+  /// Text and icon color; defaults to the theme's [AppBrandColors.onGradient].
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final brand = theme.extension<AppBrandColors>() ?? AppBrandColors.brand;
     final isEnabled = onPressed != null;
     final radius = BorderRadius.circular(height / 2);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
@@ -53,7 +45,7 @@ class AppPrimaryButton extends StatelessWidget {
     // Resolve the directional stops ourselves: a BoxDecoration is painted with
     // a null text direction in this path, which silently falls back to LTR.
     final paintDirection = isRtl ? TextDirection.rtl : TextDirection.ltr;
-    final sourceGradient = gradient ?? brandGradient;
+    final sourceGradient = gradient ?? brand.gradient;
     final resolvedGradient = sourceGradient is LinearGradient
         ? LinearGradient(
             begin: sourceGradient.begin.resolve(paintDirection),
@@ -67,7 +59,7 @@ class AppPrimaryButton extends StatelessWidget {
 
     final textStyle = theme.textTheme.titleMedium?.copyWith(
       color: isEnabled
-          ? foregroundColor
+          ? foregroundColor ?? brand.onGradient
           : colors.onSurfaceVariant.withValues(alpha: 0.6),
       fontWeight: FontWeight.w600,
     );
@@ -92,32 +84,32 @@ class AppPrimaryButton extends StatelessWidget {
             onTap: onPressed,
             child: Padding(
               padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      style: textStyle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
+              // The outer Semantics already carries the label: exclude the
+              // Text so screen readers do not announce it twice.
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: textStyle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                  if (icon != null) ...[
-                    const SizedBox(width: 8),
-                    // No manual Transform here: Material's directional glyphs
-                    // (Icons.arrow_forward has matchTextDirection: true) are
-                    // already mirrored by Icon in RTL. Flipping on top of that
-                    // would cancel the framework's mirror and point the wrong
-                    // way in Arabic.
-                    Icon(
-                      icon,
-                      size: 20,
-                      color: textStyle?.color,
-                    ),
+                    if (icon != null) ...[
+                      const SizedBox(width: 8),
+                      // No manual Transform here: Material's directional glyphs
+                      // (Icons.arrow_forward has matchTextDirection: true) are
+                      // already mirrored by Icon in RTL. Flipping on top of that
+                      // would cancel the framework's mirror and point the wrong
+                      // way in Arabic.
+                      Icon(icon, size: 20, color: textStyle?.color),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

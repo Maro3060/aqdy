@@ -26,5 +26,11 @@
   "@timeDaysAgo": {
     "description": "Relative time in days, used up to 6 days; older dates show the date.",
     "placeholders": { "count": { "type": "int" } }
-  }
+  },
+  "sendMessageLabel": "إرسال الرسالة",
+  "@sendMessageLabel": { "description": "Accessibility label and tooltip of the send button in the chat input bar." },
+  "attachFileLabel": "إرفاق ملف",
+  "@attachFileLabel": { "description": "Accessibility label and tooltip of the attach button in the chat input bar." },
+  "voiceInputLabel": "إدخال صوتي",
+  "@voiceInputLabel": { "description": "Accessibility label and tooltip of the microphone button in the chat input bar." }
 }

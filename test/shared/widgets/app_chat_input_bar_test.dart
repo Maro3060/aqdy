@@ -1,3 +1,4 @@
+import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,8 +10,18 @@ Widget _wrap({
   VoidCallback? onMic,
   bool enabled = true,
   TextDirection direction = TextDirection.ltr,
+  String? sendTooltip,
+  String? attachTooltip,
+  String? micTooltip,
+  Locale locale = const Locale('en'),
 }) {
   return MaterialApp(
+    locale: locale,
+    supportedLocales: const [Locale('en'), Locale('ar')],
+    localizationsDelegates: [
+      ...featureL10nDelegates,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
     home: Directionality(
       textDirection: direction,
       child: Scaffold(
@@ -23,12 +34,18 @@ Widget _wrap({
             onAttach: onAttach ?? () {},
             onMic: onMic,
             enabled: enabled,
+            sendTooltip: sendTooltip,
+            attachTooltip: attachTooltip,
+            micTooltip: micTooltip,
           ),
         ),
       ),
     ),
   );
 }
+
+Finder _tooltip(String message) =>
+    find.byWidgetPredicate((w) => w is Tooltip && w.message == message);
 
 void main() {
   testWidgets('shows the hint, send, mic and attach actions', (tester) async {
@@ -137,6 +154,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: featureL10nDelegates,
         home: Scaffold(
           body: AppChatInputBar(
             controller: controller,
@@ -188,6 +206,7 @@ void main() {
     // The supported placement: last child of the body, content above it.
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: featureL10nDelegates,
         home: Scaffold(
           body: Column(
             children: [
@@ -218,5 +237,86 @@ void main() {
       greaterThanOrEqualTo(0),
       reason: 'the composer must stay on screen',
     );
+  });
+
+  testWidgets('send button has a default label when no tooltip is given', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_wrap(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Send message'), findsOneWidget);
+    expect(_tooltip('Send message'), findsOneWidget);
+  });
+
+  testWidgets('send button default label is translated', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _wrap(controller: controller, locale: const Locale('ar')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('إرسال الرسالة'), findsOneWidget);
+  });
+
+  testWidgets('send button uses the given tooltip', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_wrap(controller: controller, sendTooltip: 'Ask'));
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('Ask'), findsOneWidget);
+    expect(_tooltip('Send message'), findsNothing);
+  });
+
+  testWidgets('attach and mic have default labels when no tooltip is given', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_wrap(controller: controller, onMic: () {}));
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('Attach file'), findsOneWidget);
+    expect(_tooltip('Voice input'), findsOneWidget);
+  });
+
+  testWidgets('attach and mic default labels are translated', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _wrap(controller: controller, onMic: () {}, locale: const Locale('ar')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('إرفاق ملف'), findsOneWidget);
+    expect(_tooltip('إدخال صوتي'), findsOneWidget);
+  });
+
+  testWidgets('attach and mic use the given tooltips', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _wrap(
+        controller: controller,
+        onMic: () {},
+        attachTooltip: 'Add',
+        micTooltip: 'Speak',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('Add'), findsOneWidget);
+    expect(_tooltip('Speak'), findsOneWidget);
+    expect(_tooltip('Attach file'), findsNothing);
   });
 }
