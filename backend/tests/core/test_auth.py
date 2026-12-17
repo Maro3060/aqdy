@@ -1,0 +1,89 @@
+import pytest
+from flask import g
+
+from app.core.auth import require_auth
+
+
+@pytest.fixture
+def auth_app(app):
+    @app.get("/t/me")
+    @require_auth
+    def me():
+        return {"uid": g.user_id, "email": g.token_email}
+
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+    return app
+
+
+@pytest.fixture
+def auth_client(auth_app):
+    return auth_app.test_client()
+
+
+def _code(resp):
+    assert resp.mimetype == "application/json"
+    return resp.get_json()["error"]["code"]
+
+
+def test_no_header_is_401_and_verify_not_called(auth_client, fake_firebase):
+    resp = auth_client.get("/t/me")
+    assert resp.status_code == 401
+    assert _code(resp) == "unauthorized"
+    assert fake_firebase.calls == []
+
+
+@pytest.mark.parametrize("header", ["Basic abc", "Bearer ", "Bearer", "Bearer  ", "good-token"])
+def test_malformed_header_is_401(auth_client, fake_firebase, header):
+    resp = auth_client.get("/t/me", headers={"Authorization": header})
+    assert resp.status_code == 401
+    assert _code(resp) == "unauthorized"
+
+
+def test_bad_token_is_401(auth_client, fake_firebase):
+    resp = auth_client.get("/t/me", headers={"Authorization": "Bearer bad"})
+    assert resp.status_code == 401
+    assert _code(resp) == "unauthorized"
+
+
+def test_good_token_sets_user(auth_client, fake_firebase, auth_header):
+    resp = auth_client.get("/t/me", headers=auth_header)
+    assert resp.status_code == 200
+    assert resp.get_json() == {"uid": "user-1", "email": "u1@example.com"}
+    assert fake_firebase.calls == ["good-token"]
+
+
+def test_lowercase_bearer_accepted(auth_client, fake_firebase):
+    resp = auth_client.get("/t/me", headers={"Authorization": "bearer good-token"})
+    assert resp.status_code == 200
+    assert resp.get_json()["uid"] == "user-1"
+
+
+def test_expired_token_is_401(auth_client, fake_firebase):
+    from firebase_admin import auth as fb_auth
+
+    fake_firebase.raise_next(fb_auth.ExpiredIdTokenError("expired", cause=None))
+    resp = auth_client.get("/t/me", headers={"Authorization": "Bearer good-token"})
+    assert resp.status_code == 401
+    assert _code(resp) == "unauthorized"
+
+
+def test_revoked_token_is_401(auth_client, fake_firebase):
+    from firebase_admin import auth as fb_auth
+
+    fake_firebase.raise_next(fb_auth.RevokedIdTokenError("revoked"))
+    resp = auth_client.get("/t/me", headers={"Authorization": "Bearer good-token"})
+    assert resp.status_code == 401
+
+
+def test_value_error_is_401(auth_client, fake_firebase):
+    fake_firebase.raise_next(ValueError("malformed"))
+    resp = auth_client.get("/t/me", headers={"Authorization": "Bearer good-token"})
+    assert resp.status_code == 401
+
+
+def test_non_firebase_failure_is_500_without_text(auth_client, fake_firebase):
+    fake_firebase.raise_next(RuntimeError("cert fetch failed"))
+    resp = auth_client.get("/t/me", headers={"Authorization": "Bearer good-token"})
+    assert resp.status_code == 500
+    assert _code(resp) == "internal"
+    assert "cert fetch failed" not in resp.get_data(as_text=True)
