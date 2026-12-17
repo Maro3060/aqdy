@@ -33,7 +33,7 @@ Each step ends with: tick here, commit, push.
 - [x] 5. `docs/architecture.md`
 - [x] 6. `docs/team-plan.md` (proposed split, empty name slots)
 - [x] 7. `aqdy-spec.md` (risk levels, PDF content, uploads not stored)
-- [ ] 8. `AGENTS.md` (backend lane, shared-groundwork lane, tooling places) + pointer files
+- [x] 8. `AGENTS.md` (backend lane, shared-groundwork lane, tooling places) + pointer files
 - [ ] 9. `README.md` (what it is, setup, where the docs are)
 - [ ] Final: privacy scan, draft PR to `develop` with the `shared-change` label
 
