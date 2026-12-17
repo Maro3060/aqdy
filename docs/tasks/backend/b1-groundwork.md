@@ -40,7 +40,7 @@ Each step ends with: tests, tick here, commit, push.
 - [x] 3. Firebase `require_auth`
 - [x] 4. DB session and feature registration
 - [x] 5. Models for all 9 tables
-- [x] 6. Alembic and the first migration (live check on Supabase: owner, pending)
+- [x] 6. Alembic and the first migration (live check on a local Postgres 18: passed; Supabase pooler: not yet)
 - [x] 7. README and definition of done
 - [x] Final: definition of done (AGENTS.md section 11)
 
@@ -70,10 +70,14 @@ Each step ends with: tests, tick here, commit, push.
   later docs PR.
 - `backend/.gitignore` (`.venv/`, `__pycache__/`, `.pytest_cache/`) is added by B1 (owner's decision).
 - The CI lane check warns on backend paths until it reads per-dev Owns lists (hh11909).
-- Live migration check (`alembic upgrade head`, `alembic check`, `downgrade base`, `upgrade head` on a
-  Supabase project) still to be run by the owner.
+- Live migration check passed on a local Postgres 18 (not Supabase): `alembic upgrade head`,
+  `alembic check` (no changes), `downgrade base`, `upgrade head`; all 9 tables created. 20 repeated
+  queries on one connection run with 0 server-side prepared statements. Still open: the same check
+  through the Supabase transaction pooler (port 6543).
 
 ## Progress log
 
 - 2026-12-17: Tasks 1-7 done: app factory, config, health, error format, require_auth, db session,
   feature registration, 9 models, first migration, README. 43 tests pass with no DB or network.
+- 2026-12-17: Live check on a local Postgres 18: migration up/check/down/up OK, repeated queries OK
+  with no prepared statements. 47 tests pass.
