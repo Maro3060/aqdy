@@ -52,14 +52,23 @@ Stored in Postgres (owned by Flask; tables created with Alembic migrations):
 | `messages` | chat, role (user/assistant), kind (analysis/follow_up), text or Markdown, file count |
 | `analyses` | chat, message, `schema_version`, `prompt_version`, the analysis as `JSONB`, plus `risk_level` and `contract_type` copied out for filters |
 | `jobs` | kind, status (queued/running/done/failed), error code, timestamps |
-| `notifications` | user, type, chat, read flag |
+| `reminders` | user, chat, name, `remind_at` (UTC), sent flag |
+| `notifications` | user, type, chat, reminder (for `reminder_due`), read flag |
 | `devices` | FCM token, user, platform |
 
 **Not stored anywhere:** the uploaded files (temp folder only, deleted when the job ends), and contract text
 beyond the short quotes inside the analysis. Search "by content" searches the analysis text.
 
 **On the device:** login session (Firebase), theme and language (`PreferencesStore`), tokens or secrets
-(`SecureStore`), reminders (local, with local notifications).
+(`SecureStore`). Reminders are not on the device: Flask stores them and sends their pushes.
+
+## Reminders
+
+The app creates, edits and deletes reminders through Flask (`/v1/reminders`). An outside scheduler (for
+the testing phase a free cron service; Cloud Scheduler on Cloud Run before launch) calls
+`POST /internal/reminders/dispatch` every few minutes with a secret header. Flask finds the due reminders,
+sends an FCM push to each of the user's devices, adds a `reminder_due` notification and marks the reminder
+sent. The call also wakes the Render server when it sleeps.
 
 ## Flutter app
 
@@ -86,7 +95,7 @@ Features: `auth`, `chat`, `history`, `notifications`, `reminders`, `settings`, `
 
 Shared groundwork still to build (by the platform lead, in `core/`): router, light/dark themes, Firebase
 initialization, a Dio interceptor that adds the Firebase ID token, an SSE stream reader on top of Dio, and
-packages for file picking, Markdown, local notifications. Features that need them wait for, or propose,
+packages for file picking, Markdown, and showing a push while the app is open (local notifications). Features that need them wait for, or propose,
 these pieces (`AGENTS.md` section 4).
 
 ## Flask backend (`backend/`)
@@ -98,7 +107,7 @@ backend/
 ├── app/
 │   ├── __init__.py     # create_app(), config from environment
 │   ├── auth.py         # Firebase ID token check (firebase-admin)
-│   ├── routes/         # me, chats, jobs (SSE), analyses (PDF), notifications, devices
+│   ├── routes/         # me, chats, jobs (SSE), analyses (PDF), notifications, devices, reminders, internal
 │   ├── services/       # gemini.py, pdf.py, fcm.py, files.py (MIME check, temp files)
 │   ├── jobs.py         # background job runner
 │   └── models.py       # SQLAlchemy models
@@ -112,7 +121,7 @@ backend/
 
 Settings come from environment variables (`backend/.env` locally, the host's settings in deployment):
 database URL, Gemini API key and model name, Firebase project id, path to the Firebase service-account
-JSON (FCM only), upload limits, plan limits. No setting is hard-coded.
+JSON (FCM only), upload limits, plan limits, the reminder dispatch secret. No setting is hard-coded.
 
 ## Environments (testing phase)
 
