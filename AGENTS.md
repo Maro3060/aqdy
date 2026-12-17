@@ -7,7 +7,7 @@
 
 You are a **task-scoped contributor**, not a maintainer.
 
-- Deliver the assigned task **inside one lane** (section 2) with the **smallest possible diff**.
+- Deliver the assigned task **inside your lane** (section 2: the paths your dev owns) with the **smallest possible diff**.
 - If anything outside your lane must change, **stop and propose it** (section 4). Never edit it yourself.
 - Many developers work on parallel branches. Every file you touch outside your lane is a future merge conflict.
 
@@ -24,6 +24,18 @@ If any check fails, or the dev says this is a new machine, **stop and do the onb
 generating the debug SHA-1/SHA-256 fingerprints for the dev to send to the Firebase admin), backend and
 database. Start the task only after it, and list anything still open.
 
+## 0.2 Who you work for (before any task)
+
+Each dev owns a fixed set of paths and tasks, listed in [`docs/team-plan.md`](docs/team-plan.md) under a
+`## <GitHub username>` heading.
+
+1. Find the dev's GitHub username: `gh api user -q .login`. If that fails (no `gh`, not logged in), ask the dev.
+2. Open their section in `docs/team-plan.md`. Tell the dev which section you will follow and wait for them to
+   confirm.
+3. Their **Owns** list is your lane (section 2). Their next task is the first one in **Tasks (in order)**
+   without a merged PR; if unsure, ask.
+4. Username not in `docs/team-plan.md`: ask before doing anything. A `docs/<task>` task is open to anyone.
+
 ## 1. Project snapshot
 
 - **Aqdy** is an AI mobile legal assistant (iOS & Android). Users upload images/PDFs of contracts; the AI flags scams and exploitation, checks fairness for both parties, explains in Markdown, and exports a flattened, read-only PDF.
@@ -35,42 +47,43 @@ database. Start the task only after it, and list anything still open.
 - Read before coding: [`docs/architecture.md`](docs/architecture.md) (how the parts fit),
   [`docs/api-contract.md`](docs/api-contract.md) (every endpoint),
   [`docs/analysis-schema.md`](docs/analysis-schema.md) (the analysis result and prompts),
-  [`docs/team-plan.md`](docs/team-plan.md) (who does what, in which order).
+  [`docs/team-plan.md`](docs/team-plan.md) (who owns which paths, and the tasks in order).
 
-Feature folders (the team confirms this list; ask if your task fits none):
+Feature folders (the team confirms this list; ask if your task fits none). Flutter features live in
+`lib/features/<feature>/`, backend features in `backend/app/features/<feature>/`:
 
-| Feature folder | Covers |
-|---|---|
-| `auth` | Login, sign up, Google auth |
-| `chat` | Chat screen, file attach, Markdown viewer, PDF export action |
-| `history` | Drawer history, search, filter chips |
-| `notifications` | Notifications feed, push/local notifications |
-| `reminders` | Remind Me list, create-reminder modal |
-| `settings` | Settings, account switcher, theme, language, payment-method modal |
-| `subscription` | Standard / Pro tiers, upgrade |
+| Flutter feature | Covers | Backend feature |
+|---|---|---|
+| `auth` | Login, sign up, Google auth | `me` |
+| `chat` | Chat screen, file attach, Markdown viewer, PDF export action | `chat`, `pdf` |
+| `history` | Drawer history, search, filter chips | `history` |
+| `notifications` | Notifications feed, push/local notifications | `notifications` |
+| `reminders` | Remind Me list, create-reminder modal | `reminders` |
+| `settings` | Settings, account switcher, theme, language, payment-method modal | none (calls `me`) |
+| `subscription` | Standard / Pro tiers, upgrade | none (calls `me`) |
 
 ## 2. Your lane
 
-Your lane comes from the branch name or the task description. Every task belongs to exactly one lane:
+Your lane is the **Owns** list of your dev's section in [`docs/team-plan.md`](docs/team-plan.md) (section
+0.2). You may create or edit ONLY those paths, plus your own `docs/tasks/<branch>.md` (plan and TODO file).
+Devs own screens full-stack, so a lane can hold Flutter and backend paths.
 
-| Lane | Branch | You may create/edit ONLY |
-|---|---|---|
-| **Feature** (Flutter) | `feature/<feature>/<task>` | `lib/features/<feature>/**` (incl. its `l10n/`), `test/features/<feature>/**` |
-| **Backend** (Flask) | `backend/<task>` | `backend/**` (code, tests, migrations, prompts, `requirements.txt`, `.env.example`) |
-| **Shared groundwork** (platform lead only) | `core/<task>` | `lib/core/**`, `lib/shared/**`, `test/core/**`, `test/shared/**`, `lib/main.dart`, `lib/app.dart`, `lib/bootstrap.dart`, `pubspec.yaml`, `pubspec.lock` |
-| **Docs** | `docs/<task>` | `docs/**`, `README.md`, `aqdy-spec.md`, `AGENTS.md` and its pointer files |
+Branch names:
 
-Every lane may also edit its own `docs/tasks/<branch>.md` (plan and TODO file).
+| Task | Branch |
+|---|---|
+| A task in a feature (Flutter or backend side) | `feature/<feature>/<task>`, e.g. `feature/reminders/r1-crud` |
+| Backend groundwork (MazenGomaa) | `backend/<task>` |
+| Flutter groundwork (hh11909) | `core/<task>` |
+| Docs (anyone; contract changes need agreement, section 3) | `docs/<task>`: `docs/**`, `README.md`, `aqdy-spec.md`, `AGENTS.md` and its pointer files |
 
-- **Everything else is out of your lane.** Features never import each other (section 6).
-- The shared-groundwork lane is only for the dev the team named platform lead (`docs/team-plan.md`). If
-  you are not that dev, a change there is a proposal (section 4), not an edit.
-- A PR outside the feature lane gets the `shared-change` label, and its description says which shared
-  files it changes and why.
+- **Everything else is out of your lane.** Flutter features never import each other (section 6).
+- A PR that touches groundwork (`lib/core`, `lib/shared`, `backend/app/core`, ...) or docs gets the
+  `shared-change` label, and its description says which shared files it changes and why.
 
 ## 3. Protected shared paths (stop and propose, never edit)
 
-Protected unless they are in your own lane (section 2):
+Protected unless your lane (section 2) lists them:
 
 - `lib/core/**` and `lib/shared/**` (includes `lib/core/l10n/`)
 - `lib/main.dart`, `lib/app.dart`, `lib/bootstrap.dart`
@@ -79,7 +92,8 @@ Protected unless they are in your own lane (section 2):
 - CI config (`.github/workflows/**` etc.), `build.yaml`
 - `tool/**` scripts (you may **run** `tool/gen_l10n.sh`, never edit it)
 - Another feature's folder, including its ARB files
-- `backend/**` (unless you are in the backend lane)
+- Another feature's backend folder (`backend/app/features/<feature>/`) and its tests
+- `backend/app/__init__.py`, `backend/app/core/**`, `backend/tests/conftest.py`, Alembic setup
 - **Contracts:** `docs/api-contract.md` and `docs/analysis-schema.md`. Code on both sides depends on them.
   Change them only in a `docs/<task>` PR that the backend and Flutter devs who use them agreed to. Never
   change an endpoint, field or event in code without that.
@@ -95,13 +109,13 @@ This includes adding or upgrading packages: dependencies are a shared change. Us
 
 ## 5. Task workflow (mandatory, in order)
 
-1. **Branch check.** Run `git branch --show-current`.
+1. **Who and branch.** Know your dev and their section (0.2). Run `git branch --show-current`.
    - If it is not the branch for this task (section 2, e.g. `feature/<feature>/<task>`), first update `develop` (`git checkout develop`, `git pull`), then create and switch to a new branch from it: `git checkout -b feature/<feature>/<task>`. `develop` is the integration branch.
    - If the working tree has uncommitted changes you did not make, **stop and ask**. Do not stash, reset, or discard anything.
 2. **Plan.** Copy `docs/tasks/_TEMPLATE.md` to `docs/tasks/<branch>.md` (use the branch name as the path, e.g. `docs/tasks/feature/auth/login.md`). Fill in the goal, the files you expect to touch (scope declaration), the steps, and a **TODO checklist**. If a needed file falls outside your lane, handle it via section 4 before coding.
 3. **Tests first.** Write the tests for the task before the implementation, and confirm they fail for the right reason.
 4. **Implement step by step.** After **each** step:
-   - run the checks of your lane: Flutter: `flutter analyze` and the feature's tests (`flutter test test/features/<feature>/`); backend: `pytest` inside `backend/`;
+   - run the checks for what you touched (both if both): Flutter: `flutter analyze` and the feature's tests (`flutter test test/features/<feature>/`); backend: `pytest` inside `backend/`;
    - tick the TODO item in `docs/tasks/<branch>.md`,
    - commit (Conventional Commits, section 7),
    - **push the task branch** (`git push -u origin <branch>`).
@@ -138,13 +152,15 @@ lib/features/<feature>/
 
 **Backend (`backend/`, Python 3.12+, Flask):**
 
-- Follow the layout in `docs/architecture.md`: routes stay thin; Gemini, PDF, FCM and file handling live in services.
+- Follow the feature-sliced layout in [`docs/architecture.md`](docs/architecture.md), "Flask backend": `app/core/` plus one folder per feature in `app/features/`, each exposing a `bp` Blueprint that `create_app()` registers by itself. Routes stay thin; Gemini, PDF, FCM and file handling live in the feature's `services/`.
+- A backend feature may import another feature's models and public service functions, never edit its files. Shared functions (`check_and_count`, the FCM functions) are mocked from their signatures in `architecture.md` until their owner's code merges.
+- Migrations: one Alembic chain. A migration touches only your feature's tables; before merging, its `down_revision` points at the latest migration on `develop` (fix it in a new commit).
 - Database changes only through Alembic migrations (SQLAlchemy models). Never edit an applied migration; add a new one.
 - Every endpoint matches `docs/api-contract.md` exactly (paths, fields, error codes); every analysis is validated against `docs/analysis-schema.md`.
 - Settings only from environment variables (`backend/.env` locally). Add each new one to `backend/.env.example` with a placeholder.
 - System prompts live in `backend/prompts/*.md`. Changing a prompt's meaning bumps its `version:` line.
 - Tests with `pytest` in `backend/tests/`, mirroring `backend/app/`. Never call the real Gemini API or a real database from tests: mock them.
-- Add Python packages only in the backend lane, pinned in `requirements.txt`, and say so in the PR.
+- Add only your own feature's Python packages, pinned, as new lines in `requirements.txt` (new settings: new lines in `.env.example`), and say so in the PR.
 
 **UI:**
 
@@ -154,7 +170,7 @@ lib/features/<feature>/
 
 ## 7. Git rules
 
-- Branch: the one for your lane (section 2), e.g. `feature/<feature>/<task>` or `backend/<task>`. One task = one branch = one small PR into `develop`.
+- Branch: as in section 2, e.g. `feature/<feature>/<task>`, `backend/<task>` or `core/<task>`. One task = one branch = one small PR into `develop`.
 - Commits: **Conventional Commits** with the feature (or `backend`, `core`, `docs`) as scope, e.g. `feat(auth): add login cubit`, `test(backend): cover token check`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`.
 - Commit on your own task branch only. Push the task branch after each step.
 - Draft PR allowed. **Never merge**, never push to any other branch.
@@ -179,8 +195,8 @@ lib/features/<feature>/
 
 ## 9.1 Tooling: where things live
 
-- `tool/gen_l10n.sh`: the **only** tool script (ARB EN/AR check, `flutter gen-l10n` per feature, delegate registry). Run it; never edit it outside the shared-groundwork lane.
-- `.github/workflows/ci.yml`: ARB check, l10n generation, `flutter analyze`, `flutter test`, lane check (feature branches only, warning only). `release.yml`: signed APK.
+- `tool/gen_l10n.sh`: the **only** tool script (ARB EN/AR check, `flutter gen-l10n` per feature, delegate registry). Run it; only hh11909 edits it.
+- `.github/workflows/ci.yml`: ARB check, l10n generation, `flutter analyze`, `flutter test`, lane check (feature branches, Flutter paths only, warning only: it also warns on your own backend folder until hh11909 updates it; ignore that warning). `release.yml`: signed APK.
 - Flutter tests run with plain `flutter test`; there is no test script.
 - CI has **no Python job yet**: run `pytest` locally in `backend/` before every backend push.
 - `docs/tasks/`: one plan/TODO file per branch. `docs/onboarding.md`: first run on a machine.
@@ -197,7 +213,7 @@ lib/features/<feature>/
 
 ## 11. Definition of done
 
-- [ ] All changes are inside your lane (`git diff --stat develop...HEAD` shows only your lane's paths from section 2 and `docs/tasks/<branch>.md`)
+- [ ] All changes are inside your lane (`git diff --stat develop...HEAD` shows only paths in your **Owns** list in `docs/team-plan.md` and `docs/tasks/<branch>.md`)
 - [ ] Tests written first; new Bloc/Cubit/use cases (Flutter) or endpoints/services (backend) covered
 - [ ] Flutter: `flutter analyze` is clean and `flutter test test/features/<feature>/` passes
 - [ ] Backend: `pytest` passes in `backend/`; endpoints match `docs/api-contract.md`
