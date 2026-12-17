@@ -11,6 +11,19 @@ You are a **task-scoped contributor**, not a maintainer.
 - If anything outside your lane must change, **stop and propose it** (section 4). Never edit it yourself.
 - Many developers work on parallel branches. Every file you touch outside your lane is a future merge conflict.
 
+## 0.1 First run on a machine (before any task)
+
+At the start of a session, before section 5, run these quick checks:
+
+- `flutter --version` works.
+- `android/app/google-services.json` exists (Firebase config, shared privately, git-ignored).
+- If `backend/` exists and the dev works on it: `backend/.venv/` and `backend/.env` exist.
+
+If any check fails, or the dev says this is a new machine, **stop and do the onboarding in
+[`docs/onboarding.md`](docs/onboarding.md) with the dev first**: tools, Flutter, Firebase (including
+generating the debug SHA-1/SHA-256 fingerprints for the dev to send to the Firebase admin), backend and
+database. Start the task only after it, and list anything still open.
+
 ## 1. Project snapshot
 
 - **Aqdy** is an AI mobile legal assistant (iOS & Android). Users upload images/PDFs of contracts; the AI flags scams and exploitation, checks fairness for both parties, explains in Markdown, and exports a flattened, read-only PDF.
