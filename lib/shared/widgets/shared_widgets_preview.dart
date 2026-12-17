@@ -95,73 +95,77 @@ class _PreviewHomeState extends State<_PreviewHome> {
                 helpTooltip: 'Help',
                 onLanguageTap: () => setState(() => _isArabic = !_isArabic),
                 onHelpTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Help tapped')),
-                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Help tapped')));
                 },
               ),
               Expanded(
                 child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _tabs[_index].selectedIcon,
-                        size: 72,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _tabs[_index].label,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Selected index: $_index',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 32),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: 24,
+                  // Scrolls so the content still fits when the keyboard
+                  // shrinks the body.
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _tabs[_index].selectedIcon,
+                          size: 72,
+                          color: theme.colorScheme.primary,
                         ),
-                        child: Column(
-                          children: [
-                            AppTextField(
-                              controller: _emailController,
-                              hintText: _isArabic
-                                  ? 'محامٍ@شركة.com أو اسم المستخدم'
-                                  : 'lawyer@firm.com or username',
-                              leadingIcon: Icons.person_outline,
-                              keyboardType: TextInputType.emailAddress,
-                            ),
-                            const SizedBox(height: 16),
-                            AppPrimaryButton(
-                              label: _isArabic ? 'تسجيل الدخول' : 'Log in',
-                              onPressed: () {},
-                            ),
-                            const SizedBox(height: 24),
-                            AppNotificationCard(
-                              title: _isArabic
-                                  ? 'ملف PDF جاهز'
-                                  : 'PDF Export Ready',
-                              timestamp: _isArabic
-                                  ? 'قبل ١٢ دقيقة'
-                                  : '12 mins ago',
-                              message: _isArabic
-                                  ? 'تم إنشاء ملف PDF للقراءة فقط مع أختام '
-                                        'توقيع رقمية موثّقة.'
-                                  : 'Your read-only PDF has been generated '
-                                        'with verified digital sign-seals.',
-                              actionLabel: _isArabic
-                                  ? 'تحميل PDF'
-                                  : 'Download PDF',
-                              onActionTap: () {},
-                            ),
-                          ],
+                        const SizedBox(height: 16),
+                        Text(
+                          _tabs[_index].label,
+                          style: theme.textTheme.headlineSmall,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        Text(
+                          'Selected index: $_index',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 32),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 24,
+                          ),
+                          child: Column(
+                            children: [
+                              AppTextField(
+                                controller: _emailController,
+                                hintText: _isArabic
+                                    ? 'محامٍ@شركة.com أو اسم المستخدم'
+                                    : 'lawyer@firm.com or username',
+                                leadingIcon: Icons.person_outline,
+                                keyboardType: TextInputType.emailAddress,
+                              ),
+                              const SizedBox(height: 16),
+                              AppPrimaryButton(
+                                label: _isArabic ? 'تسجيل الدخول' : 'Log in',
+                                onPressed: () {},
+                              ),
+                              const SizedBox(height: 24),
+                              AppNotificationCard(
+                                title: _isArabic
+                                    ? 'ملف PDF جاهز'
+                                    : 'PDF Export Ready',
+                                timestamp: _isArabic
+                                    ? 'قبل ١٢ دقيقة'
+                                    : '12 mins ago',
+                                message: _isArabic
+                                    ? 'تم إنشاء ملف PDF للقراءة فقط مع أختام '
+                                          'توقيع رقمية موثّقة.'
+                                    : 'Your read-only PDF has been generated '
+                                          'with verified digital sign-seals.',
+                                actionLabel: _isArabic
+                                    ? 'تحميل PDF'
+                                    : 'Download PDF',
+                                onActionTap: () {},
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
