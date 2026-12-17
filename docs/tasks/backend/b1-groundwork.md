@@ -41,17 +41,39 @@ Each step ends with: tests, tick here, commit, push.
 - [x] 4. DB session and feature registration
 - [x] 5. Models for all 9 tables
 - [x] 6. Alembic and the first migration (live check on Supabase: owner, pending)
-- [ ] 7. README and definition of done
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] 7. README and definition of done
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
-_None yet._
+### Proposal: Python job in CI (hh11909)
+- File: `.github/workflows/ci.yml`
+- Why: CI has no Python job; backend tests run only locally today.
+```yaml
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest
+```
 
 ## Observed issues (not fixed)
 
-_None yet._
+- `docs/team-plan.md` still lists the token check (`require_auth`) under B2; B1 now ships it. Fix in a
+  later docs PR.
+- `backend/.gitignore` (`.venv/`, `__pycache__/`, `.pytest_cache/`) is added by B1 (owner's decision).
+- The CI lane check warns on backend paths until it reads per-dev Owns lists (hh11909).
+- Live migration check (`alembic upgrade head`, `alembic check`, `downgrade base`, `upgrade head` on a
+  Supabase project) still to be run by the owner.
 
 ## Progress log
 
-- 2026-12-17: started.
+- 2026-12-17: Tasks 1-7 done: app factory, config, health, error format, require_auth, db session,
+  feature registration, 9 models, first migration, README. 43 tests pass with no DB or network.
