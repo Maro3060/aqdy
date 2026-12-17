@@ -15,3 +15,16 @@ def test_session_removed_on_teardown(app):
         ctx.push()
         ctx.pop()
     remove.assert_called()
+
+
+def test_engine_disables_prepared_statements(monkeypatch):
+    # Supabase's transaction pooler does not support prepared statements.
+    seen = {}
+
+    def fake_create_engine(url, **kwargs):
+        seen.update(kwargs)
+        return "engine"
+
+    monkeypatch.setattr(db, "create_engine", fake_create_engine)
+    assert db.create_db_engine("postgresql+psycopg://u:p@h:6543/d") == "engine"
+    assert seen["connect_args"] == {"prepare_threshold": None}

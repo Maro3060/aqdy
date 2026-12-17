@@ -87,3 +87,35 @@ def test_non_firebase_failure_is_500_without_text(auth_client, fake_firebase):
     assert resp.status_code == 500
     assert _code(resp) == "internal"
     assert "cert fetch failed" not in resp.get_data(as_text=True)
+
+
+def test_bad_credentials_file_is_500_not_401(app, tmp_path, monkeypatch):
+    import dataclasses
+
+    import firebase_admin
+
+    bad = tmp_path / "sa.json"
+    bad.write_text("{not json")
+    app.config["SETTINGS"] = dataclasses.replace(app.config["SETTINGS"], firebase_credentials=str(bad))
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+    monkeypatch.setattr(firebase_admin, "_apps", {})
+
+    @app.get("/t/me2")
+    @require_auth
+    def me2():
+        return {"uid": g.user_id}
+
+    resp = app.test_client().get("/t/me2", headers={"Authorization": "Bearer some-token"})
+    assert resp.status_code == 500
+    assert _code(resp) == "internal"
+
+
+def test_firebase_app_uses_project_id_without_credentials(app, monkeypatch):
+    import firebase_admin
+
+    from app.core import auth
+
+    monkeypatch.setattr(firebase_admin, "_apps", {})
+    with app.app_context():
+        fb_app = auth._firebase_app()
+    assert fb_app.project_id == "test-project"

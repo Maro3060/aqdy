@@ -16,7 +16,8 @@ def setup_module():
 
 
 def test_all_tables_exist():
-    assert set(Base.metadata.tables) == TABLES
+    # Subset: features may add their own tables later.
+    assert TABLES <= set(Base.metadata.tables)
 
 
 def test_fks_to_users_and_chats_cascade():

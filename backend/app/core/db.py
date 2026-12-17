@@ -25,9 +25,15 @@ class Base(DeclarativeBase):
 session: scoped_session[Session] = scoped_session(sessionmaker())
 
 
+def create_db_engine(url: str, **kwargs):
+    """No connection is opened here. Prepared statements are off: Supabase's transaction pooler
+    does not support them."""
+    return create_engine(url, connect_args={"prepare_threshold": None}, **kwargs)
+
+
 def init_db(app: Flask) -> None:
-    """Builds the engine (no connection is opened here) and binds the session to it."""
-    engine = create_engine(app.config["SETTINGS"].database_url, pool_pre_ping=True)
+    """Builds the engine and binds the session to it."""
+    engine = create_db_engine(app.config["SETTINGS"].database_url, pool_pre_ping=True)
     session.remove()  # a session made before (e.g. by an earlier app) would keep its old bind
     session.configure(bind=engine)
     app.extensions["db_engine"] = engine

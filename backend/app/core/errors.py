@@ -1,5 +1,7 @@
 """JSON error format: {"error": {"code": ..., "message": ...}} (docs/api-contract.md, Errors)."""
 
+import traceback
+
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
@@ -43,6 +45,10 @@ def register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(Exception)
     def _unhandled(e: Exception):
-        # Never log or return the message: it may hold contract text.
-        app.logger.error("unhandled %s", type(e).__name__)
+        # Never log or return the message: it may hold contract text. Log the type and where it happened.
+        where = " <- ".join(
+            f"{f.filename.replace(chr(92), '/').rsplit('/', 1)[-1]}:{f.lineno} {f.name}"
+            for f in reversed(traceback.extract_tb(e.__traceback__))
+        )
+        app.logger.error("unhandled %s at %s", type(e).__name__, where)
         return _body(500, "internal", "Internal server error")

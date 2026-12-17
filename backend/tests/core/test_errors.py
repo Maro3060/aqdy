@@ -78,3 +78,18 @@ def test_unhandled_internal_hides_text(app):
     assert resp.status_code == 500
     assert _error(resp)["code"] == "internal"
     assert "secret contract text" not in resp.get_data(as_text=True)
+
+
+def test_unhandled_logs_location_not_message(app, caplog):
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    @app.get("/t/crash2")
+    def crash2():
+        raise ValueError("secret contract text")
+
+    with caplog.at_level("ERROR"):
+        app.test_client().get("/t/crash2")
+    log = caplog.text
+    assert "ValueError" in log
+    assert "test_errors.py" in log and "crash2" in log
+    assert "secret contract text" not in log

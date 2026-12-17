@@ -58,6 +58,7 @@ def require_auth(view):
         token = _bearer_token()
         if token is None:
             raise ApiError(401, "unauthorized", "Invalid or missing token")
+        _firebase_app()  # outside the try: a bad credentials file is a 500, not a 401
         try:
             claims = _verify(token)
         except _TOKEN_ERRORS:
