@@ -57,7 +57,7 @@ Flutter platform lead. Reviews shared-code proposals and merges PRs.
 ### Owns
 
 `lib/core/**`, `lib/shared/**`, `lib/main.dart`, `lib/app.dart`, `lib/bootstrap.dart`, `pubspec.yaml`,
-`pubspec.lock`, `analysis_options.yaml`, `tool/**`, `.github/**`, `lib/features/settings/**`,
+`pubspec.lock`, `analysis_options.yaml`, `tool/**`, `.github/workflows/**`, `lib/features/settings/**`,
 `lib/features/subscription/**`, `test/core/**`, `test/shared/**`, `test/helpers/**`,
 `test/features/settings/**`, `test/features/subscription/**`.
 
@@ -90,7 +90,9 @@ Backend groundwork lead (`backend/app/core/`), like hh11909 for `lib/core/`.
 
 ### Owns
 
-`backend/app/__init__.py`, `backend/app/core/**`, `backend/app/features/me/**`, `backend/migrations/`
+`backend/app/__init__.py`, `backend/app/core/**`, `backend/app/features/__init__.py`,
+`backend/app/features/me/**`, `backend/requirements.txt` and `backend/.env.example` (their structure; others
+append lines, see "Every dev also owns"), `backend/migrations/`
 setup (`alembic.ini`, `env.py`) and the first migration, `backend/tests/conftest.py`, `backend/tests/core/**`,
 `backend/tests/features/me/**`, `backend/README.md`, `lib/features/auth/**`, `test/features/auth/**`.
 In B1 only: the first `models.py` of every backend feature (then each belongs to its feature's owner).

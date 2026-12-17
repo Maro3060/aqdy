@@ -32,7 +32,7 @@ Each dev owns a fixed set of paths and tasks, listed in [`docs/team-plan.md`](do
 1. Find the dev's GitHub username: `gh api user -q .login`. If that fails (no `gh`, not logged in), ask the dev.
 2. Open their section in `docs/team-plan.md`. Tell the dev which section you will follow and wait for them to
    confirm.
-3. Their **Owns** list is your lane (section 2). Their next task is the first one in **Tasks (in order)**
+3. Their **Owns** list, plus the team plan's "Every dev also owns", is your lane (section 2). Their next task is the first one in **Tasks (in order)**
    without a merged PR; if unsure, ask.
 4. Username not in `docs/team-plan.md`: ask before doing anything. A `docs/<task>` task is open to anyone.
 
@@ -65,7 +65,9 @@ Feature folders (the team confirms this list; ask if your task fits none). Flutt
 ## 2. Your lane
 
 Your lane is the **Owns** list of your dev's section in [`docs/team-plan.md`](docs/team-plan.md) (section
-0.2). You may create or edit ONLY those paths, plus your own `docs/tasks/<branch>.md` (plan and TODO file).
+0.2). You may create or edit ONLY those paths, the shared items under "Every dev also owns" in the same file
+(your feature's migrations, new lines in `backend/requirements.txt` and `backend/.env.example`), and your own
+`docs/tasks/<branch>.md` (plan and TODO file). On a `docs/<task>` branch, the docs-lane paths below.
 Devs own screens full-stack, so a lane can hold Flutter and backend paths.
 
 Branch names:
@@ -213,7 +215,7 @@ lib/features/<feature>/
 
 ## 11. Definition of done
 
-- [ ] All changes are inside your lane (`git diff --stat develop...HEAD` shows only paths in your **Owns** list in `docs/team-plan.md` and `docs/tasks/<branch>.md`)
+- [ ] All changes are inside your lane (`git diff --stat develop...HEAD` shows only paths in your lane from section 2: your **Owns** list and "Every dev also owns" items, or the docs-lane paths for a `docs/<task>` branch, plus `docs/tasks/<branch>.md`)
 - [ ] Tests written first; new Bloc/Cubit/use cases (Flutter) or endpoints/services (backend) covered
 - [ ] Flutter: `flutter analyze` is clean and `flutter test test/features/<feature>/` passes
 - [ ] Backend: `pytest` passes in `backend/`; endpoints match `docs/api-contract.md`
