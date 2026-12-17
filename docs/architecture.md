@@ -44,17 +44,20 @@ with the chat system prompt, and stream back Markdown.
 
 Stored in Postgres (owned by Flask; tables created with Alembic migrations):
 
-| Table | Holds |
-|---|---|
-| `users` | Firebase `uid` (key), email, full name, gender, age, locale, plan |
-| `usage` | per user and month: scans and exports used |
-| `chats` | owner, title, timestamps |
-| `messages` | chat, role (user/assistant), kind (analysis/follow_up), text or Markdown, file count |
-| `analyses` | chat, message, `schema_version`, `prompt_version`, the analysis as `JSONB`, plus `risk_level` and `contract_type` copied out for filters |
-| `jobs` | kind, status (queued/running/done/failed), error code, timestamps |
-| `reminders` | user, chat, name, `remind_at` (UTC), sent flag |
-| `notifications` | user, type, chat, reminder (for `reminder_due`), read flag |
-| `devices` | FCM token, user, platform |
+| Table | Holds | Owner (backend feature) |
+|---|---|---|
+| `users` | Firebase `uid` (key), email, full name, gender, age, locale, plan | `me` |
+| `usage` | per user and month: scans and exports used | `me` |
+| `chats` | owner, title, timestamps | `chat` |
+| `messages` | chat, role (user/assistant), kind (analysis/follow_up), text or Markdown, file count | `chat` |
+| `analyses` | chat, message, `schema_version`, `prompt_version`, the analysis as `JSONB`, plus `risk_level` and `contract_type` copied out for filters | `chat` |
+| `jobs` | kind, status (queued/running/done/failed), error code, timestamps | `chat` |
+| `reminders` | user, chat, name, `remind_at` (UTC), sent flag | `reminders` |
+| `notifications` | user, type, chat, reminder (for `reminder_due`), read flag | `notifications` |
+| `devices` | FCM token, user, platform | `notifications` |
+
+Every foreign key to `users` and to `chats` is `ON DELETE CASCADE`. Deleting an account or a chat removes
+its rows in the other features' tables, with no code from those features.
 
 **Not stored anywhere:** the uploaded files (temp folder only, deleted when the job ends), and contract text
 beyond the short quotes inside the analysis. Search "by content" searches the analysis text.
@@ -93,35 +96,70 @@ lib/
 
 Features: `auth`, `chat`, `history`, `notifications`, `reminders`, `settings`, `subscription`.
 
-Shared groundwork still to build (by the platform lead, in `core/`): router, light/dark themes, Firebase
+Shared groundwork still to build (by hh11909, the platform lead, in `core/`): router, light/dark themes, Firebase
 initialization, a Dio interceptor that adds the Firebase ID token, an SSE stream reader on top of Dio, and
 packages for file picking, Markdown, and showing a push while the app is open (local notifications). Features that need them wait for, or propose,
 these pieces (`AGENTS.md` section 4).
 
 ## Flask backend (`backend/`)
 
-Planned layout (the backend lead sets it up; names may change, the boundaries stay):
+Split by feature, like the Flutter app, so each feature's backend has one owner (owners:
+[`team-plan.md`](team-plan.md)). Names inside a feature may change; the boundaries stay.
 
 ```
 backend/
 ├── app/
-│   ├── __init__.py     # create_app(), config from environment
-│   ├── auth.py         # Firebase ID token check (firebase-admin)
-│   ├── routes/         # me, chats, jobs (SSE), analyses (PDF), notifications, devices, reminders, internal
-│   ├── services/       # gemini.py, pdf.py, fcm.py, files.py (MIME check, temp files)
-│   ├── jobs.py         # background job runner
-│   └── models.py       # SQLAlchemy models
-├── migrations/         # Alembic
-├── prompts/            # system prompts (analysis_system.md, chat_system.md)
-├── tests/              # pytest
+│   ├── __init__.py          # create_app(): config, db, token check, then registers every feature
+│   ├── core/                # shared backend groundwork: config, db session, Firebase token check,
+│   │                        #   error format, base model
+│   └── features/
+│       ├── me/              # users, usage; /v1/me (incl. /plan); plan limits (check_and_count)
+│       ├── chat/            # chats, messages, analyses, jobs; uploads + MIME check, Gemini, schema
+│       │                    #   validation, job runner, SSE, follow-ups; chat and analysis read routes
+│       ├── pdf/             # Arabic PDF export: GET /v1/analyses/{id}/pdf
+│       ├── history/         # GET /v1/chats (search, filters), DELETE /v1/chats/{id}
+│       ├── notifications/   # notifications, devices; FCM service; /v1/notifications, /v1/devices
+│       └── reminders/       # reminders; /v1/reminders, POST /internal/reminders/dispatch
+│           # each feature: __init__.py (exposes `bp`, a Blueprint), routes.py, models.py, services/
+├── migrations/versions/     # Alembic, one chain
+├── prompts/                 # system prompts (analysis_system.md, chat_system.md)
+├── tests/                   # pytest: conftest.py, core/, features/<feature>/
 ├── requirements.txt
-├── .env.example        # placeholders only; the real .env is git-ignored
-└── README.md           # how to run it
+├── .env.example             # placeholders only; the real .env is git-ignored
+└── README.md                # how to run it
 ```
 
 Settings come from environment variables (`backend/.env` locally, the host's settings in deployment):
 database URL, Gemini API key and model name, Firebase project id, path to the Firebase service-account
 JSON (FCM only), upload limits, plan limits, the reminder dispatch secret. No setting is hard-coded.
+
+Rules:
+
+1. **Registration:** `create_app()` imports every package under `app/features/` and registers its `bp`.
+   Adding a feature never edits a shared file.
+2. **Using another feature:** a backend feature may import another feature's models and public service
+   functions (read them, call them). It never edits that feature's files: a needed change is a proposal to
+   its owner. The Flutter rule is different and unchanged: Flutter features never import each other.
+3. **Migrations:** one chain. The first migration (backend groundwork, task B1) creates every table in the
+   Data table above; each feature's `models.py` then belongs to that feature's owner. A later migration
+   touches only its own feature's tables. Before merging, its `down_revision` points at the latest
+   migration on `develop`; if another one merged first, update it in a new commit. Never edit a merged
+   migration.
+4. **`requirements.txt` and `.env.example`:** shared. Add only your feature's pinned packages or
+   placeholders, as new lines, and say so in the PR.
+
+### Shared backend functions
+
+Called across features. Callers mock them from these signatures until the owner's code merges.
+
+- `app.features.me.services.limits.check_and_count(user_id: str, kind: Literal["scan", "export"]) -> None`:
+  raises the `403 plan_limit_reached` error when the user's monthly limit for `kind` is used up, otherwise
+  counts one use. Called by `chat` (scan) and `pdf` (export).
+- `app.features.notifications.services.fcm.send_to_user(user_id: str, data: dict[str, str], notification: dict | None = None) -> None`:
+  sends a push to every device of the user; `notification` is `{"title": str, "body": str}`. Called by
+  `chat` (job ended while the app was away) and `reminders` (dispatch).
+- `app.features.notifications.services.fcm.add_notification(user_id: str, type: str, chat_id: str, reminder_id: str | None = None) -> str`:
+  adds a notification to the feed and returns its `notification_id` (for the push data). Same callers.
 
 ## Environments (testing phase)
 
