@@ -17,13 +17,13 @@ The underlying LLM and document-processing pipeline must execute the following w
 
 - Scam & Loophole Detection: Scan clauses for fraudulent patterns, hidden fees, or predatory legal traps.
 
-- Exploitation Analysis: Explicitly evaluate and answer the core prompt: "Is there any exploitation in these papers?" with a clear risk rating (Low, Medium, High).
+- Exploitation Analysis: Explicitly evaluate and answer the core prompt: "Is there any exploitation in these papers?" with a clear risk rating: Safe, Caution or Danger (`safe | caution | danger`, see `docs/analysis-schema.md`).
 
-- Bilateral Safety Check: Verify that rights, obligations, and termination clauses are balanced and safe for both parties involved in the contract.
+- Bilateral Safety Check: Verify that rights, obligations, and termination clauses are balanced and safe for both parties involved in the contract. The review is neutral unless the user states their side in the chat (e.g. "I'm the tenant"); then flags and suggestions are written for that party.
 
 - Simplified Explanation: Translate complex legalese into a structured, easy-to-understand Markdown breakdown.
 
-- Read-Only PDF Generation (No Entries): Compile the finalized, reviewed contract text into a clean, non-editable (flattened) .pdf document containing no entries (no fillable form fields, interactive inputs, or editable blocks) available for download and sharing.
+- Read-Only PDF Generation (No Entries): Compile the analysis report (summary, parties, flagged clauses with short quotes, key dates, explanation) into a clean, non-editable (flattened) .pdf document. The uploaded contract is not kept after analysis, so the PDF holds the review, not the full contract text. The document contains no entries (no fillable form fields, interactive inputs, or editable blocks) available for download and sharing.
 
 ## 3. Navigation Architecture
 The app utilizes a Side Navigation Drawer accessible from the main chat interface.
@@ -37,7 +37,7 @@ New Chat Button: Resets the active session and returns to Screen 1 (Default View
 
 - Search Bar: Real-time keyword filtering by contract title or content.
 
-  - Filter Chips: Filter by risk level (e.g., Safe, Flagged), date, or contract type.
+  - Filter Chips: Filter by risk level (Safe, Caution, Danger), date, or contract type.
 
 - Navigation Tabs:
 
@@ -154,6 +154,8 @@ The primary workspace where users interact with the Aqdy AI.
 
 - CTA: Gradient action button to upgrade or manage billing via the configured payment method.
 
+- v1: payments are stubbed (UI only, no real billing; no card data is sent to the server).
+
 ### Screen 5: Remind Me Screen
 - Layout: List of upcoming and past contract-related reminders (e.g., renewal deadlines, notice periods).
 
@@ -169,8 +171,10 @@ The primary workspace where users interact with the Aqdy AI.
 
   - Create Button: Validates inputs, schedules a local device alarm/notification, and closes the modal.
 
+  - Suggestions: For the selected contract, offer its key dates from the analysis (renewal, notice, payment, end) to prefill the name and date. Reminders are stored on the device in v1.
+
 ## 5. Non-Functional Requirements
-- File Validation & Security: Client-side and server-side MIME-type validation ensuring only image files and .pdf documents are accepted in the Chat Screen. End-to-end encryption for all uploaded contract documents.
+- File Validation & Security: Client-side and server-side MIME-type validation ensuring only image files and .pdf documents are accepted in the Chat Screen. Uploaded contract documents travel over HTTPS only, are processed in a temporary folder and deleted as soon as the analysis finishes: they are never stored. Only the analysis result is stored.
 
 - PDF Integrity: Exported .pdf files must contain no entries (form fields flattened and permissions set to prevent unauthorized text editing).
 
