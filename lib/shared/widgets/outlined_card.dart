@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Notification entry rendered as a card.
+/// Outlined card with a title, timestamp, message and optional action.
 ///
 /// Title, relative timestamp, message and an optional pill action. Used by the
 /// notifications feed and by any screen that shows a one-line update with a
 /// follow-up action (e.g. "PDF Export Ready" → "Download PDF").
-class AppNotificationCard extends StatelessWidget {
-  const AppNotificationCard({
+class OutlinedCard extends StatelessWidget {
+  const OutlinedCard({
     super.key,
     required this.title,
     required this.message,
@@ -102,8 +102,14 @@ class AppNotificationCard extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: colors.primary,
                       foregroundColor: colors.onPrimary,
-                      disabledBackgroundColor: colors.surfaceContainerHighest,
-                      disabledForegroundColor: colors.onSurfaceVariant,
+                      // Standard Material disabled look, so a null
+                      // onActionTap reads as disabled at a glance.
+                      disabledBackgroundColor: colors.onSurface.withValues(
+                        alpha: 0.12,
+                      ),
+                      disabledForegroundColor: colors.onSurface.withValues(
+                        alpha: 0.38,
+                      ),
                       padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: 18,
                         vertical: 10,

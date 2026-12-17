@@ -1,4 +1,4 @@
-import 'package:aqdy/shared/widgets/app_notification_card.dart';
+import 'package:aqdy/shared/widgets/outlined_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +9,7 @@ Widget _wrap({
   String? timestamp = '12 mins ago',
   String? actionLabel = 'Download PDF',
   VoidCallback? onActionTap,
+  bool actionEnabled = true,
   VoidCallback? onTap,
   IconData? icon,
   TextDirection direction = TextDirection.ltr,
@@ -19,12 +20,12 @@ Widget _wrap({
       child: Scaffold(
         body: Padding(
           padding: const EdgeInsets.all(16),
-          child: AppNotificationCard(
+          child: OutlinedCard(
             title: title,
             message: message,
             timestamp: timestamp,
             actionLabel: actionLabel,
-            onActionTap: onActionTap ?? () {},
+            onActionTap: actionEnabled ? (onActionTap ?? () {}) : null,
             onTap: onTap,
             icon: icon,
           ),
@@ -52,9 +53,7 @@ void main() {
   testWidgets('hides the timestamp and action when they are null', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _wrap(timestamp: null, actionLabel: null),
-    );
+    await tester.pumpWidget(_wrap(timestamp: null, actionLabel: null));
 
     expect(find.byType(FilledButton), findsNothing);
     expect(find.text('12 mins ago'), findsNothing);
@@ -102,7 +101,7 @@ void main() {
     final material = tester.widget<Material>(
       find
           .descendant(
-            of: find.byType(AppNotificationCard),
+            of: find.byType(OutlinedCard),
             matching: find.byType(Material),
           )
           .first,
@@ -123,5 +122,30 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('PDF Export Ready'), findsOneWidget);
+  });
+  testWidgets('a null onActionTap makes the action look disabled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(actionEnabled: false));
+
+    final colors = Theme.of(tester.element(find.byType(OutlinedCard)))
+        .colorScheme;
+    final fill = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(FilledButton),
+        matching: find.byType(Material),
+      ),
+    );
+    final label = tester.widget<DefaultTextStyle>(
+      find
+          .ancestor(
+            of: find.text('Download PDF'),
+            matching: find.byType(DefaultTextStyle),
+          )
+          .first,
+    );
+
+    expect(fill.color, colors.onSurface.withValues(alpha: 0.12));
+    expect(label.style.color, colors.onSurface.withValues(alpha: 0.38));
   });
 }

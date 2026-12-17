@@ -6,7 +6,7 @@
 import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
-import 'package:aqdy/shared/widgets/app_notification_card.dart';
+import 'package:aqdy/shared/widgets/outlined_card.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:aqdy/shared/widgets/app_text_field.dart';
 import 'package:material_ui/material_ui.dart';
@@ -144,7 +144,7 @@ class _PreviewHomeState extends State<_PreviewHome> {
                                 onPressed: () {},
                               ),
                               const SizedBox(height: 24),
-                              AppNotificationCard(
+                              OutlinedCard(
                                 title: _isArabic
                                     ? 'ملف PDF جاهز'
                                     : 'PDF Export Ready',
