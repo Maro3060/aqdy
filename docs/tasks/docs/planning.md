@@ -29,7 +29,7 @@ Each step ends with: tick here, commit, push.
 - [x] 1. Task file
 - [x] 2. `.gitattributes` (`*.sh` LF)
 - [x] 3. `docs/analysis-schema.md` + system prompts in `backend/prompts/`
-- [ ] 4. `docs/api-contract.md`
+- [x] 4. `docs/api-contract.md`
 - [ ] 5. `docs/architecture.md`
 - [ ] 6. `docs/team-plan.md` (proposed split, empty name slots)
 - [ ] 7. `aqdy-spec.md` (risk levels, PDF content, uploads not stored)
