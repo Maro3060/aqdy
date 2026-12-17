@@ -90,7 +90,7 @@ lib/
 │   ├── theme/       # theme extensions (AppBrandColors)
 │   └── l10n/        # shared strings + generated delegate registry
 ├── shared/widgets/                       # protected: reusable widgets
-└── features/<feature>/                   # one lane per feature
+└── features/<feature>/                   # one folder per feature
     ├── data/ domain/ presentation/ l10n/
 ```
 

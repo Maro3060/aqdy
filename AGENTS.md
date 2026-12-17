@@ -85,7 +85,8 @@ Branch names:
 
 ## 3. Protected shared paths (stop and propose, never edit)
 
-Protected unless your lane (section 2) lists them:
+Everything not in your lane (section 2) is protected. In particular, these are protected unless your lane
+lists them:
 
 - `lib/core/**` and `lib/shared/**` (includes `lib/core/l10n/`)
 - `lib/main.dart`, `lib/app.dart`, `lib/bootstrap.dart`

@@ -92,8 +92,8 @@ Backend groundwork lead (`backend/app/core/`), like hh11909 for `lib/core/`.
 
 `backend/app/__init__.py`, `backend/app/core/**`, `backend/app/features/__init__.py`,
 `backend/app/features/me/**`, `backend/requirements.txt` and `backend/.env.example` (their structure; others
-append lines, see "Every dev also owns"), `backend/migrations/`
-setup (`alembic.ini`, `env.py`) and the first migration, `backend/tests/conftest.py`, `backend/tests/core/**`,
+append lines, see "Every dev also owns"), `backend/alembic.ini`,
+`backend/migrations/env.py` and the first migration, `backend/tests/conftest.py`, `backend/tests/core/**`,
 `backend/tests/features/me/**`, `backend/README.md`, `lib/features/auth/**`, `test/features/auth/**`.
 In B1 only: the first `models.py` of every backend feature (then each belongs to its feature's owner).
 
@@ -104,7 +104,7 @@ In B1 only: the first `models.py` of every backend feature (then each belongs to
    first migration** (from the Data table in `architecture.md`, with `ON DELETE CASCADE`).
    Branch `backend/b1-groundwork`.
 2. B2 Firebase token check, `GET/PUT/DELETE /v1/me`, `PUT /v1/me/plan`, `usage` and
-   `check_and_count(user_id, kind)`. `backend/b2-me`.
+   `check_and_count(user_id, kind)`. `feature/me/b2-me`.
 3. A1 auth screens: login, sign-up, Google sign-in on `firebase_auth`, with a fake profile data source.
    `feature/auth/a1-screens`.
 4. A2 auth on the real `/v1/me`. `feature/auth/a2-real-me`.
@@ -244,26 +244,43 @@ B1 (tables), N1 (FCM functions) for R2, D1 (deployed backend) for R4. Until then
 
 ## Order and dependencies
 
+Merge order: an arrow means the task on the right merges after the one on the left. Work starts earlier
+than its arrows on fakes, mocks or a local Flask app of your own ("Day 1" in each section).
+
 ```mermaid
 flowchart LR
   G0["Gate 0: PR #9 merged"] --> B1
   G0 --> G1
+  G1 --> G2
+  G1 --> G3 --> G4
+  G1 --> G5
   B1 --> B2
-  B1 --> C1["C1-C2 chat"]
-  B1 --> H1
-  B1 --> N1
-  B1 --> R1
+  B1 --> D1
+  G1 --> A1
+  B2 --> A2
+  B2 --> S["S1-S2 settings, subscription"]
+  B1 --> C12["C1-C2 files, Gemini"]
+  C12 --> C3
   B2 --> C3
-  B2 --> P2
-  C1 --> C3
   C3 --> C4
   N1 --> C4
-  N1 --> R2
-  G1 --> G3 --> G4 --> F5
+  C4 --> C5 --> C6
+  B2 --> P2
+  G3 --> F5
+  G4 --> F5
   C4 --> F5
+  B1 --> H1
+  G1 --> H2
+  H1 --> H2
+  B1 --> N1 --> N2 --> N3
+  G5 --> N3
+  B1 --> R1 --> R2
+  N1 --> R2
+  D1 --> R4
+  R2 --> R4
   F5 --> E2E["End-to-end on a real phone"]
-  R2 --> E2E
-  B1 --> D1 --> R4
+  N3 --> E2E
+  R4 --> E2E
 ```
 
 ## Switching from fakes to real (integration)
