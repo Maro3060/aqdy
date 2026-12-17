@@ -18,7 +18,7 @@ Out of scope: iOS setup, sign-in flows, push handling, notification permissions 
 
 ## Config files (not in git)
 
-Firebase project: `aqdy-27` (team account). Real config files are shared privately between devs and
+Firebase project: `aqdyy-27` (team account). Real config files are shared privately between devs and
 placed by hand; they are git-ignored:
 
 - `android/app/google-services.json` (Android, needed to build)
