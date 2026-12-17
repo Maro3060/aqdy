@@ -25,7 +25,7 @@ CI Python job (hh11909's file); `docs/team-plan.md`.
 ## Tests to write first
 
 - [x] App and config: `/health`, `Settings.from_env` (missing/blank vars), clear error without `DATABASE_URL`
-- [ ] Error format: `ApiError`, 404/405, 400, 413, unhandled 500 hides text
+- [x] Error format: `ApiError`, 404/405, 400, 413, unhandled 500 hides text
 - [ ] `require_auth`: missing/malformed header, bad/expired token, good token, non-Firebase failure -> 500
 - [ ] DB session (no connect, removed on teardown) and feature auto-registration (fake packages)
 - [ ] Models: 9 tables, FKs to users and chats CASCADE, JSONB, string uid PK
@@ -36,7 +36,7 @@ CI Python job (hh11909's file); `docs/team-plan.md`.
 Each step ends with: tests, tick here, commit, push.
 
 - [x] 1. Scaffold, config, app factory, health
-- [ ] 2. Error format
+- [x] 2. Error format
 - [ ] 3. Firebase `require_auth`
 - [ ] 4. DB session and feature registration
 - [ ] 5. Models for all 9 tables
