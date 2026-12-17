@@ -1,0 +1,57 @@
+# Task: B1 Flask groundwork
+
+- **Branch:** `backend/b1-groundwork`
+- **Feature:** backend groundwork (`backend/app/core`, shared)
+- **Dev:** MazenGomaa
+- **Goal:** A Flask app factory with config, db session, JSON error format, `/health`, Firebase
+  `require_auth`, models for all 9 tables and the first Alembic migration, fully tested without a database
+  or network.
+
+## Scope declaration
+
+Files I expect to create/edit:
+
+- `backend/.gitignore`, `backend/requirements.txt`, `backend/.env.example`, `backend/README.md`
+- `backend/app/__init__.py`, `backend/app/core/**`, `backend/app/features/__init__.py`
+- `backend/app/features/{me,chat,pdf,history,notifications,reminders}/__init__.py` (empty) and
+  `models.py` for `me`, `chat`, `notifications`, `reminders`
+- `backend/alembic.ini`, `backend/migrations/**` (env.py, script.py.mako, first version)
+- `backend/tests/conftest.py`, `backend/tests/core/**`
+- this file
+
+Out of scope (explicitly not touching): `/v1/me`, `usage` logic, `check_and_count` (B2); feature routes;
+CI Python job (hh11909's file); `docs/team-plan.md`.
+
+## Tests to write first
+
+- [x] App and config: `/health`, `Settings.from_env` (missing/blank vars), clear error without `DATABASE_URL`
+- [ ] Error format: `ApiError`, 404/405, 400, 413, unhandled 500 hides text
+- [ ] `require_auth`: missing/malformed header, bad/expired token, good token, non-Firebase failure -> 500
+- [ ] DB session (no connect, removed on teardown) and feature auto-registration (fake packages)
+- [ ] Models: 9 tables, FKs to users and chats CASCADE, JSONB, string uid PK
+- [ ] Migration: offline SQL has every table and the CASCADEs; single head
+
+## Steps / TODO
+
+Each step ends with: tests, tick here, commit, push.
+
+- [x] 1. Scaffold, config, app factory, health
+- [ ] 2. Error format
+- [ ] 3. Firebase `require_auth`
+- [ ] 4. DB session and feature registration
+- [ ] 5. Models for all 9 tables
+- [ ] 6. Alembic and the first migration
+- [ ] 7. README and definition of done
+- [ ] Final: definition of done (AGENTS.md section 11)
+
+## Shared-code proposals
+
+_None yet._
+
+## Observed issues (not fixed)
+
+_None yet._
+
+## Progress log
+
+- 2026-12-17: started.
