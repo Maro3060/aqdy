@@ -1,3 +1,6 @@
+import 'package:aqdy/core/l10n/generated/shared_l10n.dart';
+import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Outlined card with a title, timestamp, message and optional action.
@@ -22,8 +25,9 @@ class OutlinedCard extends StatelessWidget {
   /// Body copy; wraps to as many lines as it needs.
   final String message;
 
-  /// Relative time such as "12 mins ago". Hidden when null.
-  final String? timestamp;
+  /// When it happened; shown as relative time ("12 mins ago", then a date
+  /// after a week) in the app language. Hidden when null.
+  final DateTime? timestamp;
 
   /// Text of the inline pill action. The action is hidden when null.
   final String? actionLabel;
@@ -79,7 +83,7 @@ class OutlinedCard extends StatelessWidget {
               if (timestamp != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                  timestamp!,
+                  _relativeTime(context, timestamp!),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -127,5 +131,15 @@ class OutlinedCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _relativeTime(BuildContext context, DateTime time) {
+    final SharedL10n l10n = context.sharedL10n;
+    final elapsed = DateTime.now().difference(time);
+    if (elapsed.inMinutes < 1) return l10n.timeJustNow;
+    if (elapsed.inHours < 1) return l10n.timeMinutesAgo(elapsed.inMinutes);
+    if (elapsed.inDays < 1) return l10n.timeHoursAgo(elapsed.inHours);
+    if (elapsed.inDays < 7) return l10n.timeDaysAgo(elapsed.inDays);
+    return DateFormat.yMMMd(l10n.localeName).format(time);
   }
 }

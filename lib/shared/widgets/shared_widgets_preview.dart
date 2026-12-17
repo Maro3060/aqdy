@@ -175,9 +175,9 @@ class _PreviewHomeState extends State<_PreviewHome> {
                               title: isArabic
                                   ? 'ملف PDF جاهز'
                                   : 'PDF Export Ready',
-                              timestamp: isArabic
-                                  ? 'قبل ١٢ دقيقة'
-                                  : '12 mins ago',
+                              timestamp: DateTime.now().subtract(
+                                const Duration(minutes: 12),
+                              ),
                               message: isArabic
                                   ? 'تم إنشاء ملف PDF للقراءة فقط مع أختام '
                                         'توقيع رقمية موثّقة.'
