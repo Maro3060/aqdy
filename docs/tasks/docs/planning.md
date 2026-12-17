@@ -30,7 +30,7 @@ Each step ends with: tick here, commit, push.
 - [x] 2. `.gitattributes` (`*.sh` LF)
 - [x] 3. `docs/analysis-schema.md` + system prompts in `backend/prompts/`
 - [x] 4. `docs/api-contract.md`
-- [ ] 5. `docs/architecture.md`
+- [x] 5. `docs/architecture.md`
 - [ ] 6. `docs/team-plan.md` (proposed split, empty name slots)
 - [ ] 7. `aqdy-spec.md` (risk levels, PDF content, uploads not stored)
 - [ ] 8. `AGENTS.md` (backend lane, shared-groundwork lane, tooling places) + pointer files
