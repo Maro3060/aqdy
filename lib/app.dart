@@ -6,22 +6,34 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:aqdy/core/l10n/l10n.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class App extends StatelessWidget {
-  const App({super.key});
+  const App({super.key, required this.localeCubit});
+
+  /// App-wide language; resolved from DI in main.dart.
+  final LocaleCubit localeCubit;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Aqdy AI',
-      localizationsDelegates: [
-        ...featureL10nDelegates,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+    return BlocProvider.value(
+      value: localeCubit,
+      child: BlocBuilder<LocaleCubit, Locale>(
+        builder: (context, locale) => MaterialApp(
+          title: 'Aqdy AI',
+          locale: locale,
+          supportedLocales: LocaleCubit.supportedLocales,
+          localizationsDelegates: [
+            ...featureL10nDelegates,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          theme: ThemeData(
+            colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+          ),
+          home: const MyHomePage(title: 'Aqdy AI'),
+        ),
       ),
-      home: const MyHomePage(title: 'Aqdy AI'),
     );
   }
 }

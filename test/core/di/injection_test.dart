@@ -1,5 +1,6 @@
 import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/di/injection.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/network/api_client.dart';
 import 'package:aqdy/core/network/dio_exception_mapper.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
@@ -27,6 +28,7 @@ void main() {
     expect(getIt.isRegistered<ApiClient>(), isTrue);
     expect(getIt.isRegistered<PreferencesStore>(), isTrue);
     expect(getIt.isRegistered<SecureStore>(), isTrue);
+    expect(getIt.isRegistered<LocaleCubit>(), isTrue);
     expect(getIt<SecureStore>(), same(getIt<SecureStore>()));
 
     // Reaching this point without BASE_URL proves Dio was not created.

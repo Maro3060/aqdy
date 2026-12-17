@@ -5,5 +5,7 @@
 
 import 'package:aqdy/app.dart';
 import 'package:aqdy/bootstrap.dart';
+import 'package:aqdy/core/di/injection.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
 
-Future<void> main() => bootstrap(() => App());
+Future<void> main() => bootstrap(() => App(localeCubit: getIt<LocaleCubit>()));

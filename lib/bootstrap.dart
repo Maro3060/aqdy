@@ -8,6 +8,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 import 'package:aqdy/core/di/injection.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
 
 Future<void> bootstrap(Widget Function() builder) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +34,9 @@ Future<void> bootstrap(Widget Function() builder) async {
   // 4. Dependency injection (make setupDI return Future<void>).
   // await setupDI();
   await configureCoreDependencies();
+
+  // 5. Saved app language, so the first frame is already in it.
+  await getIt<LocaleCubit>().load();
 
   runApp(builder());
 }
