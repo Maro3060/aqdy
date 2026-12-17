@@ -38,6 +38,7 @@ Each step ends with: tick here, commit, push.
 - [x] Final: privacy scan, draft PR to `develop` with the `shared-change` label
 - [x] 10. Review fix: reminders stored by Flask with FCM push (contract, architecture, spec)
 - [x] 11. `docs/team-plan.md` as a dependency map; platform lead hh11909
+- [x] 12. Team split by screen, full-stack ownership: `architecture.md`, `team-plan.md`, `AGENTS.md`, Copilot pointer
 
 ## Shared-code proposals
 
@@ -53,3 +54,4 @@ hh11909 reviews and merges). No code changes.
 - 2026-12-17: branch created from `develop` (f0dad59).
 - 2026-12-17: all docs written, one commit each; draft PR #9 to `develop` (`shared-change`).
 - 2026-12-17: owner review: reminders server-side; team plan rewritten by dependency (local, not pushed).
+- 2026-12-17: team split by screen, full-stack ownership per dev (owner approved; local, not pushed).
