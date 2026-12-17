@@ -30,10 +30,11 @@ Out of scope: dark theme, other widgets' colors, attach/mic default labels.
 - [x] 1. Theme extension + `AppPrimaryButton` colors
 - [x] 2. `AppPrimaryButton` single semantics label
 - [x] 3. Send button default label (shared l10n)
-- [ ] Final: analyze clean, all tests pass, privacy scan, push, draft PR to `develop`
+- [x] Final: analyze clean, all tests pass, privacy scan, push, draft PR to `develop`
 
 ## Observed issues (not fixed)
 
 - Attach and mic buttons in `AppChatInputBar` also have no label when their tooltips are null.
 
 ## Progress log
+- 2026-12-17: theme extension + single button label (0095d1c); send button default label (7344a68).
