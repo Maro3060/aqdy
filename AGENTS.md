@@ -17,7 +17,7 @@ At the start of a session, before section 5, run these quick checks:
 
 - `flutter --version` works.
 - `android/app/google-services.json` exists (Firebase config, shared privately, git-ignored).
-- If `backend/` exists and the dev works on it: `backend/.venv/` and `backend/.env` exist.
+- If `backend/requirements.txt` exists and the dev works on the backend: `backend/.venv/` and `backend/.env` exist.
 
 If any check fails, or the dev says this is a new machine, **stop and do the onboarding in
 [`docs/onboarding.md`](docs/onboarding.md) with the dev first**: tools, Flutter, Firebase (including
