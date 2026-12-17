@@ -1,7 +1,10 @@
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
-import 'package:aqdy/shared/widgets/shared_widgets_preview.dart' as preview;
+import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/shared/widgets/shared_widgets_preview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/memory_preferences_store.dart';
 
 void main() {
   testWidgets('no overflow when the keyboard opens on a phone', (tester) async {
@@ -10,7 +13,9 @@ void main() {
     tester.view.physicalSize = const Size(393 * 2.75, 851 * 2.75);
     addTearDown(tester.view.reset);
 
-    preview.main();
+    await tester.pumpWidget(
+      SharedWidgetsPreview(localeCubit: LocaleCubit(MemoryPreferencesStore())),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(TextField).last);
