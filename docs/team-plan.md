@@ -1,25 +1,31 @@
 # Team plan
 
-Status: **proposed**. Names are filled in when the team agrees.
+Who owns what, and in which order. Each dev owns screens **full-stack**: the Flutter feature and the Flask
+endpoints behind it, so devs rarely edit the same file. Your AI agent finds your section by your GitHub
+username (`AGENTS.md` section 0.2).
 
 ## How we work
 
 - Everyone starts from the latest `develop`, after the owner gives the green light that the docs are ready.
 - One task = one branch = one small PR into `develop`, merged when done (no big merge at the end).
-  hh11909 merges. Branch names and lanes: [`AGENTS.md`](../AGENTS.md).
+  hh11909 merges. Branch names: [`AGENTS.md`](../AGENTS.md) section 2.
+- You edit only the paths in your **Owns** list below. Anything else is a proposal to its owner
+  (`AGENTS.md` section 4).
 - Changes to [`api-contract.md`](api-contract.md) or [`analysis-schema.md`](analysis-schema.md) need the
-  backend and Flutter devs who use them to agree, in their own small PR, before code depends on them.
+  devs who use them to agree, in their own small `docs/` PR, before code depends on them.
+- Backend layout, cross-feature rules, migrations and the shared backend functions:
+  [`architecture.md`](architecture.md), "Flask backend".
 
-## Roles (6 devs)
+## Who owns what
 
-| # | Role | Name | Owns |
+| GitHub | Flutter | Flask | Load |
 |---|---|---|---|
-| 1 | Flutter platform lead | hh11909 | shared groundwork in `lib/core/`, `lib/shared/`, `app.dart`, `pubspec.yaml` (tasks G1-G5 below). Then `settings` and `subscription`. Reviews shared-code proposals. |
-| 2 | Backend core | _tbd_ | Flask skeleton, token check, upload and MIME check, Gemini call + prompts + schema validation, chats/analyses/history endpoints, plan limits. |
-| 3 | Backend async and output | _tbd_ | job runner + SSE, FCM push, notifications and devices endpoints, reminders endpoints + dispatch, Arabic PDF export, Render deploy (Cloud Run before launch). |
-| 4 | Flutter chat | _tbd_ | `chat`: chat screen, attachments, streaming analysis view (risk, clause cards, Markdown), follow-ups, PDF export action. |
-| 5 | Flutter auth + history | _tbd_ | `auth` first (login, sign-up, Google), then `history` (drawer list, search, filter chips). |
-| 6 | Flutter notifications + reminders | _tbd_ | `reminders` first (list, create/edit modal, suggestions from `key_dates`), then `notifications` (feed, push handling, open chat). |
+| hh11909 | groundwork (router, themes, token interceptor, SSE reader, packages), `settings`, `subscription` | none | medium, front-loaded |
+| MazenGomaa | `auth` | backend groundwork, `me` (`/v1/me`, plan limits, usage), deploy | medium, front-loaded and blocking |
+| amr0khaled | none | `chat`: uploads, Gemini, schema check, jobs + SSE, follow-ups | heavy |
+| Maro3060 | `chat` (whole screen) | `pdf`: Arabic PDF export | heavy |
+| nesmaelsayed393 | `history`, `notifications` | `history`, `notifications` (FCM service, devices, feed) | medium |
+| 8asmalaHesham | `reminders` | `reminders` (CRUD, dispatch, scheduler) | medium |
 
 ## Rule: nobody waits on a person
 
@@ -30,80 +36,253 @@ dev's unfinished work**:
   `data/datasources/fake_chat_remote_data_source.dart`) that returns JSON exactly as in `api-contract.md`.
   The repository and Cubits do not know it is fake. When the endpoint is live, add the real data source and
   switch one registration. Fakes stay for tests.
-- **Backend** mocks Gemini, Firebase and FCM in tests (as `AGENTS.md` requires anyway), so each service is
-  built and tested alone.
-- **Shared groundwork** that is not there yet: build the page and its Cubit now and test them with widget
-  tests; plug it in when the piece lands. Never copy core logic into a feature to get around it.
+- **Backend** mocks Gemini, Firebase and FCM in tests (as `AGENTS.md` requires anyway). Until their owners'
+  code merges, callers mock `check_and_count` (MazenGomaa) and the FCM functions (nesmaelsayed393) from
+  their signatures in `architecture.md`, "Shared backend functions".
+- **Before B1 merges**, backend devs build their feature in a local Flask app of their own, then move it
+  into `backend/app/features/<feature>/`.
+- **Flutter groundwork** that is not there yet: build the page and its Cubit now and test them with widget
+  tests (`test/helpers/localized_app.dart`); plug it in when the piece lands. Never copy core logic into a
+  feature to get around it.
 
 ## Gate 0: the contract (owner, before the green light)
 
-PR #9 merged into `develop`: `api-contract.md`, `analysis-schema.md`, the prompts. Nothing below starts
-before it. After it, a contract change is a small `docs/` PR, not a blocker.
+PR #9 merged into `develop`: `api-contract.md`, `analysis-schema.md`, the prompts, this plan. Nothing below
+starts before it. After it, a contract change is a small `docs/` PR, not a blocker.
 
-## What each dev can start on day 1
+## hh11909
 
-| Dev | Starts on day 1 (needs nothing) | Later waits on | Until then, uses |
-|---|---|---|---|
-| 1 | G1 router | none | - |
-| 2 | B1 Flask skeleton, token check, `GET/PUT/DELETE /v1/me` | none | - |
-| 3 | B5 Arabic PDF proof of concept from a sample analysis JSON (riskiest unknown); then B3 job runner + SSE with a fake job | B1 to mount routes | a local Flask app of their own until B1 merges |
-| 4 | `chat` pages and Cubits: attachments with MIME check, risk card, clause cards, Markdown view, skeletons | G4 SSE reader, G3 token | fake data source that emits schema-shaped events from a sample analysis |
-| 5 | `auth` pages and Cubits (login, sign-up, Google) on `firebase_auth` | G1 router (to place the screens), B1 `/v1/me` | fake profile data source |
-| 6 | `reminders` pages and Cubits: list (upcoming/past), create/edit modal, `key_dates` suggestions | B6 reminders endpoints | fake reminders data source with the reminder JSON |
+Flutter platform lead. Reviews shared-code proposals and merges PRs.
 
-## Shared groundwork order (dev 1, one small PR each)
+### Owns
 
-Each one merged unblocks the features below it. Keep them small so they merge fast.
+`lib/core/**`, `lib/shared/**`, `lib/main.dart`, `lib/app.dart`, `lib/bootstrap.dart`, `pubspec.yaml`,
+`pubspec.lock`, `analysis_options.yaml`, `tool/**`, `.github/**`, `lib/features/settings/**`,
+`lib/features/subscription/**`, `test/core/**`, `test/shared/**`, `test/helpers/**`,
+`test/features/settings/**`, `test/features/subscription/**`.
 
-| Task | What | Unblocks |
-|---|---|---|
-| G1 | Router + one route list per feature (a feature exposes its routes; dev 1 adds one line to register it) | every feature showing its screens in the app |
-| G2 | Light and dark themes (`ThemeData` from `AppBrandColors`) | pixel-final screens (features use `Theme.of(context)` from day 1) |
-| G3 | Dio interceptor that adds the Firebase ID token, retries once on `401` with a fresh token | every real API call |
-| G4 | SSE reader on top of Dio (events in, typed stream out, reconnect) | `chat` streaming, live analysis |
-| G5 | Packages: file picking, Markdown, local notifications (shows a push while the app is open), FCM token handling | `chat` attachments and Markdown, `notifications` |
+### Tasks (in order)
 
-Until G1 lands, features test their pages with widget tests (`test/helpers/localized_app.dart`).
+1. G1 router + one route list per feature (a feature exposes its routes; hh11909 adds one line to register
+   it) + app shell with the history drawer slot. Branch `core/g1-router`.
+2. G2 light and dark themes (`ThemeData` from `AppBrandColors`). `core/g2-themes`.
+3. G3 Dio interceptor that adds the Firebase ID token, retries once on `401` with a fresh token.
+   `core/g3-token`.
+4. G4 SSE reader on top of Dio (events in, typed stream out, reconnect). `core/g4-sse`.
+5. G5 packages: file picking, Markdown, local notifications (shows a push while the app is open), FCM token
+   handling. `core/g5-packages`.
+6. S1 settings screen: theme, language, account switcher, delete account, payment-method modal (stub);
+   calls `PUT /v1/me`, `DELETE /v1/me`. `feature/settings/s1-settings`.
+7. S2 subscription screen: Standard / Pro tiers, upgrade calls `PUT /v1/me/plan` (payments stubbed).
+   `feature/subscription/s2-subscription`.
 
-## Backend order
+### Day 1
 
-| Task | Dev | What | Needs |
-|---|---|---|---|
-| B1 | 2 | Flask skeleton, config, DB models + first migration, token check, `/health`, `/v1/me` | Gate 0 |
-| B2 | 2 | Uploads + MIME check, Gemini call, schema validation, `POST /v1/chats`, history and analysis endpoints, plan limits | B1 |
-| B3 | 3 | Job runner + `GET /v1/jobs/{id}/events` (SSE); tested with a fake job, then wired to B2 | B1 |
-| B4 | 3 | FCM service, `/v1/devices`, `/v1/notifications`, push when a job ends | B1 (built with a mocked FCM) |
-| B5 | 3 | Arabic PDF export, `GET /v1/analyses/{id}/pdf` | proof of concept: nothing; endpoint: B1 |
-| B6 | 3 | `/v1/reminders` CRUD + `POST /internal/reminders/dispatch` | B1, B4's FCM service |
-| B7 | 3 | Deploy to Render, outside scheduler for B6 | B1 |
+G1 router. Needs nothing.
 
-B3, B4 and B5 only need B1, not B2: dev 3 is never waiting on Gemini work. The only long chain left is
-B1 -> B2 -> (B3 wired) -> end-to-end on a real phone.
+### Waits on
+
+S1, S2 on the real `/v1/me` (MazenGomaa, B2). Until then: a fake profile data source.
+
+## MazenGomaa
+
+Backend groundwork lead (`backend/app/core/`), like hh11909 for `lib/core/`.
+
+### Owns
+
+`backend/app/__init__.py`, `backend/app/core/**`, `backend/app/features/me/**`, `backend/migrations/`
+setup (`alembic.ini`, `env.py`) and the first migration, `backend/tests/conftest.py`, `backend/tests/core/**`,
+`backend/tests/features/me/**`, `backend/README.md`, `lib/features/auth/**`, `test/features/auth/**`.
+In B1 only: the first `models.py` of every backend feature (then each belongs to its feature's owner).
+
+### Tasks (in order)
+
+1. B1 Flask groundwork: `create_app()` that registers every feature, config from environment, db session,
+   Alembic setup, error format, `/health`, test fixtures with mocked Firebase, **every table's model and the
+   first migration** (from the Data table in `architecture.md`, with `ON DELETE CASCADE`).
+   Branch `backend/b1-groundwork`.
+2. B2 Firebase token check, `GET/PUT/DELETE /v1/me`, `PUT /v1/me/plan`, `usage` and
+   `check_and_count(user_id, kind)`. `backend/b2-me`.
+3. A1 auth screens: login, sign-up, Google sign-in on `firebase_auth`, with a fake profile data source.
+   `feature/auth/a1-screens`.
+4. A2 auth on the real `/v1/me`. `feature/auth/a2-real-me`.
+5. D1 deploy the shared test backend to Render. `backend/d1-render`.
+
+### Day 1
+
+B1. It blocks every backend dev's move into `backend/app/features/`, so it goes first and small.
+
+### Waits on
+
+A1 placing its screens in the app: G1 router (hh11909). Until then: widget tests.
+
+## amr0khaled
+
+All chat Flask work. No Flutter part.
+
+### Owns
+
+`backend/app/features/chat/**`, `backend/prompts/**`, `backend/tests/features/chat/**`.
+
+### Tasks (in order)
+
+1. C1 files service: temp folder, MIME check by content (JPG, PNG, HEIC, PDF only), size and count limits,
+   delete when the job ends. Branch `feature/chat/c1-files`.
+2. C2 Gemini service: prompts, response schema, validation against `analysis-schema.md` (one retry).
+   `feature/chat/c2-gemini`.
+3. C3 `POST /v1/chats` and `POST /v1/chats/{chat_id}/messages` (calls `check_and_count(user_id, "scan")`).
+   `feature/chat/c3-post-chats`.
+4. C4 job runner + `GET /v1/jobs/{job_id}/events` (SSE); when a job ends while the app is away, calls
+   `add_notification` + `send_to_user`. `feature/chat/c4-jobs-sse`.
+5. C5 follow-ups: chat system prompt + stored analysis + recent history, Markdown back.
+   `feature/chat/c5-follow-ups`.
+6. C6 `GET /v1/chats/{chat_id}` and `GET /v1/analyses/{analysis_id}`. `feature/chat/c6-read`.
+
+### Day 1
+
+C1 and C2 in a local Flask app of your own (Gemini mocked in tests).
+
+### Waits on
+
+B1 (tables, app), B2 (`check_and_count`), N1 (FCM functions). Until then: mocks from their signatures.
+
+## Maro3060
+
+The whole Flutter chat screen, plus the PDF export endpoint.
+
+### Owns
+
+`lib/features/chat/**`, `test/features/chat/**`, `backend/app/features/pdf/**`,
+`backend/tests/features/pdf/**`.
+
+### Tasks (in order)
+
+1. P1 Arabic PDF proof of concept from a sample analysis JSON (riskiest unknown). Branch
+   `feature/chat/p1-pdf-poc`.
+2. F1 chat page, attachments, MIME check (JPG, PNG, HEIC, PDF only), on a fake data source that emits
+   schema-shaped events. `feature/chat/f1-page`.
+3. F2 streaming view: skeleton, risk card, clause cards, Markdown. `feature/chat/f2-stream-view`.
+4. F3 follow-up questions. `feature/chat/f3-follow-ups`.
+5. P2 `GET /v1/analyses/{analysis_id}/pdf`: flattened, read-only; calls
+   `check_and_count(user_id, "export")`. `feature/chat/p2-pdf-endpoint`.
+6. F4 export action in the chat screen. `feature/chat/f4-export`.
+7. F5 switch to the real chat endpoints and SSE. `feature/chat/f5-real`.
+
+### Day 1
+
+P1 (needs nothing), then F1.
+
+### Waits on
+
+G4 SSE reader and G3 token (hh11909), C3/C4 (amr0khaled) for F5; B1, B2 for P2. Until then: the fake data
+source; `check_and_count` mocked.
+
+## nesmaelsayed393
+
+History and notifications, both sides. Owns the FCM service that chat and reminders call.
+
+### Owns
+
+`lib/features/history/**`, `lib/features/notifications/**`, `test/features/history/**`,
+`test/features/notifications/**`, `backend/app/features/history/**`,
+`backend/app/features/notifications/**`, `backend/tests/features/history/**`,
+`backend/tests/features/notifications/**`.
+
+### Tasks (in order)
+
+1. H1 `GET /v1/chats` (search, risk and type filters, dates, cursor) and `DELETE /v1/chats/{chat_id}`.
+   Reads chat tables; deleting cascades. Branch `feature/history/h1-endpoints`.
+2. H2 history drawer: list, search, filter chips. `feature/history/h2-drawer`.
+3. N1 FCM service (`send_to_user`, `add_notification`, exactly as in `architecture.md`) and
+   `/v1/devices`. `feature/notifications/n1-fcm-devices`.
+4. N2 `GET /v1/notifications`, read and read-all. `feature/notifications/n2-feed`.
+5. N3 notifications screen, push handling, tapping opens the chat. `feature/notifications/n3-screen`.
+
+### Day 1
+
+H2 drawer on a fake history data source; H1 in a local Flask app of your own.
+
+### Waits on
+
+B1 (tables), G1 (drawer slot), G5 (FCM token, local notifications) for N3. Until then: fakes and widget
+tests.
+
+## 8asmalaHesham
+
+Reminders, both sides.
+
+### Owns
+
+`lib/features/reminders/**`, `test/features/reminders/**`, `backend/app/features/reminders/**`,
+`backend/tests/features/reminders/**`.
+
+### Tasks (in order)
+
+1. R1 `/v1/reminders` CRUD (`GET` upcoming/past, `POST`, `PATCH`, `DELETE`). Branch
+   `feature/reminders/r1-crud`.
+2. R2 `POST /internal/reminders/dispatch`: secret header, due reminders -> `add_notification` +
+   `send_to_user`, mark sent. `feature/reminders/r2-dispatch`.
+3. R3 reminders screen (upcoming/past), create/edit modal, suggestions from the analysis's `key_dates`.
+   `feature/reminders/r3-screen`.
+4. R4 outside scheduler calling dispatch on the shared test backend. `feature/reminders/r4-scheduler`.
+
+### Day 1
+
+R3 screen on a fake reminders data source; R1 in a local Flask app of your own.
+
+### Waits on
+
+B1 (tables), N1 (FCM functions) for R2, D1 (deployed backend) for R4. Until then: mocks and fakes.
+
+## Every dev also owns
+
+- Your own migrations in `backend/migrations/versions/`, touching only your feature's tables.
+- New lines for your feature in `backend/requirements.txt` and `backend/.env.example` (say so in the PR).
+- Your task file `docs/tasks/<branch>.md`.
+
+## Order and dependencies
 
 ```mermaid
 flowchart LR
-  G0["Gate 0: contract merged"] --> B1
+  G0["Gate 0: PR #9 merged"] --> B1
   G0 --> G1
   B1 --> B2
-  B1 --> B3
-  B1 --> B4
-  B1 --> B6
-  B4 --> B6
-  B2 --> E2E["End-to-end on a real phone"]
-  B3 --> E2E
-  B4 --> E2E
-  G1 --> G3 --> G4 --> E2E
+  B1 --> C1["C1-C2 chat"]
+  B1 --> H1
+  B1 --> N1
+  B1 --> R1
+  B2 --> C3
+  B2 --> P2
+  C1 --> C3
+  C3 --> C4
+  N1 --> C4
+  N1 --> R2
+  G1 --> G3 --> G4 --> F5
+  C4 --> F5
+  F5 --> E2E["End-to-end on a real phone"]
+  R2 --> E2E
+  B1 --> D1 --> R4
 ```
 
 ## Switching from fakes to real (integration)
 
-When a backend task merges and is deployed to the shared test backend, the Flutter dev who uses it adds the
-real data source in a small PR. In order: `/v1/me` (dev 5), reminders (dev 6), chats + SSE (dev 4),
-history (dev 5), notifications + devices (dev 6), PDF (dev 4).
+When a backend task merges and is deployed to the shared test backend, the Flutter owner of that screen adds
+the real data source in a small PR. In order: `/v1/me` (MazenGomaa, A2), reminders (8asmalaHesham), chats +
+SSE (Maro3060, F5), history and notifications (nesmaelsayed393), PDF (Maro3060).
 
-Payments stay stubbed in v1 (UI only).
+## Rebalancing
 
-## Rough size
+If one dev runs ahead or falls behind, D1 (Render deploy) and R4 (scheduler) can move between MazenGomaa
+and 8asmalaHesham. Moving a task means editing this file in a `docs/` PR.
 
-- Flask core: 1-2 weeks. Async jobs, PDF, limits, reminders: 2-3 weeks.
-- Flutter groundwork: about 1 week. Whole app: 4-6 weeks for one person, less in parallel.
+## Proposals to hh11909 (not done)
+
+- CI lane check (`ci.yml`) to read each dev's **Owns** list instead of only `feature/<feature>` Flutter
+  paths. Today it warns on backend paths; the warning does not block.
+- Optional: a GitHub `CODEOWNERS` file so each PR asks its owner for review.
+
+## Notes
+
+- Payments stay stubbed in v1 (UI only).
+- Rough size: Flask groundwork about 1 week; chat backend 2-3 weeks; Flutter groundwork about 1 week;
+  whole app 4-6 weeks for one person, less in parallel.
