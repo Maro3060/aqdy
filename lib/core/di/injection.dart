@@ -1,4 +1,7 @@
+import 'dart:ui' show Locale, PlatformDispatcher;
+
 import 'package:aqdy/core/config/app_config.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/network/api_client.dart';
 import 'package:aqdy/core/network/dio_exception_mapper.dart';
 import 'package:aqdy/core/network/dio_factory.dart';
@@ -41,6 +44,16 @@ Future<void> configureCoreDependencies() async {
   );
   getIt.registerSingleton<SecureStore>(
     const FlutterSecureStore(FlutterSecureStorage()),
+  );
+  // Starts in the device language when it is Arabic; bootstrap.dart then
+  // restores the user's saved choice before the first frame.
+  getIt.registerLazySingleton<LocaleCubit>(
+    () => LocaleCubit(
+      getIt<PreferencesStore>(),
+      fallback: PlatformDispatcher.instance.locale.languageCode == 'ar'
+          ? const Locale('ar')
+          : const Locale('en'),
+    ),
   );
   // Register storage, logging, notification, and preference services here
   // after their implementations are added.

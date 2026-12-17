@@ -1,0 +1,30 @@
+{
+  "@@locale": "ar",
+  "appTitle": "Aqdy",
+  "@appTitle": { "description": "Brand name shown in the app header (kept in Latin letters)." },
+  "appBadge": "AI",
+  "@appBadge": { "description": "Accent word shown after the brand name in the app header." },
+  "languageNameEn": "EN",
+  "@languageNameEn": { "description": "Short name of English in the language switch, always written in English." },
+  "languageNameAr": "عربي",
+  "@languageNameAr": { "description": "Short name of Arabic in the language switch, always written in Arabic." },
+  "languageSwitchTooltip": "تغيير اللغة",
+  "@languageSwitchTooltip": { "description": "Accessibility label of the language switch in the app header." },
+  "timeJustNow": "الآن",
+  "@timeJustNow": { "description": "Relative time for something that happened less than a minute ago." },
+  "timeMinutesAgo": "{count, plural, =1{قبل دقيقة} =2{قبل دقيقتين} few{قبل {count} دقائق} other{قبل {count} دقيقة}}",
+  "@timeMinutesAgo": {
+    "description": "Relative time in minutes.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "timeHoursAgo": "{count, plural, =1{قبل ساعة} =2{قبل ساعتين} few{قبل {count} ساعات} other{قبل {count} ساعة}}",
+  "@timeHoursAgo": {
+    "description": "Relative time in hours.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "timeDaysAgo": "{count, plural, =1{قبل يوم} =2{قبل يومين} few{قبل {count} أيام} other{قبل {count} يوم}}",
+  "@timeDaysAgo": {
+    "description": "Relative time in days, used up to 6 days; older dates show the date.",
+    "placeholders": { "count": { "type": "int" } }
+  }
+}

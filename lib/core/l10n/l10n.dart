@@ -4,7 +4,10 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'package:aqdy/core/l10n/generated/shared_l10n.dart';
+
 /// Localization delegates of every feature (sorted by feature name).
 /// Spread into MaterialApp.localizationsDelegates.
 const List<LocalizationsDelegate<dynamic>> featureL10nDelegates = [
+  SharedL10n.delegate,
 ];
