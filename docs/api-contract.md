@@ -81,7 +81,7 @@ profile. `age`: integer 13-120.
 
 ### `DELETE /v1/me`
 
-Deletes the user's data (chats, analyses, notifications, devices). The app then deletes the Firebase
+Deletes the user's data (chats, analyses, reminders, notifications, devices). The app then deletes the Firebase
 account. `204`.
 
 ## Chats and messages
@@ -183,7 +183,7 @@ names and contents are not kept; only `file_count`.
 
 ### `DELETE /v1/chats/{chat_id}`
 
-Deletes the chat, its messages, analyses and notifications. `204`.
+Deletes the chat, its messages, analyses, reminders and notifications. `204`.
 
 ## Analyses and PDF
 
@@ -213,7 +213,8 @@ limits (`403 plan_limit_reached` when used up). Labels in the PDF follow `Accept
 }
 ```
 
-`type`: `analysis_done` or `analysis_failed`. `title` is the contract title (or null on failure); the app
+`type`: `analysis_done`, `analysis_failed` or `reminder_due`. `title` is the contract title (or null on
+failure); for `reminder_due` it is the reminder's name, and the item also carries `reminder_id`. The app
 builds the visible text from `type` with l10n.
 
 ### `POST /v1/notifications/{notification_id}/read` -> `204`. `POST /v1/notifications/read-all` -> `204`.
@@ -224,12 +225,59 @@ builds the visible text from `type` with l10n.
   and whenever FCM gives a new token. `DELETE /v1/devices/{token}` on logout -> `204`.
 - Push payload: a visible notification (text in the user's `locale`) plus data
   `{"type": "analysis_done", "chat_id": "uuid", "notification_id": "uuid"}`. Tapping it opens that chat.
+  Reminder pushes: see Reminders.
 
 ## Reminders
 
-Reminders are **device-only in v1**: the app stores them locally and schedules local notifications. The
-server has no reminder endpoints. "Select contract" lists chats from `GET /v1/chats`, and the create form
-can suggest name and date from the analysis's `key_dates`.
+Reminders are **stored by Flask** and sent as FCM pushes, so they follow the user to every device they
+log in on. The app schedules no local alarms. "Select contract" lists chats from `GET /v1/chats`, and the
+create form can suggest name and date from the analysis's `key_dates`.
+
+A reminder:
+
+```json
+{
+  "reminder_id": "uuid",
+  "name": "string",
+  "chat_id": "uuid",
+  "chat_title": "string | null",
+  "remind_at": "2027-01-15T09:00:00Z",
+  "sent": false,
+  "created_at": "..."
+}
+```
+
+`remind_at` is UTC: the app converts the user's local date and time before sending. `chat_title` is the
+chat's current title (null while its first analysis has no title).
+
+### `GET /v1/reminders`
+
+Query: `status` = `upcoming` (not sent yet, soonest first, the default) or `past` (sent, newest first),
+`limit`, `cursor`. Returns `{"items": [reminder, ...], "next_cursor": null}`.
+
+### `POST /v1/reminders`
+
+Body `{"name": "...", "chat_id": "uuid", "remind_at": "..."}` -> `201` the reminder. `name`: 1-100 chars.
+`remind_at` must be in the future (`400 validation_failed`). `chat_id` of another user: `404 not_found`.
+
+### `PATCH /v1/reminders/{reminder_id}`
+
+Body: any of `name`, `remind_at` (same rules). Returns the reminder. Changing `remind_at` of a sent
+reminder makes it upcoming again.
+
+### `DELETE /v1/reminders/{reminder_id}` -> `204`.
+
+### Sending
+
+- When `remind_at` arrives, Flask sends an FCM push to every device of the user and adds a notification of
+  type `reminder_due` (see Notifications). Push data:
+  `{"type": "reminder_due", "chat_id": "uuid", "reminder_id": "uuid", "notification_id": "uuid"}`.
+  Tapping it opens that chat. Then the reminder is `sent: true`.
+- Flask checks for due reminders when an outside scheduler calls `POST /internal/reminders/dispatch`
+  with the header `X-Dispatch-Secret` (a Flask setting), every few minutes *(tunable)*. This is not an app
+  endpoint. It works even while the Render test server sleeps, because the call wakes it. So a push can
+  arrive a few minutes after `remind_at`.
+- Deleting a chat deletes its reminders.
 
 ## Subscription
 
