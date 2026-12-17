@@ -7,6 +7,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class App extends StatelessWidget {
@@ -30,6 +31,7 @@ class App extends StatelessWidget {
           ],
           theme: ThemeData(
             colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+            extensions: const [AppBrandColors.brand],
           ),
           home: const MyHomePage(title: 'Aqdy AI'),
         ),
