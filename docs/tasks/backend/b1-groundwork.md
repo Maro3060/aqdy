@@ -28,7 +28,7 @@ CI Python job (hh11909's file); `docs/team-plan.md`.
 - [x] Error format: `ApiError`, 404/405, 400, 413, unhandled 500 hides text
 - [x] `require_auth`: missing/malformed header, bad/expired token, good token, non-Firebase failure -> 500
 - [x] DB session (no connect, removed on teardown) and feature auto-registration (fake packages)
-- [ ] Models: 9 tables, FKs to users and chats CASCADE, JSONB, string uid PK
+- [x] Models: 9 tables, FKs to users and chats CASCADE, JSONB, string uid PK
 - [ ] Migration: offline SQL has every table and the CASCADEs; single head
 
 ## Steps / TODO
@@ -39,7 +39,7 @@ Each step ends with: tests, tick here, commit, push.
 - [x] 2. Error format
 - [x] 3. Firebase `require_auth`
 - [x] 4. DB session and feature registration
-- [ ] 5. Models for all 9 tables
+- [x] 5. Models for all 9 tables
 - [ ] 6. Alembic and the first migration
 - [ ] 7. README and definition of done
 - [ ] Final: definition of done (AGENTS.md section 11)
