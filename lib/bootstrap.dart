@@ -6,6 +6,7 @@
 import 'dart:developer';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:aqdy/core/di/injection.dart';
 
@@ -27,7 +28,8 @@ Future<void> bootstrap(Widget Function() builder) async {
   // Bloc.observer = AppBlocObserver();
 
   // 3. SDKs that must be ready before the UI (uncomment what you use).
-  // await Firebase.initializeApp();
+  //    Firebase reads the native config files (google-services.json / GoogleService-Info.plist).
+  await Firebase.initializeApp();
   // await LocalNotificationService.init(); // reminders + "analysis complete" alerts
 
   // 4. Dependency injection (make setupDI return Future<void>).
