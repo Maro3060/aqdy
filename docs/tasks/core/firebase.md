@@ -13,6 +13,8 @@
 - `android/settings.gradle.kts`, `android/app/build.gradle.kts`: Google services Gradle plugin
 - `.gitignore`: ignore real Firebase config files, un-ignore `.env.example`
 - `.github/workflows/release.yml`: write `google-services.json` from secret `GOOGLE_SERVICES_JSON`
+- `AGENTS.md` (section 0.1) + `docs/onboarding.md`: first-run setup every agent does with the dev
+  (tools, Flutter, Firebase fingerprints for the admin, backend + personal Supabase/Gemini)
 
 Out of scope: iOS setup, sign-in flows, push handling, notification permissions (feature lanes).
 
@@ -39,6 +41,7 @@ keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androidd
 - [x] 3. Gradle plugin + `Firebase.initializeApp()` in bootstrap
 - [x] 4. Release workflow writes `google-services.json` from a secret
 - [x] 5. Verify: analyze clean, all tests pass, Android debug build
+- [x] 6. Onboarding doc + AGENTS.md first-run check (owner request)
 - [ ] Final: PR to `develop` (hh11909 merges)
 
 ## Follow-ups (outside this PR)
