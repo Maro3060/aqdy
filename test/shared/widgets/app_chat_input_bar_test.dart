@@ -11,6 +11,8 @@ Widget _wrap({
   bool enabled = true,
   TextDirection direction = TextDirection.ltr,
   String? sendTooltip,
+  String? attachTooltip,
+  String? micTooltip,
   Locale locale = const Locale('en'),
 }) {
   return MaterialApp(
@@ -33,6 +35,8 @@ Widget _wrap({
             onMic: onMic,
             enabled: enabled,
             sendTooltip: sendTooltip,
+            attachTooltip: attachTooltip,
+            micTooltip: micTooltip,
           ),
         ),
       ),
@@ -269,5 +273,50 @@ void main() {
 
     expect(_tooltip('Ask'), findsOneWidget);
     expect(_tooltip('Send message'), findsNothing);
+  });
+
+  testWidgets('attach and mic have default labels when no tooltip is given', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(_wrap(controller: controller, onMic: () {}));
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('Attach file'), findsOneWidget);
+    expect(_tooltip('Voice input'), findsOneWidget);
+  });
+
+  testWidgets('attach and mic default labels are translated', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _wrap(controller: controller, onMic: () {}, locale: const Locale('ar')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('إرفاق ملف'), findsOneWidget);
+    expect(_tooltip('إدخال صوتي'), findsOneWidget);
+  });
+
+  testWidgets('attach and mic use the given tooltips', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _wrap(
+        controller: controller,
+        onMic: () {},
+        attachTooltip: 'Add',
+        micTooltip: 'Speak',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_tooltip('Add'), findsOneWidget);
+    expect(_tooltip('Speak'), findsOneWidget);
+    expect(_tooltip('Attach file'), findsNothing);
   });
 }

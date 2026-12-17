@@ -16,7 +16,7 @@
 - `lib/core/l10n/shared_en.arb`, `shared_ar.arb` (+ regenerated files via `tool/gen_l10n.sh`)
 - `test/core/theme/`, `test/shared/widgets/` (matching tests)
 
-Out of scope: dark theme, other widgets' colors, attach/mic default labels.
+Out of scope: dark theme, other widgets' colors.
 
 ## Tests to write first
 
@@ -30,11 +30,13 @@ Out of scope: dark theme, other widgets' colors, attach/mic default labels.
 - [x] 1. Theme extension + `AppPrimaryButton` colors
 - [x] 2. `AppPrimaryButton` single semantics label
 - [x] 3. Send button default label (shared l10n)
+- [x] 4. Attach and mic default labels (shared l10n, owner request)
 - [x] Final: analyze clean, all tests pass, privacy scan, push, draft PR to `develop`
 
 ## Observed issues (not fixed)
 
-- Attach and mic buttons in `AppChatInputBar` also have no label when their tooltips are null.
+_None._
 
 ## Progress log
 - 2026-12-17: theme extension + single button label (0095d1c); send button default label (7344a68).
+- 2026-12-17: attach and mic default labels (step 4, added on owner request).

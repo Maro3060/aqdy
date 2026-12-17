@@ -151,6 +151,18 @@ abstract class SharedL10n {
   /// In en, this message translates to:
   /// **'Send message'**
   String get sendMessageLabel;
+
+  /// Accessibility label and tooltip of the attach button in the chat input bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get attachFileLabel;
+
+  /// Accessibility label and tooltip of the microphone button in the chat input bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get voiceInputLabel;
 }
 
 class _SharedL10nDelegate extends LocalizationsDelegate<SharedL10n> {

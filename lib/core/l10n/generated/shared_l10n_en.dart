@@ -61,4 +61,10 @@ class SharedL10nEn extends SharedL10n {
 
   @override
   String get sendMessageLabel => 'Send message';
+
+  @override
+  String get attachFileLabel => 'Attach file';
+
+  @override
+  String get voiceInputLabel => 'Voice input';
 }

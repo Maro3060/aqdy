@@ -67,4 +67,10 @@ class SharedL10nAr extends SharedL10n {
 
   @override
   String get sendMessageLabel => 'إرسال الرسالة';
+
+  @override
+  String get attachFileLabel => 'إرفاق ملف';
+
+  @override
+  String get voiceInputLabel => 'إدخال صوتي';
 }

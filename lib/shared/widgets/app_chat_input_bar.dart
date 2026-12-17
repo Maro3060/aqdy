@@ -124,7 +124,7 @@ class AppChatInputBar extends StatelessWidget {
           if (onMic != null)
             IconButton(
               onPressed: enabled ? onMic : null,
-              tooltip: micTooltip,
+              tooltip: micTooltip ?? context.sharedL10n.voiceInputLabel,
               icon: const Icon(Icons.mic_none, size: 22),
               color: colors.onSurfaceVariant,
               padding: EdgeInsets.zero,
@@ -161,7 +161,7 @@ class AppChatInputBar extends StatelessWidget {
           ),
           IconButton(
             onPressed: enabled ? onAttach : null,
-            tooltip: attachTooltip,
+            tooltip: attachTooltip ?? context.sharedL10n.attachFileLabel,
             icon: const Icon(Icons.attach_file, size: 20),
             style: IconButton.styleFrom(
               foregroundColor: colors.onSurfaceVariant,
