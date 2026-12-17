@@ -62,7 +62,7 @@ the config file. Contact him through the team chat.
 
 ## 4. Backend (Flask) and database
 
-Skip this section if `backend/` does not exist yet, and say so. Flutter-only devs may also skip it and
+Skip this section if `backend/requirements.txt` does not exist yet (the Flask app is not set up), and say so. Flutter-only devs may also skip it and
 point the app at the shared test backend (ask the team for its URL).
 
 1. **Python environment** (inside `backend/`):
