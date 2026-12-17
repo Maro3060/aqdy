@@ -58,4 +58,7 @@ class SharedL10nEn extends SharedL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get sendMessageLabel => 'Send message';
 }

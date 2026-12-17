@@ -23,13 +23,13 @@ Out of scope: dark theme, other widgets' colors, attach/mic default labels.
 - [x] `AppBrandColors`: `copyWith` and `lerp`
 - [x] `AppPrimaryButton` uses the gradient and on-gradient color from the theme extension
 - [x] `AppPrimaryButton` exposes one button node labelled once
-- [ ] Send button has a "Send message" label (EN) when `sendTooltip` is null, and the given one otherwise
+- [x] Send button has a "Send message" label (EN) when `sendTooltip` is null, and the given one otherwise
 
 ## Steps / TODO
 
 - [x] 1. Theme extension + `AppPrimaryButton` colors
 - [x] 2. `AppPrimaryButton` single semantics label
-- [ ] 3. Send button default label (shared l10n)
+- [x] 3. Send button default label (shared l10n)
 - [ ] Final: analyze clean, all tests pass, privacy scan, push, draft PR to `develop`
 
 ## Observed issues (not fixed)

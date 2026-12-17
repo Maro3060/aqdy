@@ -1,3 +1,4 @@
+import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Floating chat composer.
@@ -58,24 +59,35 @@ class AppChatInputBar extends StatelessWidget {
   bool _resolveCanSend(TextEditingValue value) =>
       enabled && (canSend ?? value.text.trim().isNotEmpty);
 
-  Widget _buildSendButton(ColorScheme colors, bool isSendEnabled) {
-    return Material(
-      color: isSendEnabled ? colors.primary : colors.surfaceContainerHighest,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: isSendEnabled ? onSend : null,
-        child: Tooltip(
-          message: sendTooltip ?? '',
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(
-              Icons.arrow_upward,
-              size: 22,
-              color: isSendEnabled
-                  ? colors.onPrimary
-                  : colors.onSurfaceVariant.withValues(alpha: 0.38),
+  Widget _buildSendButton(
+    BuildContext context,
+    ColorScheme colors,
+    bool isSendEnabled,
+  ) {
+    final label = sendTooltip ?? context.sharedL10n.sendMessageLabel;
+    return Semantics(
+      button: true,
+      enabled: isSendEnabled,
+      label: label,
+      child: Material(
+        color: isSendEnabled ? colors.primary : colors.surfaceContainerHighest,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: isSendEnabled ? onSend : null,
+          child: Tooltip(
+            message: label,
+            excludeFromSemantics: true,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                Icons.arrow_upward,
+                size: 22,
+                color: isSendEnabled
+                    ? colors.onPrimary
+                    : colors.onSurfaceVariant.withValues(alpha: 0.38),
+              ),
             ),
           ),
         ),
@@ -107,7 +119,7 @@ class AppChatInputBar extends StatelessWidget {
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: controller,
             builder: (context, value, _) =>
-                _buildSendButton(colors, _resolveCanSend(value)),
+                _buildSendButton(context, colors, _resolveCanSend(value)),
           ),
           if (onMic != null)
             IconButton(

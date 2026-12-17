@@ -26,5 +26,7 @@
   "@timeDaysAgo": {
     "description": "Relative time in days, used up to 6 days; older dates show the date.",
     "placeholders": { "count": { "type": "int" } }
-  }
+  },
+  "sendMessageLabel": "Send message",
+  "@sendMessageLabel": { "description": "Accessibility label and tooltip of the send button in the chat input bar." }
 }
