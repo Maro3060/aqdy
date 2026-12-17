@@ -35,7 +35,7 @@ Each step ends with: tick here, commit, push.
 - [x] 7. `aqdy-spec.md` (risk levels, PDF content, uploads not stored)
 - [x] 8. `AGENTS.md` (backend lane, shared-groundwork lane, tooling places) + pointer files
 - [x] 9. `README.md` (what it is, setup, where the docs are)
-- [ ] Final: privacy scan, draft PR to `develop` with the `shared-change` label
+- [x] Final: privacy scan, draft PR to `develop` with the `shared-change` label
 
 ## Shared-code proposals
 
@@ -49,3 +49,4 @@ hh11909 reviews and merges). No code changes.
 ## Progress log
 
 - 2026-12-17: branch created from `develop` (f0dad59).
+- 2026-12-17: all docs written, one commit each; draft PR #9 to `develop` (`shared-change`).
