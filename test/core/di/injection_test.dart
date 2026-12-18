@@ -4,6 +4,7 @@ import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/network/api_client.dart';
 import 'package:aqdy/core/network/dio_exception_mapper.dart';
 import 'package:aqdy/core/network/firebase_id_token_provider.dart';
+import 'package:aqdy/core/network/sse_reader.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
 import 'package:aqdy/core/services/storage/secure_store.dart';
 import 'package:dio/dio.dart';
@@ -28,6 +29,7 @@ void main() {
     expect(getIt.isRegistered<IdTokenProvider>(), isTrue);
     expect(getIt.isRegistered<Dio>(), isTrue);
     expect(getIt.isRegistered<ApiClient>(), isTrue);
+    expect(getIt.isRegistered<SseReader>(), isTrue);
     expect(getIt.isRegistered<PreferencesStore>(), isTrue);
     expect(getIt.isRegistered<SecureStore>(), isTrue);
     expect(getIt.isRegistered<LocaleCubit>(), isTrue);
@@ -44,5 +46,11 @@ void main() {
     await configureCoreDependencies();
 
     expect(() => getIt<ApiClient>(), throwsStateError);
+  });
+
+  test('resolving SseReader without BASE_URL throws a clear error', () async {
+    await configureCoreDependencies();
+
+    expect(() => getIt<SseReader>(), throwsStateError);
   });
 }
