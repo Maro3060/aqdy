@@ -40,14 +40,14 @@ The parser stays private in `sse_reader.dart`. Tests use a zero reconnect delay.
 
 ## Tests to write first
 
-- [ ] Request uses GET, path/query, SSE headers, and streaming response type; events are ordered and `done` closes without reconnect.
-- [ ] Fragmented UTF-8 Arabic, CRLF, comments, multiline data, and multiple events per chunk parse correctly.
-- [ ] Malformed/non-object JSON surfaces `ServerException` without reconnecting or exposing payload text.
-- [ ] Premature EOF reconnects to the same request and continues through `done`.
-- [ ] Retryable Dio failures reconnect; exhausted retries surface `NetworkException` and stop requests.
-- [ ] An `error` event is emitted then closes without reconnecting.
-- [ ] A bad HTTP response uses `DioExceptionMapper` and does not reconnect.
-- [ ] Cancelling the subscription prevents further reconnects.
+- [x] Request uses GET, path/query, SSE headers, and streaming response type; events are ordered and `done` closes without reconnect.
+- [x] Fragmented UTF-8 Arabic, CRLF, comments, multiline data, and multiple events per chunk parse correctly.
+- [x] Malformed/non-object JSON surfaces `ServerException` without reconnecting or exposing payload text.
+- [x] Premature EOF reconnects to the same request and continues through `done`.
+- [x] Retryable Dio failures reconnect; exhausted retries surface `NetworkException` and stop requests.
+- [x] An `error` event is emitted then closes without reconnecting.
+- [x] A bad HTTP response uses `DioExceptionMapper` and does not reconnect.
+- [x] Cancelling the subscription prevents further reconnects.
 - [ ] DI registers `SseReader` lazily; resolving it without `BASE_URL` throws `StateError`.
 
 ## Steps / TODO
@@ -55,7 +55,7 @@ The parser stays private in `sse_reader.dart`. Tests use a zero reconnect delay.
 Each step ends with checks, ticking this file, commit, and push.
 
 - [x] 1. Create the branch and task plan.
-- [ ] 2. Add SSE reader tests and confirm they fail for missing types; implement the reader.
+- [x] 2. Add SSE reader tests and confirm they fail for missing types; implement the reader.
 - [ ] 3. Add DI coverage and register `SseReader` lazily.
 - [ ] Final: definition of done (AGENTS.md section 11).
 
@@ -70,4 +70,5 @@ _None._
 
 ## Progress log
 
-- 2026-12-18: branch created from `develop` at `6cedcbd`; task plan written.
+- 2026-12-18: branch created from `develop` at `6cedcbd`; task plan written (`4de2bf9`).
+- 2026-12-18: tests written first and failed on the missing SSE types; implemented the event model and reader. Focused tests passed (10) and `flutter analyze` is clean.
