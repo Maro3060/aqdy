@@ -12,11 +12,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Proposed as `AppRoutes.completeProfile`; this constant then points at it.
-const completeProfilePath = '/complete-profile';
-
 /// The auth screens, full screen outside the app shell. app.dart passes them
-/// to `AppRouter(standaloneRoutes: ...)` (proposal for hh11909).
+/// to `AppRouter(standaloneRoutes: ...)`.
 final List<RouteBase> authRoutes = [
   GoRoute(
     path: AppRoutes.login,
@@ -42,7 +39,7 @@ final List<RouteBase> authRoutes = [
     ),
   ),
   GoRoute(
-    path: completeProfilePath,
+    path: AppRoutes.completeProfile,
     builder: (context, state) => BlocProvider(
       create: (_) => getIt<CompleteProfileCubit>(),
       child: CompleteProfilePage(
@@ -57,7 +54,7 @@ void _goAfterSignIn(BuildContext context, SignInOutcome outcome) =>
     switch (outcome.destination) {
       AuthDestination.home => context.go(AppRoutes.chat),
       AuthDestination.completeProfile => context.go(
-        completeProfilePath,
+        AppRoutes.completeProfile,
         extra: outcome.prefillName,
       ),
     };

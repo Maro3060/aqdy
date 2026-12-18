@@ -70,6 +70,9 @@ class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
 
   @override
   Stream<User?> authStateChanges() => Stream.fromIterable([user, null]);
+
+  @override
+  User? get currentUser => user;
 }
 
 void main() {
@@ -182,6 +185,13 @@ void main() {
 
   test('authStateChanges maps Firebase users', () async {
     expect(await repository.authStateChanges().toList(), [expectedUser, null]);
+  });
+
+  test('currentUser maps the Firebase user, or null', () {
+    expect(repository.currentUser, expectedUser);
+
+    firebase.user = null;
+    expect(repository.currentUser, isNull);
   });
 
   group('sendPasswordReset', () {

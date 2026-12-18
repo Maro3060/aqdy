@@ -36,9 +36,9 @@ None (no screen changes).
 
 - [x] `ApiProfileDataSource`: GET parses the profile; PUT sends only the given fields in snake_case; server
       errors pass through.
-- [ ] DI: fake data source without `BASE_URL`, real one with it; `AuthSession` registered.
-- [ ] `AuthSession`: starts from `currentUser`, notifies on sign-in/out changes only.
-- [ ] `authRedirect`: signed out -> `/login` except on login/sign-up; signed in -> no redirect.
+- [x] DI: fake data source without `BASE_URL`, real one with it; `AuthSession` registered.
+- [x] `AuthSession`: starts from `currentUser`, notifies on sign-in/out changes only.
+- [x] `authRedirect`: signed out -> `/login` except on login/sign-up; signed in -> no redirect.
 - [ ] `AppRouter`: applies `redirect` and re-runs it when `refreshListenable` fires.
 - [ ] `App`: signed out starts on login; signed in starts in the shell.
 
@@ -47,7 +47,7 @@ None (no screen changes).
 Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. `ApiProfileDataSource` on `ApiClient` for `GET/PUT /v1/me`.
-- [ ] 2. DI picks real or fake; `currentUser` + `AuthSession` + `authRedirect`.
+- [x] 2. DI picks real or fake; `currentUser` + `AuthSession` + `authRedirect`; `AppRoutes.completeProfile`.
 - [ ] 3. Shared wiring: `AppRoutes.completeProfile`, `AppRouter` redirect/refresh, `app.dart`, `main.dart`,
       `bootstrap.dart`.
 - [ ] Final: definition of done (AGENTS.md section 11)

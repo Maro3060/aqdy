@@ -8,7 +8,7 @@ void main() {
     expect(authRoutes.whereType<GoRoute>().map((route) => route.path), [
       AppRoutes.login,
       AppRoutes.signup,
-      completeProfilePath,
+      AppRoutes.completeProfile,
     ]);
   });
 }
