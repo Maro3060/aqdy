@@ -1,0 +1,18 @@
+import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/features/chat/data/datasources/chat_data_source.dart';
+import 'package:aqdy/features/chat/data/datasources/fake_chat_data_source.dart';
+import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
+import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
+import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
+import 'package:get_it/get_it.dart';
+
+/// Registers the chat feature. Called from bootstrap.dart after the core
+/// dependencies once the composition-root proposal is accepted.
+void registerChatDependencies(GetIt getIt) {
+  getIt
+    ..registerLazySingleton<ChatDataSource>(() => FakeChatDataSource())
+    ..registerLazySingleton<ChatRepository>(
+      () => ChatRepositoryImpl(getIt(), const FailureMapper()),
+    )
+    ..registerFactory(() => ChatCubit(getIt()));
+}

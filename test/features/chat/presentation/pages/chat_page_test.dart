@@ -1,0 +1,384 @@
+import 'dart:async';
+
+import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/features/chat/domain/chat_failure.dart';
+import 'package:aqdy/features/chat/domain/entities/analysis.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
+import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
+import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
+import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
+import 'package:aqdy/features/chat/presentation/widgets/chat_markdown.dart';
+import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
+import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
+import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fakes.dart';
+import '../../helpers/pump_chat.dart';
+
+const _risk = AnalysisRisk(
+  contractTitle: 'Residential Lease Agreement',
+  riskLevel: RiskLevel.danger,
+  summary: 'The lease shifts most obligations to the tenant.',
+  parties: [
+    Party(role: 'Landlord', description: 'Owns the apartment.'),
+    Party(role: 'Tenant', description: 'Rents the apartment.'),
+  ],
+  partyBalance: PartyBalance(
+    favoredIndex: 0,
+    reason: 'Most duties favor the landlord.',
+  ),
+);
+
+const _clause = FlaggedClause(
+  title: 'Immediate eviction',
+  quote: 'The landlord may terminate immediately without notice.',
+  issue: 'There is no cure period.',
+  suggestion: 'Require written notice and a 30-day cure period.',
+  severity: ClauseSeverity.high,
+  category: ClauseCategory.penalty,
+);
+
+const _keyDates = [
+  KeyDate(
+    label: 'Lease renewal',
+    date: '2027-06-30',
+    kind: KeyDateKind.renewal,
+  ),
+];
+
+Future<void> _pickFromSheet(WidgetTester tester, String fileName) async {
+  await tester.tap(find.byIcon(Icons.attach_file));
+  await tester.pumpAndSettle();
+  expect(find.text('Choose a file to attach'), findsOneWidget);
+  await tester.tap(find.text(fileName));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('empty state and composer', () {
+    testWidgets('shows greeting and chips; tapping a chip fills composer', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      await pumpChat(tester, repository);
+
+      expect(find.text('Hello.'), findsOneWidget);
+      expect(find.text('Audit lease agreement'), findsOneWidget);
+      expect(find.byType(AppChatInputBar), findsOneWidget);
+
+      await tester.tap(find.text('Audit lease agreement'));
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, 'Audit lease agreement');
+      expect(repository.calls, isEmpty);
+      expect(find.text('Hello.'), findsOneWidget);
+    });
+
+    testWidgets('send stays disabled while empty and with no attachment', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      await pumpChat(tester, repository);
+
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+
+      expect(repository.calls, isEmpty);
+      expect(find.byType(ChatErrorCard), findsNothing);
+    });
+
+    testWidgets('text-only new chat shows the contract-required message', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      await pumpChat(tester, repository);
+
+      await tester.enterText(find.byType(TextField), 'Review this lease');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+
+      expect(repository.calls, isEmpty);
+      expect(
+        find.text('Attach a contract (PDF or photo) to start'),
+        findsOneWidget,
+      );
+      // The text is kept so the user can attach a file and send it.
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, 'Review this lease');
+    });
+
+    testWidgets('unsupported file shows validation and adds nothing', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      final cubit = await pumpChat(tester, repository);
+
+      await _pickFromSheet(tester, 'meeting_notes.docx');
+
+      expect(
+        find.text('Only JPG, PNG, HEIC and PDF files are accepted.'),
+        findsOneWidget,
+      );
+      expect(cubit.state.pendingAttachments, isEmpty);
+      expect(find.byType(InputChip), findsNothing);
+      expect(repository.calls, isEmpty);
+    });
+
+    testWidgets('valid file shows a chip, can be removed, and sends', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final cubit = await pumpChat(tester, repository);
+
+      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      expect(find.text('lease_agreement.pdf'), findsOneWidget);
+      expect(find.text('1.2 MB'), findsOneWidget);
+
+      // Remove and pick again to prove the delete button works.
+      await tester.tap(find.byTooltip('Remove file'));
+      await tester.pump();
+      expect(cubit.state.pendingAttachments, isEmpty);
+      await _pickFromSheet(tester, 'lease_agreement.pdf');
+
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      expect(repository.calls, hasLength(1));
+      final attachments =
+          repository.calls.single['attachments'] as List<ChatAttachment>;
+      expect(attachments.single.name, 'lease_agreement.pdf');
+      expect(repository.calls.single['text'], isNull);
+      expect(cubit.state.messages.first, isA<UserMessage>());
+      expect(find.text('lease_agreement.pdf'), findsOneWidget);
+      // Placeholder analysis shows skeleton blocks while waiting.
+      expect(find.byType(ChatSkeletonBox), findsWidgets);
+
+      controller.add(
+        const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('composer stays above the keyboard inset', (tester) async {
+      final repository = FakeChatRepository();
+      await pumpChat(
+        tester,
+        repository,
+        viewInsets: const EdgeInsets.only(bottom: 300),
+      );
+
+      final bottom = tester.getBottomLeft(find.byType(AppChatInputBar)).dy;
+      expect(bottom, lessThanOrEqualTo(844 - 300));
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.bottomNavigationBar, isNull);
+    });
+  });
+
+  group('streaming analysis and follow-up', () {
+    testWidgets('skeleton -> analysis card -> follow-up bubble renders', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final analysisController = StreamController<ChatEvent>();
+      addTearDown(analysisController.close);
+      repository.streams[analysisJob.jobId] = analysisController.stream;
+      await pumpChat(tester, repository);
+
+      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(ChatSkeletonBox), findsWidgets);
+      expect(find.text('Danger'), findsNothing);
+
+      analysisController.add(const ChatRiskEvent(_risk));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Danger'), findsWidgets);
+      expect(find.text('Risk level'), findsOneWidget);
+      expect(find.text('Balance'), findsOneWidget);
+      expect(find.text('Landlord'), findsWidgets);
+      expect(find.text('Most duties favor the landlord.'), findsOneWidget);
+      expect(
+        find.text('The lease shifts most obligations to the tenant.'),
+        findsOneWidget,
+      );
+      // Clauses and key dates are still pending skeletons.
+      expect(find.byType(ChatSkeletonBox), findsWidgets);
+
+      analysisController.add(const ChatClauseEvent(_clause));
+      await tester.pumpAndSettle();
+      expect(find.text('Immediate eviction'), findsOneWidget);
+      expect(
+        find.text('The landlord may terminate immediately without notice.'),
+        findsOneWidget,
+      );
+      expect(find.text('There is no cure period.'), findsOneWidget);
+      expect(
+        find.text('Require written notice and a 30-day cure period.'),
+        findsOneWidget,
+      );
+      expect(find.text('High'), findsOneWidget);
+      expect(find.text('Penalty'), findsOneWidget);
+      expect(find.text('Copy suggestion'), findsOneWidget);
+
+      analysisController.add(const ChatKeyDatesEvent(_keyDates));
+      await tester.pumpAndSettle();
+      expect(find.text('1 flag'), findsOneWidget);
+      expect(find.text('Lease renewal'), findsOneWidget);
+      expect(find.text('Jun 30, 2027'), findsOneWidget);
+
+      analysisController.add(
+        const ChatExplanationEvent('## What the contract says\n\n'),
+      );
+      analysisController.add(
+        const ChatExplanationEvent(
+          'The lease **heavily favors the landlord**.',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatMarkdown), findsOneWidget);
+      expect(find.textContaining('What the contract says'), findsOneWidget);
+      expect(
+        find.textContaining('heavily favors the landlord'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('not a substitute for licensed legal advice'),
+        findsOneWidget,
+      );
+
+      analysisController.add(
+        const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatSkeletonBox), findsNothing);
+
+      // Follow-up: no files, reuses the chat.
+      repository.sendResults.add(const Result.success(followUpJob));
+      final followUpController = StreamController<ChatEvent>();
+      addTearDown(followUpController.close);
+      repository.streams[followUpJob.jobId] = followUpController.stream;
+
+      await tester.ensureVisible(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'What about the deposit?');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls.last['chatId'], 'chat-1');
+      expect(repository.calls.last['attachments'], isEmpty);
+      expect(find.byType(FollowUpMessageView), findsOneWidget);
+      expect(find.byType(ChatSkeletonLines), findsOneWidget);
+
+      followUpController.add(
+        const ChatAnswerEvent('Ask for an **itemized statement**.'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('itemized statement'), findsOneWidget);
+
+      followUpController.add(const ChatDoneEvent(messageId: 'assistant-2'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatSkeletonLines), findsNothing);
+      expect(find.textContaining('itemized statement'), findsOneWidget);
+
+      final cubit = tester.element(find.byType(ChatPage)).read<ChatCubit>();
+      expect(cubit.state.isBusy, isFalse);
+    });
+
+    testWidgets('send failure shows localized error card and keeps message', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
+      );
+      await pumpChat(tester, repository);
+
+      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatErrorCard), findsOneWidget);
+      expect(
+        find.text("You reached your plan's monthly limit"),
+        findsOneWidget,
+      );
+      expect(find.text("Couldn't finish"), findsOneWidget);
+      expect(find.text('lease_agreement.pdf'), findsOneWidget);
+    });
+
+    testWidgets('job error removes partial answer and shows error card', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      await pumpChat(tester, repository);
+
+      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      controller.add(const ChatRiskEvent(_risk));
+      controller.add(const ChatErrorEvent(ChatErrorCode.aiFailed));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatErrorCard), findsOneWidget);
+      expect(
+        find.text('Aqdy could not finish this review. Try again'),
+        findsOneWidget,
+      );
+      expect(find.text('Danger'), findsNothing);
+    });
+
+    testWidgets('error messages follow errors are cleared on the next send', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      final cubit = await pumpChat(tester, repository);
+
+      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No connection. Check your internet and try again'),
+        findsOneWidget,
+      );
+      expect(cubit.state.errorCode, ChatErrorCode.network);
+    });
+  });
+
+  group('Arabic', () {
+    testWidgets('renders RTL with Arabic strings', (tester) async {
+      final repository = FakeChatRepository();
+      await pumpChat(tester, repository, language: 'ar');
+
+      expect(find.text('أهلًا.'), findsOneWidget);
+      expect(find.text('افحص البنود الاستغلالية المخفية'), findsOneWidget);
+      final element = tester.element(find.text('أهلًا.'));
+      expect(Directionality.of(element), TextDirection.rtl);
+      expect(find.byType(AppChatInputBar), findsOneWidget);
+    });
+  });
+}
