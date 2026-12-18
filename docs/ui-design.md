@@ -110,7 +110,9 @@ Layout:
 1. Auth header: AQ logo tile + "Aqdy AI", EN/عربي pill, (no help icon).
 2. Logo tile, app name, Arabic tagline.
 3. "Welcome back" (serif heading) + one-line subtitle.
-4. Email field (envelope icon), password field (lock icon, eye toggle).
+4. Email field (envelope icon), password field (lock icon, eye toggle), "Forgot password?" text link at
+   the end under the password (opens a small sheet: email field + "Send reset link"; Firebase
+   `sendPasswordResetEmail`; same confirmation whether or not the account exists).
 5. Gradient "Log in ->" button.
 6. "OR CONTINUE WITH" divider, outlined "Continue with Google" button with the Google mark.
 7. "Don't have an account? **Sign up**" link.
@@ -118,7 +120,7 @@ Layout:
 Data: Firebase Auth (email/password, Google), then `GET /v1/me`.
 
 Skip: "Legal Engine v4.2 / 99.8% Precision" strip, ISO/IEC 27001 card, "Remember me" (Firebase keeps the
-session), "Forgot password?", "Email or Username" (email only), "Start 7-Day Free Trial" (the link says
+session), "Email or Username" (email only), "Start 7-Day Free Trial" (the link says
 "Sign up"), the second-language field labels (one language at a time, from l10n).
 
 ### Sign up and complete profile (MazenGomaa, A1)

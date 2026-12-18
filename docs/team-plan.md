@@ -118,8 +118,8 @@ In B1 only: the first `models.py` of every backend feature (then each belongs to
    Branch `backend/b1-groundwork`.
 2. B2 Firebase token check, `GET/PUT/DELETE /v1/me`, `PUT /v1/me/plan`, `usage` and
    `check_and_count(user_id, kind)`. `feature/me/b2-me`.
-3. A1 auth screens: login, sign-up, complete profile, Google sign-in on `firebase_auth`, with a fake
-   profile data source, styled as in `ui-design.md`. `feature/auth/a1-screens`.
+3. A1 auth screens: login (with forgot password), sign-up, complete profile, Google sign-in on
+   `firebase_auth`, with a fake profile data source, styled as in `ui-design.md`. `feature/auth/a1-screens`.
 4. A2 auth on the real `/v1/me`. `feature/auth/a2-real-me`.
 5. D1 deploy the shared test backend to Render. `backend/d1-render`.
 
