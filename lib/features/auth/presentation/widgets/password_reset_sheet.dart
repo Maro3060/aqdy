@@ -1,5 +1,6 @@
 import 'package:aqdy/features/auth/l10n/generated/auth_l10n_extension.dart';
 import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart';
+import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
 import 'package:aqdy/features/auth/presentation/widgets/email_field.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
@@ -87,19 +88,7 @@ class _PasswordResetSheetState extends State<_PasswordResetSheet> {
                 textInputAction: TextInputAction.send,
                 onSubmitted: sending ? null : (_) => send(),
               ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(top: 12),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      error,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ),
+              AuthErrorText(error),
               const SizedBox(height: 20),
               AppPrimaryButton(
                 label: l10n.sendResetLink,

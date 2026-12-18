@@ -86,7 +86,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: Text(l10n.forgotPassword),
               ),
             ),
-            AuthErrorText(state: state),
+            AuthErrorText(l10n.errorText(state.formError)),
             const SizedBox(height: 24),
             AppPrimaryButton(
               label: l10n.loginButton,

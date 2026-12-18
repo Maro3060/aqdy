@@ -89,7 +89,7 @@ class _SignUpPageState extends State<SignUpPage> {
               ),
               onSubmitted: busy ? null : (_) => submit(),
             ),
-            AuthErrorText(state: state),
+            AuthErrorText(l10n.errorText(state.formError)),
             const SizedBox(height: 24),
             AppPrimaryButton(
               label: l10n.createAccountButton,

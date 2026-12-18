@@ -11,13 +11,12 @@
   sign-up and the password reset sheet.
 - `lib/features/auth/presentation/pages/login_page.dart`, `sign_up_page.dart`: use `EmailField`.
 - `lib/features/auth/presentation/widgets/password_reset_sheet.dart`: use `EmailField` and `AuthErrorText`.
-- `lib/features/auth/presentation/widgets/auth_form_layout.dart`: `AuthErrorText` takes the text;
-  `AuthCard` becomes private.
+- `lib/features/auth/presentation/widgets/auth_form_layout.dart`: `AuthErrorText` takes the text.
 - `lib/features/auth/presentation/widgets/profile_fields.dart`: gender label through `LabeledField`.
 - `lib/features/auth/data/datasources/fake_profile_data_source.dart`: doc comment (A2 is merged).
 - This file.
 
-Out of scope: cubits (a shared mixin was not shorter), `AuthSession.isSignedIn` (the session tests read it).
+Out of scope: cubits (a shared mixin was not shorter), `AuthSession.isSignedIn` (the session tests read it), `AuthCard` stays public (page tests find it by type).
 
 ## UI reference
 
@@ -31,7 +30,7 @@ Refactor only: `test/features/auth/` (99 tests) must pass before and after; `flu
 ## Steps / TODO
 
 - [x] 1. `EmailField` for login, sign-up and the reset sheet
-- [ ] 2. `AuthErrorText(text)` shared with the reset sheet; `_AuthCard`
+- [x] 2. `AuthErrorText(text)` shared with the reset sheet
 - [ ] 3. Gender label through `LabeledField`
 - [ ] 4. Fake profile source doc comment
 - [ ] Final: definition of done (AGENTS.md section 11)
