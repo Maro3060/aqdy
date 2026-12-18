@@ -23,9 +23,13 @@ void main() {
     WidgetBuilder? placeholderBuilder,
     AppUnknownRouteBuilder? unknownRouteBuilder,
     String initialLocation = AppRoutes.chat,
+    GoRouterRedirect? redirect,
+    Listenable? refreshListenable,
   }) {
     return AppRouter(
       shellBuilder: shellBuilder,
+      redirect: redirect,
+      refreshListenable: refreshListenable,
       standaloneRoutes: standaloneRoutes,
       shellRoutes: shellRoutes,
       placeholderBuilder: placeholderBuilder,
@@ -46,6 +50,7 @@ void main() {
         AppRoutes.chatWithId,
         AppRoutes.login,
         AppRoutes.signup,
+        AppRoutes.completeProfile,
         AppRoutes.notifications,
         AppRoutes.reminders,
         AppRoutes.settings,
@@ -158,6 +163,39 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('missing /nope'), findsOneWidget);
+    });
+
+    testWidgets('applies the redirect and runs it again on refresh', (
+      tester,
+    ) async {
+      final signedIn = ValueNotifier(false);
+      addTearDown(signedIn.dispose);
+      final appRouter = buildRouter(
+        standaloneRoutes: [
+          GoRoute(
+            path: AppRoutes.login,
+            builder: (context, state) => const Text('login'),
+          ),
+        ],
+        placeholderBuilder: (context) => const Text('home'),
+        refreshListenable: signedIn,
+        redirect: (context, state) =>
+            signedIn.value || state.matchedLocation == AppRoutes.login
+            ? null
+            : AppRoutes.login,
+      );
+
+      await pumpRouter(tester, appRouter);
+      expect(find.text('login'), findsOneWidget);
+
+      signedIn.value = true;
+      appRouter.router.go(AppRoutes.chat);
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+
+      signedIn.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text('login'), findsOneWidget);
     });
   });
 }

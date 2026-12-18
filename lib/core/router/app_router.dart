@@ -28,6 +28,9 @@ typedef AppUnknownRouteBuilder = Widget Function(
 ///
 /// Until the chat feature supplies a route for [AppRoutes.chat], the shell
 /// shows [placeholderBuilder].
+///
+/// [redirect] runs before every navigation (for example, signed-out users to
+/// login) and again whenever [refreshListenable] notifies.
 class AppRouter {
   AppRouter({
     required AppShellBuilder shellBuilder,
@@ -36,6 +39,8 @@ class AppRouter {
     AppUnknownRouteBuilder? unknownRouteBuilder,
     WidgetBuilder? placeholderBuilder,
     String initialLocation = AppRoutes.chat,
+    GoRouterRedirect? redirect,
+    Listenable? refreshListenable,
   }) : router = _buildRouter(
          shellBuilder: shellBuilder,
          standaloneRoutes: standaloneRoutes,
@@ -43,6 +48,8 @@ class AppRouter {
          unknownRouteBuilder: unknownRouteBuilder,
          placeholderBuilder: placeholderBuilder,
          initialLocation: initialLocation,
+         redirect: redirect,
+         refreshListenable: refreshListenable,
        );
 
   /// Pass to `MaterialApp.router(routerConfig: ...)`.
@@ -57,9 +64,13 @@ class AppRouter {
     required AppUnknownRouteBuilder? unknownRouteBuilder,
     required WidgetBuilder? placeholderBuilder,
     required String initialLocation,
+    required GoRouterRedirect? redirect,
+    required Listenable? refreshListenable,
   }) {
     return GoRouter(
       initialLocation: initialLocation,
+      redirect: redirect,
+      refreshListenable: refreshListenable,
       routes: [
         ShellRoute(
           builder: shellBuilder,

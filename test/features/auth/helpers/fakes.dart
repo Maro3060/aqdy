@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aqdy/core/error/failures.dart';
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/auth/domain/entities/auth_user.dart';
@@ -26,7 +28,13 @@ class FakeAuthRepository implements AuthRepository {
   final calls = <String>[];
 
   @override
-  Stream<AuthUser?> authStateChanges() => const Stream.empty();
+  AuthUser? currentUser;
+
+  /// Add users (or null) here to emit auth state changes.
+  final authStates = StreamController<AuthUser?>.broadcast();
+
+  @override
+  Stream<AuthUser?> authStateChanges() => authStates.stream;
 
   @override
   Future<Result<AuthUser>> signIn({

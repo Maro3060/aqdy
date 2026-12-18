@@ -1,4 +1,7 @@
+import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/features/auth/auth_session.dart';
+import 'package:aqdy/features/auth/data/datasources/api_profile_data_source.dart';
 import 'package:aqdy/features/auth/data/datasources/fake_profile_data_source.dart';
 import 'package:aqdy/features/auth/data/datasources/profile_data_source.dart';
 import 'package:aqdy/features/auth/data/repositories/firebase_auth_repository.dart';
@@ -14,17 +17,21 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 
 /// Registers the auth feature. Called from bootstrap.dart after the core
-/// dependencies (proposal for hh11909).
+/// dependencies.
 void registerAuthDependencies(GetIt getIt) {
   getIt
     ..registerLazySingleton<AuthRepository>(
       () => FirebaseAuthRepository(FirebaseAuth.instance),
     )
-    // A2 replaces this with the data source on the real GET/PUT /v1/me.
+    ..registerLazySingleton(() => AuthSession(getIt()))
+    // The real GET/PUT /v1/me when the app has a BASE_URL; without one
+    // (frontend-only work) an in-memory fake.
     ..registerLazySingleton<ProfileDataSource>(
-      () => FakeProfileDataSource(
-        currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-      ),
+      () => getIt<AppConfig>().hasBackend
+          ? ApiProfileDataSource(getIt())
+          : FakeProfileDataSource(
+              currentUid: () => FirebaseAuth.instance.currentUser?.uid,
+            ),
     )
     ..registerLazySingleton<ProfileRepository>(
       () => ProfileRepositoryImpl(getIt(), const FailureMapper()),

@@ -30,6 +30,12 @@ class FirebaseAuthRepository implements AuthRepository {
   final FirebaseAuth _auth;
 
   @override
+  AuthUser? get currentUser => switch (_auth.currentUser) {
+    final user? => _toAuthUser(user),
+    null => null,
+  };
+
+  @override
   Stream<AuthUser?> authStateChanges() => _auth.authStateChanges().map(
     (user) => user == null ? null : _toAuthUser(user),
   );

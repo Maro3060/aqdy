@@ -11,6 +11,7 @@ abstract final class AppRoutes {
 
   static const login = '/login';
   static const signup = '/signup';
+  static const completeProfile = '/complete-profile';
   static const notifications = '/notifications';
   static const reminders = '/reminders';
   static const settings = '/settings';
