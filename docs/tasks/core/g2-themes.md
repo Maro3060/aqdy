@@ -20,19 +20,19 @@ and component redesigns, the temporary shared-widgets preview, dependencies, bac
 
 ## Tests to write first
 
-- [ ] Light and dark themes use their matching brightness in `ThemeData` and `ColorScheme`.
-- [ ] Both themes register `AppBrandColors.brand`.
-- [ ] Both color schemes are derived from the brand seed color.
-- [ ] The app uses the light theme under light platform brightness.
-- [ ] The app uses the dark theme under dark platform brightness.
+- [x] Light and dark themes use their matching brightness in `ThemeData` and `ColorScheme`.
+- [x] Both themes register `AppBrandColors.brand`.
+- [x] Both color schemes are derived from the brand seed color.
+- [x] The app uses the light theme under light platform brightness.
+- [x] The app uses the dark theme under dark platform brightness.
 
 ## Steps / TODO
 
 Each step ends with focused checks, ticking this file, commit, and push.
 
-- [ ] 1. Add `AppTheme` with light/dark themes built from `AppBrandColors`.
-- [ ] 2. Configure `MaterialApp.router` with light, dark, and system theme mode.
-- [ ] Final: definition of done (AGENTS.md section 11).
+- [x] 1. Add `AppTheme` with light/dark themes built from `AppBrandColors`.
+- [x] 2. Configure `MaterialApp.router` with light, dark, and system theme mode.
+- [x] Final: definition of done (AGENTS.md section 11).
 
 ## Shared-code proposals
 
