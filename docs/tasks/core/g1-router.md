@@ -40,8 +40,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 1. Add `go_router`; write `AppRoutes` + `AppRouter` with tests.
 - [x] 2. Write `AppShell` + `AppDrawer` with tests; add EN/AR shell strings.
 - [x] 3. Wire `MaterialApp.router` in `lib/app.dart`; replace the counter test.
-- [ ] Final: definition of done (AGENTS.md section 11) — checks passed; commits and
-  pushes held until the dev asks (plan constraint).
+- [x] Final: definition of done (AGENTS.md section 11) — checks passed, committed and pushed.
 
 ## Shared-code proposals
 
@@ -64,4 +63,4 @@ _None yet._
 - 2026-12-18: Checkpoint 2 — `AppShell` + `AppDrawer` + 5 tests; 7 shared EN/AR strings generated.
 - 2026-12-18: Checkpoint 3 — `App` uses `MaterialApp.router`; counter demo removed; root tests updated.
 - 2026-12-18: Final checks — `flutter test --no-pub` 141 passed, `flutter analyze --no-pub` clean,
-  `git diff --check` clean.
+  `git diff --check` clean. Commits `3d1987c`, `bcdf69f`, `ce1e57e`, `d90c4d7`; branch pushed.
