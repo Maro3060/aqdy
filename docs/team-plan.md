@@ -75,8 +75,9 @@ Flutter platform lead. Reviews shared-code proposals and merges PRs.
 5. G5 packages: file picking, Markdown, local notifications (shows a push while the app is open), FCM token
    handling. `core/g5-packages`.
 6. G6 design: tokens from the Figma frames (light and dark `ColorScheme`, risk colors extension), bundled
-   fonts (Tajawal; IBM Plex Serif headings, Fira Sans body), text theme, shapes; inner-screen header,
-   drawer, `AppFilterChip`, `AppStatusPill`, section card (`ui-design.md`, "Tokens" and "Shared widgets").
+   fonts (Tajawal; IBM Plex Serif headings, Fira Sans body), text theme, shapes; inner-screen header
+   (title and actions set by the route, back arrow, avatar), drawer, `AppFilterChip`, `AppStatusPill`,
+   section card (`ui-design.md`, "Tokens" and "Shared widgets").
    `core/g6-design`.
 7. S1 settings screen: theme, language, account switcher, delete account, payment-method modal (stub), and
    the drawer's profile footer; calls `PUT /v1/me`, `DELETE /v1/me`. `feature/settings/s1-settings`.
@@ -202,8 +203,9 @@ P1 (needs nothing), then F1.
 
 ### Waits on
 
-G4 SSE reader and G3 token (hh11909), C3/C4 (amr0khaled) for F5; B1, B2 for P2. Until then: the fake data
-source; `check_and_count` mocked.
+G4 SSE reader and G3 token (hh11909), C3/C4 (amr0khaled) for F5; B1, B2 for P2; G6 (hh11909) for the
+contract title and export button in the header. Until then: the fake data source; `check_and_count`
+mocked; export from the answer card's action row.
 
 ## nesmaelsayed393
 
@@ -220,7 +222,7 @@ History and notifications, both sides. Owns the FCM service that chat and remind
 
 1. H1 `GET /v1/chats` (search, risk and type filters, dates, cursor) and `DELETE /v1/chats/{chat_id}`.
    Reads chat tables; deleting cascades. Branch `feature/history/h1-endpoints`.
-2. H2 history drawer: list, search, filter chips. `feature/history/h2-drawer`.
+2. H2 history drawer: list, search, filter chips, delete. `feature/history/h2-drawer`.
 3. N1 FCM service (`send_to_user`, `add_notification`, exactly as in `architecture.md`) and
    `/v1/devices`. `feature/notifications/n1-fcm-devices`.
 4. N2 `GET /v1/notifications`, read and read-all. `feature/notifications/n2-feed`.

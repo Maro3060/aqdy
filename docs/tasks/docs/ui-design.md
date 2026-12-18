@@ -49,3 +49,4 @@ decides the details.
 ## Progress log
 
 - 2026-12-18: frames exported, ui-design.md and team plan written.
+- 2026-12-18: self-review fixes: route-set header title/actions, cross-feature data rules, reopened-chat file cards, paged lists without counts, sampled light greys.

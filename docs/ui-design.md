@@ -19,7 +19,14 @@ Figma: https://www.figma.com/design/ie48laqG6o2zqAlOqRYOHU (view access; ask the
    a frame exists in only one theme, build the other from the tokens below. Use `start`/`end`, never
    `left`/`right` (`AGENTS.md` section 6).
 5. **No hardcoded colors or text styles.** Use `Theme.of(context)`: `colorScheme`, `textTheme` and the
-   theme extensions. Until G6 lands, build with whatever the theme gives; G6 changes the look in one place.
+   theme extensions.
+6. **Do not wait for G6.** Until G6 merges, build with plain Material widgets (`FilterChip`, `Chip`,
+   `Card`, `SegmentedButton`) and theme colors (risk: `error` for danger, `tertiary` for caution, `primary`
+   for safe). Never copy or re-create a shared widget inside your feature. After G6 merges, switch to the
+   shared widgets and risk colors in a small follow-up PR.
+7. **A feature never reads another feature's data.** Where a screen needs data another feature owns (for
+   example the user's name), it is passed in by the composition root or the screen does without it; each
+   screen below says which.
 
 ## Tokens (G6, hh11909)
 
@@ -32,9 +39,9 @@ slots. Names are the suggested slots; hh11909 decides the final mapping.
 | `surfaceContainerLowest` | `#FFFFFF` | `#0A0E18` | Cards (light), deepest panels (dark) |
 | `surfaceContainerLow` | `#F2F4F6` | `#171B26` | Drawer, input fills, cards (dark) |
 | `surfaceContainer` | `#ECEEF0` | `#1C1F2A` | Grouped sections (settings) |
-| `surfaceContainerHighest` | `#E0E3E5` *(approx)* | `#262A35` | Borders, chips, dividers |
+| `outlineVariant` | `#E2E8F0` | `#262A35` | Card borders, unselected chips, dividers |
 | `onSurface` | `#191C1E` | `#DFE2F1` | Main text |
-| `onSurfaceVariant` | `#44474F` *(approx)* | `#C4C5D7` | Secondary text |
+| `onSurfaceVariant` | `#434654` | `#C4C5D7` | Secondary text, field labels |
 | `primary` | `#2250D1` | `#B6C4FF` (text) / `#6889FF` (fills) | Buttons, selected chips, links, user bubble |
 | `tertiary` | `#7C2AD4` | `#D1ABFF` / `#6A05C2` | Violet accents (reminder icons) |
 | `error` / `errorContainer` | `#DC2626` / `#FEF2F2` | `#FFB4AB` / `#93000A` | Danger banners, sign-out, critical flags |
@@ -43,8 +50,9 @@ slots. Names are the suggested slots; hh11909 decides the final mapping.
 Brand gradient (CTA buttons): `AppBrandColors.gradient` (`#2B4FE8` -> `#9B2BE8`, already in code).
 
 **Risk colors** (new theme extension, e.g. `AppRiskColors`): one color pair (foreground, container) for
-each `risk_level` / `severity`: `safe` green, `caution` amber, `danger` red. Used by chat, history and
-notifications, so it lives in `lib/core/theme`, not in a feature.
+`risk_level`: `safe` green, `caution` amber, `danger` red. Clause `severity` uses the same three:
+`low` = safe, `medium` = caution, `high` = danger. Used by chat and history, so it lives in
+`lib/core/theme`, not in a feature.
 
 **Fonts** (owner decision; bundled as assets, all OFL, no runtime download):
 
@@ -58,7 +66,7 @@ The theme picks the family from the locale, so features never set a font.
 **Shape and spacing** (read from 390-wide frames, approximate):
 
 - Page padding 16; gap between cards 12-16.
-- Cards: radius 16, 1px `surfaceContainerHighest` border, no or very soft shadow.
+- Cards: radius 16, 1px `outlineVariant` border, no or very soft shadow.
 - Text fields: radius 12, filled `surfaceContainerLow`, leading icon, label above the field.
 - Buttons: primary CTA = full-width gradient stadium, height 52 (`AppPrimaryButton`); secondary = outlined
   stadium; destructive = `errorContainer` fill with `error` text.
@@ -72,9 +80,15 @@ Already in `lib/shared/widgets` (from the design): `AppHeader`, `AppHeaderAction
 
 Needed by more than one feature, so G6 adds or adjusts them (features use them, never copy them):
 
-1. **Inner-screen header** (`header.png`): menu icon (opens the drawer) or back arrow, serif title, the
-   screen's actions, avatar. No language pill on inner screens: the language pill + logo version stays for
-   the auth screens.
+1. **Inner-screen header** (`header.png`), used by every shell route:
+   - start: menu icon (opens the drawer), or a back arrow when the route was pushed on top of another
+     (subscription from settings);
+   - serif title, **set by the route** (the chat shows the contract title);
+   - **actions set by the route** (the chat's export-PDF button); today `AppShell` takes actions only from
+     the composition root, so G6 adds a way for a route to provide its title and actions;
+   - avatar: initials from `GET /v1/me`, passed in by the composition root like the drawer's profile
+     footer; tap opens settings.
+   - No language pill: it stays on the auth header only (language changes in settings).
 2. **Drawer** to match `drawer-dark.png` (details under "Drawer" below).
 3. **`AppFilterChip`**: the stadium filter chip (history, notifications).
 4. **`AppStatusPill`**: small colored pill with an optional dot, fed by the risk colors (risk level,
@@ -133,10 +147,12 @@ Layout:
 
 1. Inner header: menu, title = contract title when a chat is open (else "Aqdy"), export-PDF action once an
    analysis exists (F4), avatar.
-2. **Empty state** (F1): "Hello, {first name}." in gradient text (spec: "Gemini-style"), one-line subtitle,
-   horizontal row of suggestion chips (outlined stadium; spec examples).
-3. **User message**: file card (PDF/image icon, file name, size) above a `primary` bubble with the text,
-   aligned to the end side.
+2. **Empty state** (F1): "Hello." in gradient text (spec: "Gemini-style"; no user name, the chat feature
+   does not read the profile), one-line subtitle, horizontal row of suggestion chips (outlined stadium;
+   spec examples). Tapping a chip puts its text in the input bar.
+3. **User message**: file card(s) above a `primary` bubble with the text, aligned to the end side. Files
+   picked in this session show icon, file name and size. A reopened chat only has `file_count`
+   (`GET /v1/chats/{chat_id}`: names are not kept), so it shows one card "N files" instead.
 4. **AI answer** (F2), one card per analysis, from `analysis-schema.md`:
    - Banner on top colored by `risk_level` (`safe` / `caution` / `danger`), with the localized level name.
    - Two stat tiles: **Risk level** (pill) and **Balance** (`party_balance.favors` -> "Balanced" or the
@@ -148,7 +164,7 @@ Layout:
      "suggested" box, "Copy suggestion" button.
    - Key dates list (`label`, `date`, `kind`).
    - `explanation_md` in the Markdown viewer.
-   - Action row: Export PDF (F4), Copy.
+   - Action row: Export PDF (F4). It moves to the header once G6 lets the route set header actions.
    - One-line disclaimer under the card (static l10n text: AI review, not legal advice).
    - While streaming: skeleton blocks in the same shapes (`analysis-schema.md`, "Streaming order").
 5. Follow-up answers (F3): plain Markdown bubbles.
@@ -157,7 +173,7 @@ Layout:
 
 Skip: model chips ("Gemini Legal 2.5 Flash", "KSA Civil Code 2024"), "OCR parsed - 28 clauses", fairness
 score /100, "Critical" level (use `high` severity), "Standard practice" line, Arabic reference row,
-benchmark footnote, "Re-audit" action, mic button (`onMic` unset).
+benchmark footnote, "Re-audit" and "Copy counter" actions, mic button (`onMic` unset).
 
 ### Drawer (hh11909 shell, G6; nesmaelsayed393 history part, H2)
 
@@ -170,9 +186,12 @@ Layout:
 2. "New chat" button, outlined stadium with a plus icon.
 3. Nav items with icons: Notifications, Remind me.
 4. **History slot (H2):** "Recent analyses" label; search field (spec; not in the frames: use
-   `AppTextField` with a search icon); filter chips row (`AppFilterChip`: risk Safe / Caution / Danger,
-   contract type, date); list items: `title`, relative `updated_at`, a status line with a dot colored by
-   `risk_level` ("Danger" / "Caution" / "Safe"; "Analyzing..." while null). Tap opens the chat.
+   `AppTextField` with a search icon); filter chips row (`AppFilterChip`): Safe, Caution, Danger
+   (multi-select, `risk`), a "Type" chip that opens a list of contract types
+   (`type`), a "Date" chip that opens a date-range picker (`from`, `to`); list items: `title`, relative
+   `updated_at`, a status line with a dot colored by `risk_level` ("Danger" / "Caution" / "Safe"; grey "No result yet" while null, which covers both running
+   and failed). Tap opens the chat. Long-press or swipe: delete (`DELETE /v1/chats/{chat_id}`, confirm
+   first).
 5. Profile footer (S1, hh11909): avatar, `full_name` bold, plan below ("Standard" / "Pro"), gear ->
    settings.
 
@@ -190,12 +209,12 @@ Frames: [`notifications-light.png`](ui/notifications-light.png),
 Layout:
 
 1. Inner header: menu, "Notifications", avatar.
-2. "Notifications" heading + "Mark all read" text button (`POST /v1/notifications/read-all`).
-3. Filter chips: All / Analyses / Reminders (client-side, by `type`), with counts.
+2. "Mark all read" text button at the end (`POST /v1/notifications/read-all`).
+3. Filter chips: All / Analyses / Reminders (client-side, by `type`; no counts, the list is paged).
 4. Group labels by day ("Today", "Earlier").
 5. Card per item: start border colored by type (`analysis_done` primary, `analysis_failed` error,
-   `reminder_due` tertiary), type icon, title built from `type` + `title` with l10n, unread dot, relative
-   `created_at`. Tap: mark read, open the chat (`chat_id`).
+   `reminder_due` tertiary), type icon, text built from `type` + `title` with l10n (`analysis_failed` has
+   no title: generic text), unread dot, relative `created_at`. Tap: mark read, open the chat (`chat_id`).
 
 Data: `GET /v1/notifications`, `POST .../read`, `POST .../read-all`.
 
@@ -212,18 +231,21 @@ Frames: [`reminders-light-with-drawer.png`](ui/reminders-light-with-drawer.png),
 Layout:
 
 1. Inner header: menu, "Remind me", avatar.
-2. Heading "Reminders" + count of upcoming.
-3. Two tabs: Upcoming / Past (the frame's Upcoming / Completed / Expired map to `status=upcoming|past`).
-4. Card per reminder: time pill ("In 22 days", `AppStatusPill`), `name` (serif), kebab menu (Edit,
-   Delete), linked-contract box (`chat_title`, tap opens the chat), date-time row (`remind_at` in local
-   time).
-5. Gradient floating "+ Create reminder" button at the bottom end.
+2. Two tabs: Upcoming / Past (the frame's Upcoming / Completed / Expired map to `status=upcoming|past`;
+   no counts, the list is paged).
+3. Card per reminder: time pill (`AppStatusPill`: "In 22 days" when upcoming, "Sent" when past), `name`
+   (serif), kebab menu (Edit, Delete), linked-contract box (`chat_title`, tap opens the chat),
+   date-time row (`remind_at` in local time).
+4. Gradient floating "+ Create reminder" button at the bottom end.
 
 Modal (create and edit): title + close; Reminder name; Select contract (dropdown from `GET /v1/chats`);
 suggestions row (chips from the chosen contract's `key_dates`, prefill name and date; spec, not in the
-frame); Date and time; gradient "Create reminder"; "Cancel".
+frame); Date and time; gradient "Create reminder" ("Save" when editing); "Cancel".
 
-Data: `/v1/reminders` (`GET`, `POST`, `PATCH`, `DELETE`), `GET /v1/chats`, the analysis's `key_dates`.
+Data: `/v1/reminders` (`GET`, `POST`, `PATCH`, `DELETE`). The contract list and its key dates come from
+the API through the reminders feature's own data source (never by importing history or chat code):
+`GET /v1/chats` for the dropdown, then `GET /v1/chats/{chat_id}` (latest `analysis_id`) and
+`GET /v1/analyses/{analysis_id}` for `key_dates`.
 
 Skip: priority/type pills ("High priority", "Payment"), info note, done and snooze buttons, "Aqdy AI
 Sentinel" tip card, repeat frequency, custom alert note.
@@ -235,9 +257,9 @@ Frames: [`settings-light.png`](ui/settings-light.png), [`settings-dark.png`](ui/
 
 Layout (grouped section cards):
 
-1. Header: back arrow, "Settings", avatar.
+1. Inner header (menu, "Settings", avatar).
 2. Profile card: avatar, name, email, switch-account icon (account switcher).
-3. Appearance: segmented Light / Dark (System too if the theme cubit supports it).
+3. Appearance: segmented System / Light / Dark (the app starts on System today).
 4. Language: English / العربية.
 5. Plan card: plan name + status pill, usage bars for scans and exports (`usage.scans` /
    `scans_limit`, `usage.exports` / `exports_limit`; "Unlimited" when null), "Manage plan" -> subscription.
@@ -249,7 +271,8 @@ Payment modal (stub, nothing is sent): title + close; two wallet buttons **PayPa
 (the frame's Apple Pay is replaced, spec); "or pay with card"; Cardholder name, Card number, Expiry, CVV;
 Cancel / Save.
 
-Data: `GET` / `PUT` / `DELETE /v1/me`.
+Data: `GET` / `PUT` / `DELETE /v1/me`. Sign out = Firebase sign-out; removing the device's FCM token
+(`DELETE /v1/devices/{token}`) is part of G5's FCM token handling, not of this screen.
 
 Skip: model chip in the profile card, renewal date, saved-card list (VISA ****), "Privacy & document vault"
 auto-delete toggle (uploads are never stored), "Save for future billing" toggle, encryption footnote.
@@ -259,10 +282,11 @@ auto-delete toggle (uploads are never stored), "Save for future billing" toggle,
 Frames: [`subscription-light-with-drawer.png`](ui/subscription-light-with-drawer.png),
 [`subscription-dark.png`](ui/subscription-dark.png).
 
-Layout: header (back arrow, "Subscription"); hero card (sparkle icon, serif title, subtitle); Pro tier card
-(highlighted, "Most popular" badge, feature rows with checks from the spec's Pro list, gradient "Upgrade"
--> `PUT /v1/me/plan`); Standard tier card (feature rows from the spec's Standard list, "Current plan" when
-active). The current plan's card shows "Current plan" instead of a CTA.
+Layout: inner header (back arrow, "Subscription", avatar); hero card (sparkle icon, serif title,
+subtitle); Pro tier card (highlighted, "Most popular" badge, feature rows with checks from the spec's Pro
+list); Standard tier card (feature rows from the spec's Standard list). The current plan's card shows a
+"Current plan" label; the other card has the CTA: gradient "Upgrade to Pro" or outlined "Switch to
+Standard", both `PUT /v1/me/plan`.
 
 Skip: monthly / annual toggle, prices (none in the spec; payments stubbed), free trial, trust tiles, FAQ,
 ISO footnote.
