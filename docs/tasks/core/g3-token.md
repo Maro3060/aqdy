@@ -23,20 +23,20 @@ coalescing, logging tokens or bodies.
 
 ## Tests to write first
 
-- [ ] Token provider result adds `Authorization: Bearer <token>`; signed-out request has no header.
-- [ ] First `401` force-refreshes and retries once, preserving method, path, query, headers and body.
-- [ ] Marked retry skips normal token lookup so the fresh header stays intact.
-- [ ] Second `401`, non-`401` errors, missing refresh token, and refresh failure do not retry again.
-- [ ] `DioFactory` installs exactly one auth interceptor.
-- [ ] DI remains lazy and preserves the no-`BASE_URL` `StateError` without initializing Firebase first.
+- [x] Token provider result adds `Authorization: Bearer <token>`; signed-out request has no header.
+- [x] First `401` force-refreshes and retries once, preserving method, path, query, headers and body.
+- [x] Marked retry skips normal token lookup so the fresh header stays intact.
+- [x] Second `401`, non-`401` errors, missing refresh token, and refresh failure do not retry again.
+- [x] `DioFactory` installs exactly one auth interceptor.
+- [x] DI remains lazy and preserves the no-`BASE_URL` `StateError` without initializing Firebase first.
 
 ## Steps / TODO
 
 Each step ends with checks, ticking this file, commit, and push.
 
-- [ ] 1. Add `IdTokenProvider`, Firebase implementation, and the Dio interceptor.
-- [ ] 2. Wire the interceptor in `DioFactory` and lazy DI, keeping existing tests green.
-- [ ] Final: definition of done (AGENTS.md section 11).
+- [x] 1. Add `IdTokenProvider`, Firebase implementation, and the Dio interceptor.
+- [x] 2. Wire the interceptor in `DioFactory` and lazy DI, keeping existing tests green.
+- [x] Final: definition of done (AGENTS.md section 11).
 
 ## Shared-code proposals
 
@@ -50,4 +50,9 @@ _None._
 
 ## Progress log
 
-- 2026-12-18: branch created from `develop` at `cae959f`; plan written.
+- 2026-12-18: branch created from `develop` at `cae959f`; plan written (`94231ac`), pushed.
+- 2026-12-18: tests written first and failed on missing provider/interceptor/constructor.
+- 2026-12-18: implemented ID token provider, interceptor, factory wiring, and lazy DI. Focused tests
+  passed (13) and `flutter analyze` clean.
+- 2026-12-18: final checks — `flutter test` passed (155), `flutter analyze` clean,
+  `git diff --check` clean.

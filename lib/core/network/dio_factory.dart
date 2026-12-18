@@ -1,22 +1,32 @@
 import 'package:aqdy/core/config/app_config.dart';
+import 'package:aqdy/core/network/firebase_auth_interceptor.dart';
+import 'package:aqdy/core/network/firebase_id_token_provider.dart';
 import 'package:dio/dio.dart';
 
 class DioFactory {
-  const DioFactory(this._config);
+  const DioFactory(this._config, {this.tokenProvider});
 
   final AppConfig _config;
+  final IdTokenProvider Function()? tokenProvider;
 
   Dio create() {
-    return Dio(
+    // Validate the base URL before resolving any plugin-backed provider.
+    final baseUrl = _config.requiredBaseUrl.toString();
+    final resolvedProvider = tokenProvider?.call();
+    final dio = Dio(
       BaseOptions(
-        baseUrl: _config.requiredBaseUrl.toString(),
+        baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 15),
         sendTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 60),
       ),
     );
-
-    // Add authentication and safely redacted logging interceptors later.
+    if (resolvedProvider != null) {
+      dio.interceptors.add(
+        FirebaseAuthInterceptor(dio: dio, tokenProvider: resolvedProvider),
+      );
+    }
     // Never log request/response bodies containing contracts or credentials.
+    return dio;
   }
 }
