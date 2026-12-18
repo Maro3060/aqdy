@@ -50,3 +50,8 @@ _None._
 ## Progress log
 
 - 2026-12-18: branch created from `develop` at `7c3e8dd`; onboarding checks and existing tests passed.
+- 2026-12-18: plan committed (`6cfec26`), pushed.
+- 2026-12-18: tests written first and failed on missing `AppTheme`; implemented `AppTheme`, wired `app.dart`
+  and committed (`dff4cf7`). Focused tests passed (11), `flutter analyze` clean.
+- 2026-12-18: final checks — `flutter test` passed (146), `flutter analyze` clean,
+  `tool/gen_l10n.sh` passed with temporary shim, `git diff --check` clean.
