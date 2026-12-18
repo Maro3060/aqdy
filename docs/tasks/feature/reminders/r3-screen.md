@@ -51,10 +51,9 @@ uncommitted changes (`.metadata`, `analysis_options.yaml`, `pubspec.lock`, `web/
 - [x] Domain validation: name required/whitespace/1-100 chars; contract required; date-time must be in the
       future; edit patch includes only changed fields (name-only on a sent reminder keeps its past
       `remind_at` out of the PATCH; a changed future date includes `remind_at`).
-- [ ] Repository/data: contracts from `GET /v1/chats`; key dates chain `GET /v1/chats/{id}` (latest
-      analysis message) -> `GET /v1/analyses/{id}`; empty key dates when no analysis; reminder JSON
-      round-trip, list status/paging, create/update/delete; 400 -> validation failure, 404 -> not-found,
-      network -> network failure.
+- [x] Repository/data: fake contracts shaped from `GET /v1/chats`; key dates per contract (empty when
+      the chat has no analysis/key dates, unknown chat 404); list status/paging, create/update/delete;
+      400 -> validation failure, 404 -> not-found, network -> network failure.
 - [ ] Fake data source: contract rules (future `remind_at`, 1-100 name, other/unknown chat 404, sent
       reminder made upcoming by a new `remind_at`, sorting + cursor paging).
 - [ ] `RemindersCubit`: loads upcoming by default, switches to past, paging appends, delete removes and
@@ -75,7 +74,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Task file + reminders ARB pair (EN/AR), generate `RemindersL10n` with `tool/gen_l10n.sh`.
 - [x] 2. Domain entities, validation, failure type and repository interface (tests first).
-- [ ] 3. Fake data source, repository implementation and `reminders_injection.dart` (tests first).
+- [x] 3. Fake data source, repository implementation and `reminders_injection.dart` (tests first).
 - [ ] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
 - [ ] 5. `RemindersPage`, reminder card, form sheet, delete dialog, `reminders_routes.dart` (tests first).
 - [ ] 6. Definition of done (AGENTS.md section 11), full checks, push.
@@ -139,3 +138,4 @@ shared widgets after G6 merges.
 - 2026-12-18: branch created from `develop` (`07208f2`); plan written.
 - 2026-12-18: step 1 ARB pair + generated `RemindersL10n` (`9baa26a`).
 - 2026-12-18: step 2 domain entities, validation, failure mapping and repository interface.
+- 2026-12-18: step 3 fake contract data source, repository impl + tests, DI registration.

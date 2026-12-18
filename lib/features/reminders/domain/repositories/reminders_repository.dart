@@ -13,6 +13,7 @@ abstract interface class RemindersRepository {
   Future<Result<ReminderPage>> getReminders({
     required ReminderStatus status,
     String? cursor,
+    int? limit,
   });
 
   Future<Result<Reminder>> createReminder({
