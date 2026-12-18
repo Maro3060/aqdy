@@ -1,0 +1,216 @@
+import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/features/chat/domain/attachment_rules.dart';
+import 'package:aqdy/features/chat/domain/chat_failure.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
+import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
+import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+/// Owns one chat conversation: pending files, optimistic messages and the
+/// streaming analysis/follow-up answer.
+class ChatCubit extends Cubit<ChatState> {
+  ChatCubit(this._repository, {DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      super(const ChatConversationState());
+
+  final ChatRepository _repository;
+  final DateTime Function() _now;
+  int _localCounter = 0;
+
+  String _nextLocalId() => 'local-${++_localCounter}';
+
+  /// Validates and queues files for the next message.
+  void attach(List<ChatAttachment> files) {
+    if (files.isEmpty) return;
+    final rejection = validateAttachmentSelection(
+      pending: state.pendingAttachments,
+      selected: files,
+    );
+    if (rejection != null) {
+      emit(
+        state.copyWith(
+          composerIssue: switch (rejection) {
+            AttachmentRejection.unsupportedType =>
+              ComposerIssue.unsupportedAttachment,
+            AttachmentRejection.tooManyFiles =>
+              ComposerIssue.tooManyAttachments,
+            AttachmentRejection.totalTooLarge =>
+              ComposerIssue.tooLargeAttachment,
+          },
+        ),
+      );
+      return;
+    }
+    emit(
+      state.copyWith(
+        pendingAttachments: [...state.pendingAttachments, ...files],
+        composerIssue: null,
+      ),
+    );
+  }
+
+  void removeAttachment(ChatAttachment attachment) {
+    final next = [...state.pendingAttachments]..remove(attachment);
+    emit(state.copyWith(pendingAttachments: next, composerIssue: null));
+  }
+
+  /// Sends [text] with the pending files, then follows the job stream until
+  /// `done` or `error`. Ignored while busy or when there is nothing to send.
+  Future<void> send({required String text}) async {
+    if (state.isBusy) return;
+    final trimmed = text.trim();
+    final attachments = List<ChatAttachment>.unmodifiable(
+      state.pendingAttachments,
+    );
+    if (trimmed.isEmpty && attachments.isEmpty) return;
+
+    if (state.chatId == null && attachments.isEmpty) {
+      emit(state.copyWith(composerIssue: ComposerIssue.contractRequired));
+      return;
+    }
+
+    final userMessage = UserMessage(
+      id: _nextLocalId(),
+      createdAt: _now(),
+      text: trimmed.isEmpty ? null : trimmed,
+      attachments: attachments,
+    );
+    emit(
+      state.copyWith(
+        messages: [...state.messages, userMessage],
+        pendingAttachments: const [],
+        isBusy: true,
+        composerIssue: null,
+        errorCode: null,
+      ),
+    );
+
+    final result = await _repository.sendMessage(
+      chatId: state.chatId,
+      text: trimmed.isEmpty ? null : trimmed,
+      attachments: attachments,
+    );
+    if (isClosed) return;
+
+    final ChatJob job;
+    switch (result) {
+      case Success(:final value):
+        job = value;
+      case ResultFailure(:final failure):
+        emit(
+          state.copyWith(isBusy: false, errorCode: chatErrorCodeOf(failure)),
+        );
+        return;
+    }
+
+    final assistantId = job.messageId;
+    final ChatMessage assistant = switch (job.kind) {
+      ChatJobKind.analysis => AnalysisMessage(
+        id: assistantId,
+        createdAt: _now(),
+      ),
+      ChatJobKind.followUp => FollowUpMessage(
+        id: assistantId,
+        createdAt: _now(),
+      ),
+    };
+    emit(
+      state.copyWith(
+        chatId: job.chatId,
+        messages: [...state.messages, assistant],
+      ),
+    );
+
+    await for (final event in _repository.jobEvents(job.jobId)) {
+      if (isClosed) return;
+      switch (event) {
+        case ChatRiskEvent(:final risk):
+          _updateAnalysis(assistantId, (draft) => draft.copyWith(risk: risk));
+        case ChatClauseEvent(:final clause):
+          _updateAnalysis(
+            assistantId,
+            (draft) => draft.copyWith(clauses: [...draft.clauses, clause]),
+          );
+        case ChatKeyDatesEvent(:final keyDates):
+          _updateAnalysis(
+            assistantId,
+            (draft) => draft.copyWith(keyDates: keyDates),
+          );
+        case ChatExplanationEvent(:final md):
+          _updateAnalysis(
+            assistantId,
+            (draft) => draft.copyWith(explanationMd: draft.explanationMd + md),
+          );
+        case ChatAnswerEvent(:final md):
+          _updateMessage(
+            assistantId,
+            (message) => message is FollowUpMessage
+                ? message.copyWith(markdown: message.markdown + md)
+                : message,
+          );
+        case ChatDoneEvent(:final analysisId):
+          _updateMessage(
+            assistantId,
+            (message) => switch (message) {
+              AnalysisMessage() => message.copyWith(
+                isComplete: true,
+                analysisId: analysisId,
+              ),
+              FollowUpMessage() => message.copyWith(isComplete: true),
+              _ => message,
+            },
+          );
+          emit(state.copyWith(isBusy: false));
+          return;
+        case ChatErrorEvent(:final code):
+          _failJob(assistantId, code);
+          return;
+      }
+    }
+
+    if (!isClosed) _failJob(assistantId, ChatErrorCode.unknown);
+  }
+
+  void _updateAnalysis(
+    String messageId,
+    AnalysisDraft Function(AnalysisDraft draft) update,
+  ) {
+    _updateMessage(
+      messageId,
+      (message) => message is AnalysisMessage
+          ? message.copyWith(draft: update(message.draft))
+          : message,
+    );
+  }
+
+  void _updateMessage(
+    String messageId,
+    ChatMessage Function(ChatMessage message) update,
+  ) {
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        messages: [
+          for (final message in state.messages)
+            message.id == messageId ? update(message) : message,
+        ],
+      ),
+    );
+  }
+
+  void _failJob(String assistantId, ChatErrorCode code) {
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        messages: state.messages
+            .where((message) => message.id != assistantId)
+            .toList(growable: false),
+        isBusy: false,
+        errorCode: code,
+      ),
+    );
+  }
+}
