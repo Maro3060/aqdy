@@ -62,7 +62,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] Final: definition of done (AGENTS.md section 11) for steps 1-4
 - [x] 5. Forgot password: repository method, `PasswordResetCubit`, sheet and link on Login, strings
 - [x] 6. Restyle Login, Sign up, Complete profile per `ui-design.md`
-- [ ] Final: definition of done again, push, draft PR
+- [x] Final: definition of done again, push, draft PR
 
 ## Shared-code proposals
 
