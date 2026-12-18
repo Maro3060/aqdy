@@ -74,7 +74,7 @@ class GeminiService:
         for attempt in range(2):
             try:
                 response = self.client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.1-flash",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         system_instruction=system_instruction,
@@ -219,7 +219,7 @@ class GeminiService:
         
         # Call Gemini for follow-up (no schema, returns markdown)
         response = self.client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.1-flash",
             contents=context,
             config=types.GenerateContentConfig(
                 system_instruction=self.chat_prompt

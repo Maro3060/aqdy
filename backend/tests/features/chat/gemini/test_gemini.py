@@ -4,7 +4,7 @@ from unittest.mock import patch, MagicMock
 from app.features.chat.gemini_service import GeminiService
 
 def _get_prompt_version(filename: str) -> str:
-    path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "prompts", filename)
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "prompts", filename)
     with open(path, "r") as f:
         first_line = f.readline().strip()
         return first_line.split("version:")[1].strip()
