@@ -15,7 +15,12 @@
 - [x] `POST /v1/chats/{chat_id}/messages` (validation, job trigger, 202 response).
 - [x] Error cases (invalid files, empty input).
 
-## Steps / TODO
+## Updates / Plan Adjustments
+### Update 1: C2 Merged, integrate real Gemini and Files service
+- Remove mock implementations in chat services.
+- Connect real C2 `GeminiService` and C1 `FilesService`.
+- Run pytest verification.
+
 - [x] 1. Define DB models for Chat/Message (if needed).
 - [x] 2. Implement route handlers.
 - [x] 3. Integrate with `FilesService` and `GeminiService`.
