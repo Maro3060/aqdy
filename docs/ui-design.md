@@ -1,0 +1,273 @@
+# UI design
+
+How every screen looks, and which part of the Figma design each dev builds. The source of truth for the
+look is the Figma file; the exported frames are in [`ui/`](ui/). The source of truth for **what a screen
+does and which data it shows** stays [`aqdy-spec.md`](../aqdy-spec.md), [`api-contract.md`](api-contract.md)
+and [`analysis-schema.md`](analysis-schema.md).
+
+Figma: https://www.figma.com/design/ie48laqG6o2zqAlOqRYOHU (view access; ask the owner).
+
+## Rules
+
+1. **Spec and contract win.** The design sets layout and style. Anything in a frame that the spec or contract
+   does not back is **not built** (each screen below lists it under "Skip"). Want one of them? Propose it in
+   a `docs/` PR first (contract changes need the devs who use them to agree, `team-plan.md`).
+2. **Drawer only.** Navigation is the side drawer from the spec. Some frames show a bottom nav: ignore it.
+3. **Sample data is fake.** Names, emails, prices, file names and scores in the frames are placeholders.
+   Real text comes from l10n; real data from the API.
+4. **Both themes, both directions.** Every screen in light and dark, English (LTR) and Arabic (RTL). Where
+   a frame exists in only one theme, build the other from the tokens below. Use `start`/`end`, never
+   `left`/`right` (`AGENTS.md` section 6).
+5. **No hardcoded colors or text styles.** Use `Theme.of(context)`: `colorScheme`, `textTheme` and the
+   theme extensions. Until G6 lands, build with whatever the theme gives; G6 changes the look in one place.
+
+## Tokens (G6, hh11909)
+
+Colors sampled from the exported frames. They form a Material 3 scheme, so they map onto `ColorScheme`
+slots. Names are the suggested slots; hh11909 decides the final mapping.
+
+| Slot | Light | Dark | Used for |
+|---|---|---|---|
+| `surface` (page background) | `#F7F9FB` | `#0F131D` | Scaffold |
+| `surfaceContainerLowest` | `#FFFFFF` | `#0A0E18` | Cards (light), deepest panels (dark) |
+| `surfaceContainerLow` | `#F2F4F6` | `#171B26` | Drawer, input fills, cards (dark) |
+| `surfaceContainer` | `#ECEEF0` | `#1C1F2A` | Grouped sections (settings) |
+| `surfaceContainerHighest` | `#E0E3E5` *(approx)* | `#262A35` | Borders, chips, dividers |
+| `onSurface` | `#191C1E` | `#DFE2F1` | Main text |
+| `onSurfaceVariant` | `#44474F` *(approx)* | `#C4C5D7` | Secondary text |
+| `primary` | `#2250D1` | `#B6C4FF` (text) / `#6889FF` (fills) | Buttons, selected chips, links, user bubble |
+| `tertiary` | `#7C2AD4` | `#D1ABFF` / `#6A05C2` | Violet accents (reminder icons) |
+| `error` / `errorContainer` | `#DC2626` / `#FEF2F2` | `#FFB4AB` / `#93000A` | Danger banners, sign-out, critical flags |
+| Accent cyan | `#009EC0` | `#47D6FF` | Small highlights (sign-up gradient end, badges) |
+
+Brand gradient (CTA buttons): `AppBrandColors.gradient` (`#2B4FE8` -> `#9B2BE8`, already in code).
+
+**Risk colors** (new theme extension, e.g. `AppRiskColors`): one color pair (foreground, container) for
+each `risk_level` / `severity`: `safe` green, `caution` amber, `danger` red. Used by chat, history and
+notifications, so it lives in `lib/core/theme`, not in a feature.
+
+**Fonts** (owner decision; bundled as assets, all OFL, no runtime download):
+
+| Text | English | Arabic |
+|---|---|---|
+| Headings (`display*`, `headline*`, `title*`, app-bar titles) | IBM Plex Serif | Tajawal |
+| Body, labels, buttons, fields | Fira Sans | Tajawal |
+
+The theme picks the family from the locale, so features never set a font.
+
+**Shape and spacing** (read from 390-wide frames, approximate):
+
+- Page padding 16; gap between cards 12-16.
+- Cards: radius 16, 1px `surfaceContainerHighest` border, no or very soft shadow.
+- Text fields: radius 12, filled `surfaceContainerLow`, leading icon, label above the field.
+- Buttons: primary CTA = full-width gradient stadium, height 52 (`AppPrimaryButton`); secondary = outlined
+  stadium; destructive = `errorContainer` fill with `error` text.
+- Chips and pills: stadium. Filter chip selected = `primary` fill, `onPrimary` text; unselected = outlined.
+- Unread dot 8px `primary`. Avatar 36px circle (initials when there is no photo).
+
+## Shared widgets (hh11909)
+
+Already in `lib/shared/widgets` (from the design): `AppHeader`, `AppHeaderAction`, `AppDrawer`, `AppShell`,
+`AppChatInputBar`, `AppPrimaryButton`, `AppTextField`, `OutlinedCard`, `AppBottomNav`.
+
+Needed by more than one feature, so G6 adds or adjusts them (features use them, never copy them):
+
+1. **Inner-screen header** (`header.png`): menu icon (opens the drawer) or back arrow, serif title, the
+   screen's actions, avatar. No language pill on inner screens: the language pill + logo version stays for
+   the auth screens.
+2. **Drawer** to match `drawer-dark.png` (details under "Drawer" below).
+3. **`AppFilterChip`**: the stadium filter chip (history, notifications).
+4. **`AppStatusPill`**: small colored pill with an optional dot, fed by the risk colors (risk level,
+   severity, "In 22 days").
+5. **Section card**: titled card with icon used by settings and the subscription tiers (or a variant of
+   `OutlinedCard`).
+6. `AppBottomNav`: not used (drawer only). Keep or delete: hh11909's call.
+
+## Screens
+
+Each screen: frames, who builds it (task), layout top to bottom, where the data comes from, and what to skip.
+
+### Login (MazenGomaa, A1)
+
+Frames: [`login-light.png`](ui/login-light.png), [`login-dark.png`](ui/login-dark.png).
+
+Layout:
+
+1. Auth header: AQ logo tile + "Aqdy AI", EN/عربي pill, (no help icon).
+2. Logo tile, app name, Arabic tagline.
+3. "Welcome back" (serif heading) + one-line subtitle.
+4. Email field (envelope icon), password field (lock icon, eye toggle).
+5. Gradient "Log in ->" button.
+6. "OR CONTINUE WITH" divider, outlined "Continue with Google" button with the Google mark.
+7. "Don't have an account? **Sign up**" link.
+
+Data: Firebase Auth (email/password, Google), then `GET /v1/me`.
+
+Skip: "Legal Engine v4.2 / 99.8% Precision" strip, ISO/IEC 27001 card, "Remember me" (Firebase keeps the
+session), "Forgot password?", "Email or Username" (email only), "Start 7-Day Free Trial" (the link says
+"Sign up"), the second-language field labels (one language at a time, from l10n).
+
+### Sign up and complete profile (MazenGomaa, A1)
+
+Frames: [`signup-light.png`](ui/signup-light.png), [`signup-dark.png`](ui/signup-dark.png),
+[`signup-dark-gender-chips.png`](ui/signup-dark-gender-chips.png).
+
+Layout: same auth header; "Create account" heading + subtitle; one card holding Full name, then Age and
+Gender side by side (gender as two chips Male / Female, from the chips frame), Email, Password (eye
+toggle); gradient "Create account"; "OR CONTINUE WITH"; "Sign up with Google"; "Already have an account?
+**Log in**".
+
+The complete-profile page (after Google sign-up, no frame) reuses the same card with Full name, Age and
+Gender only.
+
+Data: Firebase sign-up, then `PUT /v1/me` with `full_name`, `gender`, `age` (13-120).
+
+Skip: password strength bar, terms checkbox, ISO card, "Legal Engine" pill.
+
+### Chat (Maro3060, F1-F4)
+
+Frames: [`chat-light-with-drawer.png`](ui/chat-light-with-drawer.png), [`chat-dark.png`](ui/chat-dark.png),
+[`chat-ar-light-with-drawer.png`](ui/chat-ar-light-with-drawer.png) (RTL reference).
+
+Layout:
+
+1. Inner header: menu, title = contract title when a chat is open (else "Aqdy"), export-PDF action once an
+   analysis exists (F4), avatar.
+2. **Empty state** (F1): "Hello, {first name}." in gradient text (spec: "Gemini-style"), one-line subtitle,
+   horizontal row of suggestion chips (outlined stadium; spec examples).
+3. **User message**: file card (PDF/image icon, file name, size) above a `primary` bubble with the text,
+   aligned to the end side.
+4. **AI answer** (F2), one card per analysis, from `analysis-schema.md`:
+   - Banner on top colored by `risk_level` (`safe` / `caution` / `danger`), with the localized level name.
+   - Two stat tiles: **Risk level** (pill) and **Balance** (`party_balance.favors` -> "Balanced" or the
+     favored party's `role`, with `party_balance.reason` below). These replace the frame's "Fairness score
+     48/100" tile, which has no schema field.
+   - "Summary" (serif heading) + `summary`; parties list (`role` + `description`).
+   - "Flagged clauses (N)" + one clause card per `flagged_clauses` item: `title`, severity pill,
+     `category` tag, `quote` in the red "current text" box, `issue` text, `suggestion` in the blue
+     "suggested" box, "Copy suggestion" button.
+   - Key dates list (`label`, `date`, `kind`).
+   - `explanation_md` in the Markdown viewer.
+   - Action row: Export PDF (F4), Copy.
+   - One-line disclaimer under the card (static l10n text: AI review, not legal advice).
+   - While streaming: skeleton blocks in the same shapes (`analysis-schema.md`, "Streaming order").
+5. Follow-up answers (F3): plain Markdown bubbles.
+6. Floating input bar: `AppChatInputBar` (attach, multi-line text, round send). Attach accepts JPG, PNG,
+   HEIC, PDF only.
+
+Skip: model chips ("Gemini Legal 2.5 Flash", "KSA Civil Code 2024"), "OCR parsed - 28 clauses", fairness
+score /100, "Critical" level (use `high` severity), "Standard practice" line, Arabic reference row,
+benchmark footnote, "Re-audit" action, mic button (`onMic` unset).
+
+### Drawer (hh11909 shell, G6; nesmaelsayed393 history part, H2)
+
+Frames: [`drawer-dark.png`](ui/drawer-dark.png) (use this one),
+[`drawer-dark-variant.png`](ui/drawer-dark-variant.png); light in the `*-with-drawer` frames.
+
+Layout:
+
+1. "Aqdy AI" + close X.
+2. "New chat" button, outlined stadium with a plus icon.
+3. Nav items with icons: Notifications, Remind me.
+4. **History slot (H2):** "Recent analyses" label; search field (spec; not in the frames: use
+   `AppTextField` with a search icon); filter chips row (`AppFilterChip`: risk Safe / Caution / Danger,
+   contract type, date); list items: `title`, relative `updated_at`, a status line with a dot colored by
+   `risk_level` ("Danger" / "Caution" / "Safe"; "Analyzing..." while null). Tap opens the chat.
+5. Profile footer (S1, hh11909): avatar, `full_name` bold, plan below ("Standard" / "Pro"), gear ->
+   settings.
+
+Data: `GET /v1/chats` (`q`, `risk`, `type`, `from`, `to`); profile from `GET /v1/me`.
+
+Skip: "AI Contract Chat" and "Subscription" nav items (subscription is reached from settings), unread badge
+(needs notifications data in the shared drawer; propose later), the drawer's "Sign out" (sign out lives in
+settings).
+
+### Notifications (nesmaelsayed393, N3)
+
+Frames: [`notifications-light.png`](ui/notifications-light.png),
+[`notifications-dark.png`](ui/notifications-dark.png).
+
+Layout:
+
+1. Inner header: menu, "Notifications", avatar.
+2. "Notifications" heading + "Mark all read" text button (`POST /v1/notifications/read-all`).
+3. Filter chips: All / Analyses / Reminders (client-side, by `type`), with counts.
+4. Group labels by day ("Today", "Earlier").
+5. Card per item: start border colored by type (`analysis_done` primary, `analysis_failed` error,
+   `reminder_due` tertiary), type icon, title built from `type` + `title` with l10n, unread dot, relative
+   `created_at`. Tap: mark read, open the chat (`chat_id`).
+
+Data: `GET /v1/notifications`, `POST .../read`, `POST .../read-all`.
+
+Skip: in-page push banner card (the local notification shows pushes), per-card action buttons ("Download
+PDF", "Inspect flags", "Share memo": tap opens the chat), body text and tag pills not in the contract,
+"Live Push Dispatch" card, bottom nav.
+
+### Remind me (8asmalaHesham, R3)
+
+Frames: [`reminders-light-with-drawer.png`](ui/reminders-light-with-drawer.png),
+[`reminders-dark.png`](ui/reminders-dark.png), modal:
+[`reminder-modal-dark.png`](ui/reminder-modal-dark.png).
+
+Layout:
+
+1. Inner header: menu, "Remind me", avatar.
+2. Heading "Reminders" + count of upcoming.
+3. Two tabs: Upcoming / Past (the frame's Upcoming / Completed / Expired map to `status=upcoming|past`).
+4. Card per reminder: time pill ("In 22 days", `AppStatusPill`), `name` (serif), kebab menu (Edit,
+   Delete), linked-contract box (`chat_title`, tap opens the chat), date-time row (`remind_at` in local
+   time).
+5. Gradient floating "+ Create reminder" button at the bottom end.
+
+Modal (create and edit): title + close; Reminder name; Select contract (dropdown from `GET /v1/chats`);
+suggestions row (chips from the chosen contract's `key_dates`, prefill name and date; spec, not in the
+frame); Date and time; gradient "Create reminder"; "Cancel".
+
+Data: `/v1/reminders` (`GET`, `POST`, `PATCH`, `DELETE`), `GET /v1/chats`, the analysis's `key_dates`.
+
+Skip: priority/type pills ("High priority", "Payment"), info note, done and snooze buttons, "Aqdy AI
+Sentinel" tip card, repeat frequency, custom alert note.
+
+### Settings (hh11909, S1)
+
+Frames: [`settings-light.png`](ui/settings-light.png), [`settings-dark.png`](ui/settings-dark.png), modal:
+[`payment-modal-dark.png`](ui/payment-modal-dark.png).
+
+Layout (grouped section cards):
+
+1. Header: back arrow, "Settings", avatar.
+2. Profile card: avatar, name, email, switch-account icon (account switcher).
+3. Appearance: segmented Light / Dark (System too if the theme cubit supports it).
+4. Language: English / العربية.
+5. Plan card: plan name + status pill, usage bars for scans and exports (`usage.scans` /
+   `scans_limit`, `usage.exports` / `exports_limit`; "Unlimited" when null), "Manage plan" -> subscription.
+6. Billing: "Add payment method" row -> modal.
+7. Delete account (destructive outlined; spec + `DELETE /v1/me`; not in the frame).
+8. "Sign out" (destructive fill), version footer.
+
+Payment modal (stub, nothing is sent): title + close; two wallet buttons **PayPal** and **Google Pay**
+(the frame's Apple Pay is replaced, spec); "or pay with card"; Cardholder name, Card number, Expiry, CVV;
+Cancel / Save.
+
+Data: `GET` / `PUT` / `DELETE /v1/me`.
+
+Skip: model chip in the profile card, renewal date, saved-card list (VISA ****), "Privacy & document vault"
+auto-delete toggle (uploads are never stored), "Save for future billing" toggle, encryption footnote.
+
+### Subscription (hh11909, S2)
+
+Frames: [`subscription-light-with-drawer.png`](ui/subscription-light-with-drawer.png),
+[`subscription-dark.png`](ui/subscription-dark.png).
+
+Layout: header (back arrow, "Subscription"); hero card (sparkle icon, serif title, subtitle); Pro tier card
+(highlighted, "Most popular" badge, feature rows with checks from the spec's Pro list, gradient "Upgrade"
+-> `PUT /v1/me/plan`); Standard tier card (feature rows from the spec's Standard list, "Current plan" when
+active). The current plan's card shows "Current plan" instead of a CTA.
+
+Skip: monthly / annual toggle, prices (none in the spec; payments stubbed), free trial, trust tiles, FAQ,
+ISO footnote.
+
+## Other frames
+
+- [`header.png`](ui/header.png): the inner-screen header component.
+- [`logo.png`](ui/logo.png): the AQ logo (512 px). App icon and splash are not part of v1 docs.

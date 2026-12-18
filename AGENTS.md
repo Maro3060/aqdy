@@ -47,7 +47,8 @@ Each dev owns a fixed set of paths and tasks, listed in [`docs/team-plan.md`](do
 - Read before coding: [`docs/architecture.md`](docs/architecture.md) (how the parts fit),
   [`docs/api-contract.md`](docs/api-contract.md) (every endpoint),
   [`docs/analysis-schema.md`](docs/analysis-schema.md) (the analysis result and prompts),
-  [`docs/team-plan.md`](docs/team-plan.md) (who owns which paths, and the tasks in order).
+  [`docs/team-plan.md`](docs/team-plan.md) (who owns which paths, and the tasks in order),
+  [`docs/ui-design.md`](docs/ui-design.md) (how each screen looks; Figma frames in `docs/ui/`).
 
 Feature folders (the team confirms this list; ask if your task fits none). Flutter features live in
 `lib/features/<feature>/`, backend features in `backend/app/features/<feature>/`:
