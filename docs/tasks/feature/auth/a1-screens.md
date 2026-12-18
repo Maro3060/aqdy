@@ -36,7 +36,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 2. Domain + data (entities, validation, repositories, Firebase repo, fake profile source, `SignIn`)
 - [x] 3. Cubits: login, sign up, complete profile
 - [x] 4. Pages and widgets, `authRoutes`, `registerAuthDependencies`
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -92,8 +92,11 @@ points at `AppRoutes.completeProfile`.
 
 ## Observed issues (not fixed)
 
-_None yet._
+- Google sign-in on a device also needs the Google provider enabled in the Firebase console and each
+  dev's debug SHA-1 registered (onboarding). Not code; noted for whoever tests it first.
 
 ## Progress log
 
-- 2026-12-18: task file and design (dev-local spec).
+- 2026-12-18: step 1 strings (0586ef5); step 2 domain + data (08fed70, 4d90cc8); step 3 cubits (af03c2a);
+  step 4 pages, routes, DI. 72 auth tests, 238 in all; `flutter analyze` clean. Lane: only the generated
+  `lib/core/l10n/l10n.dart` registry outside it.
