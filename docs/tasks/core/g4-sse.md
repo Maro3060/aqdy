@@ -57,7 +57,7 @@ Each step ends with checks, ticking this file, commit, and push.
 - [x] 1. Create the branch and task plan.
 - [x] 2. Add SSE reader tests and confirm they fail for missing types; implement the reader.
 - [x] 3. Add DI coverage and register `SseReader` lazily.
-- [ ] Final: definition of done (AGENTS.md section 11).
+- [x] Final: definition of done (AGENTS.md section 11).
 
 ## Shared-code proposals
 
@@ -72,4 +72,5 @@ _None._
 
 - 2026-12-18: branch created from `develop` at `6cedcbd`; task plan written (`4de2bf9`).
 - 2026-12-18: tests written first and failed on the missing SSE types; implemented the event model and reader. Focused tests passed (10) and `flutter analyze` is clean; committed (`d40977a`) and pushed.
-- 2026-12-18: DI registration test failed first; registered `SseReader` lazily. Core DI/network tests passed (37) and `flutter analyze` is clean.
+- 2026-12-18: DI registration test failed first; registered `SseReader` lazily. Core DI/network tests passed (37) and `flutter analyze` is clean; committed (`0840983`) and pushed.
+- 2026-12-18: final checks — full `flutter test` passed (166), `flutter analyze` clean, `git diff --check` clean; all six changed paths are in the `hh11909` lane.
