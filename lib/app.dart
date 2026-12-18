@@ -9,15 +9,20 @@ import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/router/app_router.dart';
 import 'package:aqdy/core/theme/app_theme.dart';
+import 'package:aqdy/features/auth/auth_routes.dart';
+import 'package:aqdy/features/auth/auth_session.dart';
 import 'package:aqdy/shared/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class App extends StatefulWidget {
-  const App({super.key, required this.localeCubit});
+  const App({super.key, required this.localeCubit, required this.authSession});
 
   /// App-wide language; resolved from DI in main.dart.
   final LocaleCubit localeCubit;
+
+  /// Signed-in state; the router sends signed-out users to login.
+  final AuthSession authSession;
 
   @override
   State<App> createState() => _AppState();
@@ -28,6 +33,9 @@ class _AppState extends State<App> {
   // Feature route lists are passed in here as each feature delivers them.
   late final AppRouter _appRouter = AppRouter(
     shellBuilder: (context, state, child) => AppShell(child: child),
+    standaloneRoutes: authRoutes,
+    redirect: widget.authSession.redirect,
+    refreshListenable: widget.authSession,
     unknownRouteBuilder: (context, state) => const _UnknownRouteScreen(),
   );
 

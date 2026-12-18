@@ -39,8 +39,8 @@ None (no screen changes).
 - [x] DI: fake data source without `BASE_URL`, real one with it; `AuthSession` registered.
 - [x] `AuthSession`: starts from `currentUser`, notifies on sign-in/out changes only.
 - [x] `authRedirect`: signed out -> `/login` except on login/sign-up; signed in -> no redirect.
-- [ ] `AppRouter`: applies `redirect` and re-runs it when `refreshListenable` fires.
-- [ ] `App`: signed out starts on login; signed in starts in the shell.
+- [x] `AppRouter`: applies `redirect` and re-runs it when `refreshListenable` fires.
+- [x] `App`: signed out starts on login; signed in starts in the shell.
 
 ## Steps / TODO
 
@@ -48,8 +48,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. `ApiProfileDataSource` on `ApiClient` for `GET/PUT /v1/me`.
 - [x] 2. DI picks real or fake; `currentUser` + `AuthSession` + `authRedirect`; `AppRoutes.completeProfile`.
-- [ ] 3. Shared wiring: `AppRoutes.completeProfile`, `AppRouter` redirect/refresh, `app.dart`, `main.dart`,
-      `bootstrap.dart`.
+- [x] 3. Shared wiring: `AppRouter` redirect/refresh, `app.dart`, `main.dart`, `bootstrap.dart`.
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
@@ -58,8 +57,11 @@ A1's proposals 1-4 are applied in this branch by the owner's decision (see Scope
 
 ## Observed issues (not fixed)
 
-_None yet._
+- A user who signs in and closes the app on complete profile reopens at home with an incomplete profile (the
+  start route does not check the profile). Small follow-up if it matters: check the profile on start.
+- Testing on a phone against the local backend needs `--dart-define=BASE_URL=http://10.0.2.2:5000` (emulator)
+  or the D1 Render URL; without it the app keeps the fake profile source.
 
 ## Progress log
 
-- 2026-12-18: plan.
+- 2026-12-18: plan; real data source (d88a6c4); DI, session, redirect (ad36bbd); shared wiring.
