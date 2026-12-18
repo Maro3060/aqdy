@@ -1,11 +1,13 @@
 # UI design
 
-How every screen looks, and which part of the Figma design each dev builds. The source of truth for the
-look is the Figma file; the exported frames are in [`ui/`](ui/). The source of truth for **what a screen
-does and which data it shows** stays [`aqdy-spec.md`](../aqdy-spec.md), [`api-contract.md`](api-contract.md)
-and [`analysis-schema.md`](analysis-schema.md).
+How every screen looks, and which part of the design each dev builds. The source of truth for the look is
+**this file and the frames in [`ui/`](ui/)** (exported from Figma on 2026-12-18). The source of truth for
+**what a screen does and which data it shows** stays [`aqdy-spec.md`](../aqdy-spec.md),
+[`api-contract.md`](api-contract.md) and [`analysis-schema.md`](analysis-schema.md).
 
-Figma: https://www.figma.com/design/ie48laqG6o2zqAlOqRYOHU (view access; ask the owner).
+Figma (reference only): https://www.figma.com/design/ie48laqG6o2zqAlOqRYOHU. The Figma file holds more than
+the plan: extra screens, elements and later edits. **Anything in Figma that is not in this file or in
+`ui/` is ignored.** To bring something in, add it here in a `docs/` PR first.
 
 ## Rules
 

@@ -17,7 +17,8 @@ username (`AGENTS.md` section 0.2).
   [`architecture.md`](architecture.md), "Flask backend".
 - How each screen looks: [`ui-design.md`](ui-design.md) (Figma frames in [`ui/`](ui/), tokens, shared
   widgets, per-screen layout, data and what to skip). The **UI** line in your section says which parts
-  are yours. Spec and contract win over the design.
+  are yours. Spec and contract win over the design; anything in the Figma file that is not in
+  `ui-design.md` or `ui/` is ignored.
 
 ## Who owns what
 
