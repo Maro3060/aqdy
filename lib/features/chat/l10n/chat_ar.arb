@@ -1,0 +1,276 @@
+{
+  "@@locale": "ar",
+  "emptyGreeting": "أهلًا.",
+  "@emptyGreeting": {
+    "description": "Big gradient greeting shown while the chat has no messages."
+  },
+  "emptySubtitle": "دعنا نحمي عقودك من البنود المجحفة وقلة التوازن.",
+  "@emptySubtitle": {
+    "description": "One-line subtitle under the empty-chat greeting."
+  },
+  "suggestionHiddenClauses": "افحص البنود الاستغلالية المخفية",
+  "@suggestionHiddenClauses": {
+    "description": "Empty-chat suggestion chip; tapping puts this text in the composer."
+  },
+  "suggestionAuditLease": "تدقيق عقد الإيجار",
+  "@suggestionAuditLease": {
+    "description": "Second empty-chat suggestion chip; tapping puts this text in the composer."
+  },
+  "inputHint": "اسأل عقدي عن البنود والشروط",
+  "@inputHint": {
+    "description": "Placeholder inside the chat input bar."
+  },
+  "youLabel": "أنت",
+  "@youLabel": {
+    "description": "Sender label above the user's message bubble."
+  },
+  "assistantName": "عقدي",
+  "@assistantName": {
+    "description": "Sender label above an answer from Aqdy."
+  },
+  "riskSafe": "آمن",
+  "@riskSafe": {
+    "description": "Risk level label: safe."
+  },
+  "riskCaution": "حذر",
+  "@riskCaution": {
+    "description": "Risk level label: caution."
+  },
+  "riskDanger": "خطر",
+  "@riskDanger": {
+    "description": "Risk level label: danger."
+  },
+  "riskLevelTile": "مستوى الخطر",
+  "@riskLevelTile": {
+    "description": "Label of the risk-level stat tile on the analysis card."
+  },
+  "balanceTile": "التوازن",
+  "@balanceTile": {
+    "description": "Label of the party-balance stat tile on the analysis card."
+  },
+  "balanceBalanced": "متوازن",
+  "@balanceBalanced": {
+    "description": "Shown as the Balance tile value when party_balance.favors is balanced."
+  },
+  "summaryTitle": "الملخص",
+  "@summaryTitle": {
+    "description": "Heading over the analysis summary paragraph."
+  },
+  "partiesTitle": "الأطراف",
+  "@partiesTitle": {
+    "description": "Heading over the list of parties in the analysis card."
+  },
+  "flaggedClausesTitle": "البنود المُشار إليها",
+  "@flaggedClausesTitle": {
+    "description": "Heading over the flagged clause cards."
+  },
+  "flaggedCount": "{count, plural, =0{لا توجد ملاحظات} =1{ملاحظة واحدة} =2{ملاحظتان} few{{count} ملاحظات} other{{count} ملاحظة}}",
+  "@flaggedCount": {
+    "description": "Count pill beside the Flagged clauses heading.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keyDatesTitle": "المواعيد المهمة",
+  "@keyDatesTitle": {
+    "description": "Heading over the key dates list in the analysis card."
+  },
+  "clauseCurrentText": "النص الحالي",
+  "@clauseCurrentText": {
+    "description": "Label over the quoted snippet of a flagged clause (the red box)."
+  },
+  "clauseSuggested": "الاقتراح",
+  "@clauseSuggested": {
+    "description": "Label over the suggested rewrite of a flagged clause (the blue box)."
+  },
+  "copySuggestion": "نسخ الاقتراح",
+  "@copySuggestion": {
+    "description": "Button on a clause card that copies the suggested wording."
+  },
+  "suggestionCopied": "تم نسخ الاقتراح",
+  "@suggestionCopied": {
+    "description": "Confirmation shown after copying a clause suggestion."
+  },
+  "severityLow": "منخفض",
+  "@severityLow": {
+    "description": "Clause severity label: low."
+  },
+  "severityMedium": "متوسط",
+  "@severityMedium": {
+    "description": "Clause severity label: medium."
+  },
+  "severityHigh": "مرتفع",
+  "@severityHigh": {
+    "description": "Clause severity label: high."
+  },
+  "categoryPayment": "الدفع",
+  "@categoryPayment": {
+    "description": "Clause category label: payment."
+  },
+  "categoryTermination": "الإنهاء",
+  "@categoryTermination": {
+    "description": "Clause category label: termination."
+  },
+  "categoryPenalty": "الغرامة",
+  "@categoryPenalty": {
+    "description": "Clause category label: penalty."
+  },
+  "categoryLiability": "المسؤولية",
+  "@categoryLiability": {
+    "description": "Clause category label: liability."
+  },
+  "categoryRenewal": "التجديد",
+  "@categoryRenewal": {
+    "description": "Clause category label: renewal."
+  },
+  "categoryConfidentiality": "السرية",
+  "@categoryConfidentiality": {
+    "description": "Clause category label: confidentiality."
+  },
+  "categoryNonCompete": "عدم المنافسة",
+  "@categoryNonCompete": {
+    "description": "Clause category label: non_compete."
+  },
+  "categoryJurisdiction": "الاختصاص القضائي",
+  "@categoryJurisdiction": {
+    "description": "Clause category label: jurisdiction."
+  },
+  "categoryHiddenFee": "رسوم خفية",
+  "@categoryHiddenFee": {
+    "description": "Clause category label: hidden_fee."
+  },
+  "categoryOther": "أخرى",
+  "@categoryOther": {
+    "description": "Clause category label: other."
+  },
+  "keyDateRenewal": "تجديد",
+  "@keyDateRenewal": {
+    "description": "Key date kind label: renewal."
+  },
+  "keyDateNotice": "إشعار",
+  "@keyDateNotice": {
+    "description": "Key date kind label: notice."
+  },
+  "keyDatePayment": "دفعة",
+  "@keyDatePayment": {
+    "description": "Key date kind label: payment."
+  },
+  "keyDateEnd": "انتهاء",
+  "@keyDateEnd": {
+    "description": "Key date kind label: end."
+  },
+  "disclaimer": "يراجع عقدي العقود لتحديد المخاطر، وليس بديلًا عن استشارة قانونية مرخّصة.",
+  "@disclaimer": {
+    "description": "One-line disclaimer under the analysis card."
+  },
+  "errorTitle": "تعذّر الإكمال",
+  "@errorTitle": {
+    "description": "Title of the inline error card shown when a request or job fails."
+  },
+  "errorValidation": "تحقق من الرسالة والملفات ثم حاول مرة أخرى",
+  "@errorValidation": {
+    "description": "Error card text for code validation_failed."
+  },
+  "errorUnauthorized": "يرجى تسجيل الدخول مرة أخرى",
+  "@errorUnauthorized": {
+    "description": "Error card text for code unauthorized."
+  },
+  "errorPlanLimit": "وصلت إلى الحد الشهري لخطتك",
+  "@errorPlanLimit": {
+    "description": "Error card text for code plan_limit_reached."
+  },
+  "errorNotFound": "لم تعد هذه المحادثة موجودة",
+  "@errorNotFound": {
+    "description": "Error card text for code not_found."
+  },
+  "errorFileTooLarge": "الملفات كبيرة جدًا للرسالة الواحدة",
+  "@errorFileTooLarge": {
+    "description": "Error card text for code file_too_large."
+  },
+  "errorInvalidFileType": "يُسمح فقط بملفات JPG وPNG وHEIC وPDF",
+  "@errorInvalidFileType": {
+    "description": "Error card text for code invalid_file_type."
+  },
+  "errorRateLimited": "طلبات كثيرة جدًا. حاول بعد قليل",
+  "@errorRateLimited": {
+    "description": "Error card text for code rate_limited."
+  },
+  "errorInternal": "حدث خطأ ما. حاول مرة أخرى",
+  "@errorInternal": {
+    "description": "Error card text for code internal."
+  },
+  "errorAiFailed": "تعذّر على عقدي إكمال المراجعة. حاول مرة أخرى",
+  "@errorAiFailed": {
+    "description": "Error card text for code ai_failed."
+  },
+  "errorNetwork": "لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى",
+  "@errorNetwork": {
+    "description": "Error card text when the device is offline."
+  },
+  "errorUnknown": "حدث خطأ ما. حاول مرة أخرى",
+  "@errorUnknown": {
+    "description": "Generic error card text."
+  },
+  "attachmentUnsupported": "يُسمح فقط بملفات JPG وPNG وHEIC وPDF.",
+  "@attachmentUnsupported": {
+    "description": "Validation message when a picked attachment is not an allowed type."
+  },
+  "attachmentTooMany": "يمكنك إرفاق {count} ملفات كحد أقصى.",
+  "@attachmentTooMany": {
+    "description": "Validation message when a message would hold more files than the limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attachmentTooLarge": "يمكن أن يصل إجمالي المرفقات إلى {size} ميجابايت.",
+  "@attachmentTooLarge": {
+    "description": "Validation message when the picked files exceed the total size limit.",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "contractRequired": "أرفق عقدًا (PDF أو صورة) للبدء",
+  "@contractRequired": {
+    "description": "Message shown when the user tries to start a new chat with text only."
+  },
+  "removeAttachmentTooltip": "إزالة الملف",
+  "@removeAttachmentTooltip": {
+    "description": "Tooltip of the remove button on a pending attachment chip."
+  },
+  "attachSheetTitle": "اختر ملفًا لإرفاقه",
+  "@attachSheetTitle": {
+    "description": "Title of the demo attachment picker sheet."
+  },
+  "attachSheetSubtitle": "منتقي تجريبي إلى أن تُضاف حزمة اختيار الملفات.",
+  "@attachSheetSubtitle": {
+    "description": "Subtitle of the demo attachment picker sheet explaining it is temporary."
+  },
+  "attachSheetCancel": "إلغاء",
+  "@attachSheetCancel": {
+    "description": "Cancel button of the demo attachment picker sheet."
+  },
+  "fileSizeKb": "{size} كيلوبايت",
+  "@fileSizeKb": {
+    "description": "Attachment size under one megabyte, in kilobytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSizeMb": "{size} ميجابايت",
+  "@fileSizeMb": {
+    "description": "Attachment size in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
+}
