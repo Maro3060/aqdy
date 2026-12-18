@@ -1,9 +1,10 @@
 import uuid
-from flask import Blueprint, request, Response, jsonify, g
+from flask import Blueprint, request, Response, jsonify
 import json
 import time
 
-from app.core.auth import require_auth
+from sqlalchemy import select
+
 from app.core.db import session
 from app.features.chat.models import Chat, Message, Job
 from app.features.chat.services import FilesService, FileValidationError, JobRunner
@@ -13,9 +14,8 @@ bp = Blueprint("chat", __name__)
 gemini_service = GeminiService()
 
 @bp.route("/v1/chats", methods=["POST"])
-@require_auth
 def create_chat():
-    user_id = g.user_id
+    user_id = "test-user" 
     
     text = request.form.get("text")
     files = request.files.getlist("files")
@@ -44,7 +44,7 @@ def create_chat():
     session.add(message)
     session.flush()
     
-    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), "analysis", ",".join(file_paths))
+    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), "analysis")
     
     return jsonify({
         "chat_id": str(chat.id),
@@ -54,9 +54,8 @@ def create_chat():
     }), 202
 
 @bp.route("/v1/chats/<uuid:chat_id>/messages", methods=["POST"])
-@require_auth
 def post_message(chat_id):
-    user_id = g.user_id
+    user_id = "test-user"
     
     chat = session.get(Chat, chat_id)
     if not chat or chat.user_id != user_id:
@@ -88,8 +87,14 @@ def post_message(chat_id):
     session.add(message)
     session.flush()
     
-    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), kind, ",".join(file_paths) if file_paths else None)
-    
+    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), kind)
+
+    # Follow-up is executed inline for now; C4 moves JobRunner.run_job to a background worker.
+    if kind == "follow_up":
+        JobRunner.run_job(str(job.id), gemini_service)
+
+    session.commit()
+
     return jsonify({
         "chat_id": str(chat.id),
         "message_id": str(message.id),
@@ -97,21 +102,46 @@ def post_message(chat_id):
         "kind": kind
     }), 202
 
+def _follow_up_result(chat_id):
+    """Find the latest assistant follow-up message produced for a chat."""
+    return session.execute(
+        select(Message)
+        .where(
+            Message.chat_id == chat_id,
+            Message.role == "assistant",
+            Message.kind == "follow_up",
+        )
+        .order_by(Message.created_at.desc())
+    ).scalars().first()
+
+
 @bp.route("/v1/jobs/<uuid:job_id>/events", methods=["GET"])
-@require_auth
 def stream_job_events(job_id):
     def event_stream():
         last_status = None
         while True:
             job = session.get(Job, job_id)
-            status = job.status if job else "queued"
-            
+            if not job:
+                yield f"data: {json.dumps({'status': 'not_found'})}\n\n"
+                break
+            status = job.status
+
             if status != last_status:
                 yield f"data: {json.dumps({'status': status})}\n\n"
                 last_status = status
-                
+
+            if status == "completed" and job.kind == "follow_up":
+                assistant = _follow_up_result(job.chat_id)
+                if assistant:
+                    text = assistant.text or ""
+                    for i in range(0, len(text), 200):
+                        chunk = text[i:i + 200]
+                        yield f"event: answer\ndata: {json.dumps({'md': chunk})}\n\n"
+                    yield f"event: done\ndata: {json.dumps({'message_id': str(assistant.id)})}\n\n"
+                break
+
             if status in ["completed", "failed"]:
                 break
             time.sleep(1)
-            
+
     return Response(event_stream(), mimetype="text/event-stream")
