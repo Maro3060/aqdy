@@ -11,13 +11,13 @@
 - `docs/tasks/backend/feature/chat/c3-post-chats.md`
 
 ## Tests to Write First
-- [ ] `POST /v1/chats` with files (validation, job trigger, 202 response).
-- [ ] `POST /v1/chats/{chat_id}/messages` (validation, job trigger, 202 response).
-- [ ] Error cases (invalid files, empty input).
+- [x] `POST /v1/chats` with files (validation, job trigger, 202 response).
+- [x] `POST /v1/chats/{chat_id}/messages` (validation, job trigger, 202 response).
+- [x] Error cases (invalid files, empty input).
 
 ## Steps / TODO
-- [ ] 1. Define DB models for Chat/Message (if needed).
-- [ ] 2. Implement route handlers.
-- [ ] 3. Integrate with `FilesService` and `GeminiService`.
-- [ ] 4. Run `pytest` in `backend/`.
-- [ ] 5. Commit and push.
+- [x] 1. Define DB models for Chat/Message (if needed).
+- [x] 2. Implement route handlers.
+- [x] 3. Integrate with `FilesService` and `GeminiService`.
+- [x] 4. Run `pytest` in `backend/`.
+- [x] 5. Commit and push.
