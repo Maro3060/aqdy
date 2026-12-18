@@ -68,32 +68,23 @@ class ProfileFields extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.genderLabel,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final (value, label) in [
-                        (Gender.male, l10n.genderMale),
-                        (Gender.female, l10n.genderFemale),
-                      ])
-                        _GenderChip(
-                          label: label,
-                          selected: gender == value,
-                          onSelected: () => onGenderChanged(value),
-                        ),
-                    ],
-                  ),
-                ],
+              child: LabeledField(
+                label: l10n.genderLabel,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (value, label) in [
+                      (Gender.male, l10n.genderMale),
+                      (Gender.female, l10n.genderFemale),
+                    ])
+                      _GenderChip(
+                        label: label,
+                        selected: gender == value,
+                        onSelected: () => onGenderChanged(value),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
