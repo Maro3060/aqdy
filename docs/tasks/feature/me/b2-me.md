@@ -35,7 +35,7 @@ features' code, docs contracts.
 - [x] `check_and_count`: counts to the limit then `403 plan_limit_reached`; Pro unlimited; new month starts at
       0; limit 0; caller rollback undoes the count; creates a missing user; two concurrent calls with one use
       left -> exactly one passes
-- [ ] Endpoints: contract shapes, first-call creation, 401 without token, `PUT` validation (nothing saved on
+- [x] Endpoints: contract shapes, first-call creation, 401 without token, `PUT` validation (nothing saved on
       400), `DELETE` cascades and 204 with no row, `PUT /plan`
 
 ## Steps / TODO
@@ -46,7 +46,7 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 - [x] 2. Plan limit settings in `config.py` (+ tests)
 - [x] 3. Real test-database fixtures in `conftest.py`
 - [x] 4. `services/limits.py`: period, limits, usage, `check_and_count` (+ tests)
-- [ ] 5. `services/profile.py` and `routes.py`: the four endpoints (+ tests)
+- [x] 5. `services/profile.py` and `routes.py`: the four endpoints (+ tests)
 - [ ] 6. `.env.example` and `README.md`
 - [ ] Final: definition of done (AGENTS.md section 11)
 
