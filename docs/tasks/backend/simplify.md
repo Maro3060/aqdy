@@ -28,7 +28,7 @@ Run with `GEMINI_API_KEY=dummy` until #31 is fixed (chat raises at import withou
 ## Steps / TODO
 
 - [x] 1. errors.py: status -> code table, `Path(f.filename).name`
-- [ ] 2. config.py: limit defaults from the dataclass fields
+- [x] 2. config.py: limit defaults from the dataclass fields
 - [ ] 3. One feature-package walker for `register_features` and `load_all_models`
 - [ ] 4. README: note on `backend/d1-local-scripts`
 - [ ] Final: definition of done (AGENTS.md section 11)
