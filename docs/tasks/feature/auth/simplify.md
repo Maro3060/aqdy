@@ -32,7 +32,7 @@ Refactor only: `test/features/auth/` (99 tests) must pass before and after; `flu
 - [x] 1. `EmailField` for login, sign-up and the reset sheet
 - [x] 2. `AuthErrorText(text)` shared with the reset sheet
 - [x] 3. Gender label through `LabeledField`
-- [ ] 4. Fake profile source doc comment
+- [x] 4. Fake profile source doc comment
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
