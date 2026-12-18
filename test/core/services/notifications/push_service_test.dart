@@ -13,35 +13,15 @@ void main() {
   late Dio dio;
   late PushService service;
   late List<String> events;
-  late int apiClientCalls;
 
   setUp(() {
     events = [];
-    apiClientCalls = 0;
     client = _FakePushClient(events: events);
     adapter = _FakeHttpClientAdapter();
     dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
       ..httpClientAdapter = adapter;
-    service = _createService();
+    service = _createService(client: client, dio: dio);
   });
-
-  PushService _createService({
-    bool hasBackend = true,
-    String platform = 'android',
-    ApiClient Function()? apiClient,
-  }) {
-    return PushService(
-      client: client,
-      apiClient:
-          apiClient ??
-          () {
-            apiClientCalls++;
-            return ApiClient(dio, const DioExceptionMapper());
-          },
-      hasBackend: hasBackend,
-      platform: platform,
-    );
-  }
 
   tearDown(() async {
     await service.dispose();
@@ -103,7 +83,7 @@ void main() {
 
   test('ignores unsupported platforms', () async {
     await service.dispose();
-    service = _createService(platform: 'windows');
+    service = _createService(client: client, dio: dio, platform: 'windows');
 
     await service.start();
     client.authController.add(true);
@@ -114,8 +94,11 @@ void main() {
   });
 
   test('does not resolve ApiClient without a backend', () async {
+    var apiClientCalls = 0;
     await service.dispose();
     service = _createService(
+      client: client,
+      dio: dio,
       hasBackend: false,
       apiClient: () {
         apiClientCalls++;
@@ -203,10 +186,7 @@ void main() {
 
     await service.signOut();
 
-    expect(
-      adapter.requests.single.path,
-      '/v1/devices/token%2Fwith%20space',
-    );
+    expect(adapter.requests.single.path, '/v1/devices/token%2Fwith%20space');
   });
 
   test('signs out when token lookup or deletion fails', () async {
@@ -221,7 +201,7 @@ void main() {
 
     client.tokenError = null;
     await service.dispose();
-    service = _createService();
+    service = _createService(client: client, dio: dio);
     adapter.handler = (options) => throw DioException(
       requestOptions: options,
       type: DioExceptionType.connectionError,
@@ -309,16 +289,33 @@ void main() {
   });
 }
 
+PushService _createService({
+  required _FakePushClient client,
+  required Dio dio,
+  bool hasBackend = true,
+  String platform = 'android',
+  ApiClient Function()? apiClient,
+}) {
+  return PushService(
+    client: client,
+    apiClient: apiClient ?? () => ApiClient(dio, const DioExceptionMapper()),
+    hasBackend: hasBackend,
+    platform: platform,
+  );
+}
+
 final class _FakePushClient implements PushClient {
   _FakePushClient({required this.events});
 
   final List<String> events;
   final authController = StreamController<bool>.broadcast(sync: true);
   final tokenController = StreamController<String>.broadcast(sync: true);
-  final messageController =
-      StreamController<PushMessageData>.broadcast(sync: true);
-  final tapController =
-      StreamController<Map<String, String>>.broadcast(sync: true);
+  final messageController = StreamController<PushMessageData>.broadcast(
+    sync: true,
+  );
+  final tapController = StreamController<Map<String, String>>.broadcast(
+    sync: true,
+  );
 
   String? currentTokenValue = 'fcm-token';
   Object? tokenError;
