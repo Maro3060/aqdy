@@ -116,6 +116,6 @@ def db(app, db_engine):
     core_db.session.configure(bind=conn, join_transaction_mode="create_savepoint")
     yield core_db.session
     core_db.session.remove()
-    core_db.session.configure(bind=None, join_transaction_mode="conservative_savepoint")
+    core_db.session.configure(bind=None, join_transaction_mode="conditional_savepoint")
     trans.rollback()
     conn.close()
