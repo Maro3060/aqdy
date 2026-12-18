@@ -33,7 +33,7 @@ Refactor only: `test/features/auth/` (99 tests) must pass before and after; `flu
 - [x] 2. `AuthErrorText(text)` shared with the reset sheet
 - [x] 3. Gender label through `LabeledField`
 - [x] 4. Fake profile source doc comment
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -45,4 +45,4 @@ _None._
 
 ## Progress log
 
-- 2026-12-18: plan.
+- 2026-12-18: plan; steps 1-4 (32046d3, d085f90, 8e151e2, b46525d). 99 auth tests pass, analyze clean.
