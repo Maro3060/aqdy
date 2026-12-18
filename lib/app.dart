@@ -8,7 +8,7 @@ import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/router/app_router.dart';
-import 'package:aqdy/core/theme/app_brand_colors.dart';
+import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/shared/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,10 +50,9 @@ class _AppState extends State<App> {
             ...featureL10nDelegates,
             ...GlobalMaterialLocalizations.delegates,
           ],
-          theme: ThemeData(
-            colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-            extensions: const [AppBrandColors.brand],
-          ),
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.system,
           routerConfig: _appRouter.router,
         ),
       ),
