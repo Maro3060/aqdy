@@ -20,11 +20,11 @@ Out of scope: forgot password, email verification, sign-out, account deletion, t
 
 ## Tests to write first
 
-- [ ] Validation rules: email format, password >= 6, name non-empty, gender chosen, age int 13-120
-- [ ] Firebase error code mapping (invalid credentials, email in use, weak password, network, too many
+- [x] Validation rules: email format, password >= 6, name non-empty, gender chosen, age int 13-120
+- [x] Firebase error code mapping (invalid credentials, email in use, weak password, network, too many
       requests, cancelled, unknown) and `FirebaseAuthRepository` with a fake `FirebaseAuth`
-- [ ] Fake profile data source: first get creates an empty row; put updates only the fields sent
-- [ ] `SignIn` use case: complete profile -> home; incomplete -> complete profile with the prefilled name
+- [x] Fake profile data source: first get creates an empty row; put updates only the fields sent
+- [x] `SignIn` use case: complete profile -> home; incomplete -> complete profile with the prefilled name
 - [ ] Cubits: login, sign up (incl. retry of the profile step only), complete profile
 - [ ] Widget tests for the three pages in EN and AR (RTL)
 
@@ -33,7 +33,7 @@ Out of scope: forgot password, email verification, sign-out, account deletion, t
 Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Task file, auth ARB files (EN/AR), generated `AuthL10n`
-- [ ] 2. Domain + data (entities, validation, repositories, Firebase repo, fake profile source, `SignIn`)
+- [x] 2. Domain + data (entities, validation, repositories, Firebase repo, fake profile source, `SignIn`)
 - [ ] 3. Cubits: login, sign up, complete profile
 - [ ] 4. Pages and widgets, `authRoutes`, `registerAuthDependencies`
 - [ ] Final: definition of done (AGENTS.md section 11)
