@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'auth_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -99,7 +100,8 @@ class AuthL10nAr extends AuthL10n {
   String get errorAgeRange => 'أدخل عمرًا بين 13 و120';
 
   @override
-  String get errorInvalidCredentials => 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+  String get errorInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة';
 
   @override
   String get errorEmailInUse => 'يوجد حساب يستخدم هذا البريد الإلكتروني بالفعل';
@@ -117,5 +119,6 @@ class AuthL10nAr extends AuthL10n {
   String get errorUnknown => 'حدث خطأ ما. حاول مرة أخرى';
 
   @override
-  String get errorProfileNotSaved => 'تم إنشاء حسابك، لكن لم تُحفظ بياناتك. حاول مرة أخرى';
+  String get errorProfileNotSaved =>
+      'تم إنشاء حسابك، لكن لم تُحفظ بياناتك. حاول مرة أخرى';
 }

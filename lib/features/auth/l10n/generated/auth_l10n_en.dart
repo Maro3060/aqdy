@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'auth_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -117,5 +118,6 @@ class AuthL10nEn extends AuthL10n {
   String get errorUnknown => 'Something went wrong. Try again';
 
   @override
-  String get errorProfileNotSaved => 'Your account was created, but your details were not saved. Try again';
+  String get errorProfileNotSaved =>
+      'Your account was created, but your details were not saved. Try again';
 }
