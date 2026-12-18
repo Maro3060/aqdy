@@ -127,4 +127,24 @@ void main() {
     expect(find.text('ذكّرني'), findsOneWidget);
     expect(find.text('الإعدادات'), findsOneWidget);
   });
+
+  testWidgets('menu button and drawer are on the same side in EN and AR', (
+    tester,
+  ) async {
+    final localeCubit = LocaleCubit(MemoryPreferencesStore());
+    addTearDown(localeCubit.close);
+
+    await tester.pumpWidget(shell(localeCubit: localeCubit));
+    expect(tester.getCenter(find.byIcon(Icons.menu)).dx, lessThan(400));
+    await openDrawer(tester);
+    expect(tester.getRect(find.byType(Drawer)).left, 0);
+    await tester.tapAt(const Offset(790, 590));
+    await tester.pumpAndSettle();
+
+    await localeCubit.toggle();
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.byIcon(Icons.menu)).dx, greaterThan(400));
+    await openDrawer(tester);
+    expect(tester.getRect(find.byType(Drawer)).right, 800);
+  });
 }

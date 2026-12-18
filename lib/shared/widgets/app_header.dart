@@ -5,20 +5,26 @@ import 'package:material_ui/material_ui.dart';
 
 /// Top bar of the app, used as `Scaffold.appBar` in place of [AppBar].
 ///
-/// Layout: brand mark and title on the start side, then the language switch
-/// and the feature's [actions] on the end side. With no [title] it shows the
-/// brand "Aqdy AI". The language switch reads and toggles the app-wide
+/// Layout: optional [leading] button, brand mark and title on the start side,
+/// then the language switch and the feature's [actions] on the end side. With
+/// no [title] it shows the brand "Aqdy AI". The language switch reads and
+/// toggles the app-wide
 /// [LocaleCubit], so it needs one above it (App provides it).
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({
     super.key,
     this.title,
+    this.leading,
     this.actions = const [],
     this.brandIcon = Icons.auto_awesome,
   });
 
   /// Replaces the "Aqdy AI" brand title when set.
   final String? title;
+
+  /// Optional button on the start side before the brand mark, e.g. the
+  /// drawer opener in [AppShell].
+  final Widget? leading;
 
   /// Feature buttons shown after the language switch, e.g. [AppHeaderAction].
   final List<Widget> actions;
@@ -49,6 +55,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
             child: Row(
               children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 8)],
                 Container(
                   width: 40,
                   height: 40,

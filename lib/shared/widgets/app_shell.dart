@@ -24,7 +24,7 @@ class AppShell extends StatelessWidget {
   /// The screen for the current route.
   final Widget child;
 
-  /// Extra header buttons after the drawer opener and the language switch.
+  /// Extra header buttons after the language switch.
   final List<Widget> actions;
 
   /// History feature content, shown in the drawer.
@@ -44,16 +44,14 @@ class AppShell extends StatelessWidget {
 
     return Scaffold(
       appBar: AppHeader(
-        actions: [
-          Builder(
-            builder: (context) => AppHeaderAction(
-              icon: Icons.menu,
-              tooltip: l10n.openMenuTooltip,
-              onPressed: () => Scaffold.of(context).openDrawer(),
-            ),
+        leading: Builder(
+          builder: (context) => AppHeaderAction(
+            icon: Icons.menu,
+            tooltip: l10n.openMenuTooltip,
+            onPressed: () => Scaffold.of(context).openDrawer(),
           ),
-          ...actions,
-        ],
+        ),
+        actions: actions,
       ),
       drawer: AppDrawer(
         history: history,

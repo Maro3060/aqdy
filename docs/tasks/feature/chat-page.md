@@ -142,6 +142,125 @@ description.
 +  registerChatDependencies(getIt);
 ```
 
+### Proposal: put the drawer menu button on the start side
+
+- Status: **applied locally on 2026-12-18 after explicit dev approval** (local commit only, not
+  pushed). PR needs the `shared-change` label.
+- Files: `lib/shared/widgets/app_header.dart`, `lib/shared/widgets/app_shell.dart`,
+  `test/shared/widgets/app_shell_test.dart` (protected, shared widgets / hh11909)
+- Why: `AppShell` passes the hamburger `AppHeaderAction` in `AppHeader.actions`, which renders
+  on the **end** side (after the language pill). The `Scaffold.drawer` opens from the **start**
+  side (left in English, right in Arabic), so the button and drawer are on opposite sides in
+  both languages, and the button jumps sides when the language changes. `docs/ui-design.md`
+  ("Shared widgets", item 1) puts the menu icon on the start side, next to the title.
+- Change: `AppHeader` gets an optional `leading` slot rendered before the brand mark;
+  `AppShell` passes the menu button there instead of at the front of `actions`.
+
+```diff
+--- a/lib/shared/widgets/app_header.dart
++++ b/lib/shared/widgets/app_header.dart
+@@
+ /// Top bar of the app, used as `Scaffold.appBar` in place of [AppBar].
+ ///
+-/// Layout: brand mark and title on the start side, then the language switch
+-/// and the feature's [actions] on the end side. With no [title] it shows the
+-/// brand "Aqdy AI". The language switch reads and toggles the app-wide
++/// Layout: optional [leading] button, brand mark and title on the start side,
++/// then the language switch and the feature's [actions] on the end side. With
++/// no [title] it shows the brand "Aqdy AI". The language switch reads and
++/// toggles the app-wide
+ /// [LocaleCubit], so it needs one above it (App provides it).
+ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
+   const AppHeader({
+     super.key,
+     this.title,
++    this.leading,
+     this.actions = const [],
+     this.brandIcon = Icons.auto_awesome,
+   });
+ 
+   /// Replaces the "Aqdy AI" brand title when set.
+   final String? title;
+ 
++  /// Optional button on the start side before the brand mark, e.g. the
++  /// drawer opener in [AppShell].
++  final Widget? leading;
++
+   /// Feature buttons shown after the language switch, e.g. [AppHeaderAction].
+   final List<Widget> actions;
+@@
+             child: Row(
+               children: [
++                if (leading != null) ...[
++                  leading!,
++                  const SizedBox(width: 8),
++                ],
+                 Container(
+                   width: 40,
+                   height: 40,
+```
+
+```diff
+--- a/lib/shared/widgets/app_shell.dart
++++ b/lib/shared/widgets/app_shell.dart
+@@
+-  /// Extra header buttons after the drawer opener and the language switch.
++  /// Extra header buttons after the language switch.
+   final List<Widget> actions;
+@@
+     return Scaffold(
+       appBar: AppHeader(
+-        actions: [
+-          Builder(
+-            builder: (context) => AppHeaderAction(
+-              icon: Icons.menu,
+-              tooltip: l10n.openMenuTooltip,
+-              onPressed: () => Scaffold.of(context).openDrawer(),
+-            ),
++        leading: Builder(
++          builder: (context) => AppHeaderAction(
++            icon: Icons.menu,
++            tooltip: l10n.openMenuTooltip,
++            onPressed: () => Scaffold.of(context).openDrawer(),
+           ),
+-          ...actions,
+-        ],
++        ),
++        actions: actions,
+       ),
+```
+
+```diff
+--- a/test/shared/widgets/app_shell_test.dart
++++ b/test/shared/widgets/app_shell_test.dart
+@@
+   testWidgets('drawer follows Arabic and RTL', (tester) async {
+@@
+     expect(find.text('الإعدادات'), findsOneWidget);
+   });
++
++  testWidgets('menu button and drawer are on the same side in EN and AR', (
++    tester,
++  ) async {
++    final localeCubit = LocaleCubit(MemoryPreferencesStore());
++    addTearDown(localeCubit.close);
++
++    await tester.pumpWidget(shell(localeCubit: localeCubit));
++    expect(tester.getCenter(find.byIcon(Icons.menu)).dx, lessThan(400));
++    await openDrawer(tester);
++    expect(tester.getRect(find.byType(Drawer)).left, 0);
++    await tester.tapAt(const Offset(790, 590));
++    await tester.pumpAndSettle();
++
++    await localeCubit.toggle();
++    await tester.pumpAndSettle();
++    expect(tester.getCenter(find.byIcon(Icons.menu)).dx, greaterThan(400));
++    await openDrawer(tester);
++    expect(tester.getRect(find.byType(Drawer)).right, 800);
++  });
+ }
+```
+
 ### Proposal: add the G5 packages needed for real attachments and Markdown
 
 - File: `pubspec.yaml` (protected; G5, owner hh11909)
@@ -191,3 +310,12 @@ description.
 - 2026-12-18: dev requested `AppBottomNav` on the chat page (deviation from `ui-design.md` rule 2).
   Added optional `onHistory`/`onRemindMe`/`onSettings` callbacks to `ChatPage`, `navChatLabel`
   (EN/AR), bottom nav under the composer, and widget tests (50 chat tests passing). Not pushed.
+- 2026-12-18: dev reported the drawer opening on the wrong side after a language change.
+  Verified: the drawer opens from the start side (left EN / right AR), but the hamburger is in
+  `AppHeader.actions` (end side), so button and drawer are always opposite and the button
+  jumps sides on language toggle. Dev chose to match the menu button to the drawer side.
+  Wrote the shared-code proposal above (`AppHeader.leading` + `AppShell`). Dev explicitly
+  approved applying it locally; applied the diff, added the shared widget test. Verified:
+  `flutter analyze` clean, `flutter test` 318 passed. On the emulator preview: EN has the menu
+  at the left and the drawer opens from the left; AR has the menu at the right and the drawer
+  opens from the right. Local commit only, not pushed.
