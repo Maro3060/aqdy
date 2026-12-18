@@ -120,4 +120,21 @@ class AuthL10nEn extends AuthL10n {
   @override
   String get errorProfileNotSaved =>
       'Your account was created, but your details were not saved. Try again';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get resetPasswordTitle => 'Reset your password';
+
+  @override
+  String get resetPasswordBody =>
+      'Enter your email and we will send you a link to choose a new password.';
+
+  @override
+  String get sendResetLink => 'Send reset link';
+
+  @override
+  String get resetLinkSent =>
+      'If an account uses this email, we sent it a link to reset the password';
 }

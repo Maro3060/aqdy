@@ -3,6 +3,7 @@ import 'package:aqdy/features/auth/domain/auth_failure.dart';
 import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:aqdy/features/auth/domain/usecases/sign_in.dart';
 import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart';
 import 'package:aqdy/features/auth/presentation/pages/login_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,8 +27,11 @@ void main() {
 
   Future<void> pump(WidgetTester tester, {String language = 'en'}) => pumpPage(
     tester,
-    BlocProvider(
-      create: (_) => LoginCubit(SignIn(auth, profiles)),
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => LoginCubit(SignIn(auth, profiles))),
+        BlocProvider(create: (_) => PasswordResetCubit(auth)),
+      ],
       child: LoginPage(
         onSignedIn: outcomes.add,
         onGoToSignUp: () => signUpTaps++,
@@ -112,6 +116,75 @@ void main() {
     await tapVisible(tester, find.text('Sign up'));
 
     expect(signUpTaps, 1);
+  });
+
+  group('forgot password', () {
+    Finder sheetField() => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(TextField),
+    );
+
+    testWidgets('opens a sheet prefilled with the typed email', (tester) async {
+      await pump(tester);
+      await tester.enterText(fieldWithHint('Email'), 'user@example.com');
+
+      await tapVisible(tester, find.text('Forgot password?'));
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(
+        tester.widget<TextField>(sheetField()).controller!.text,
+        'user@example.com',
+      );
+    });
+
+    testWidgets('sending closes the sheet and confirms', (tester) async {
+      await pump(tester);
+      await tapVisible(tester, find.text('Forgot password?'));
+
+      await tester.enterText(sheetField(), 'user@example.com');
+      await tapVisible(tester, find.text('Send reset link'));
+
+      expect(auth.calls, ['reset:user@example.com']);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(
+        find.text(
+          'If an account uses this email, we sent it a link to reset the '
+          'password',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an invalid email stays in the sheet with an error', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tapVisible(tester, find.text('Forgot password?'));
+
+      await tester.enterText(sheetField(), 'nope');
+      await tapVisible(tester, find.text('Send reset link'));
+
+      expect(auth.calls, isEmpty);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+    });
+
+    testWidgets('a network error shows in the sheet', (tester) async {
+      auth.resetResult = const Result.failure(
+        AuthFailure(AuthErrorCode.network),
+      );
+      await pump(tester);
+      await tapVisible(tester, find.text('Forgot password?'));
+
+      await tester.enterText(sheetField(), 'user@example.com');
+      await tapVisible(tester, find.text('Send reset link'));
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(
+        find.text('No connection. Check your internet and try again'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('Arabic is right to left', (tester) async {

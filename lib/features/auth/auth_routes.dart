@@ -3,6 +3,7 @@ import 'package:aqdy/core/router/app_routes.dart';
 import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:aqdy/features/auth/presentation/cubit/complete_profile_cubit.dart';
 import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart';
 import 'package:aqdy/features/auth/presentation/cubit/sign_up_cubit.dart';
 import 'package:aqdy/features/auth/presentation/pages/complete_profile_page.dart';
 import 'package:aqdy/features/auth/presentation/pages/login_page.dart';
@@ -19,8 +20,11 @@ const completeProfilePath = '/complete-profile';
 final List<RouteBase> authRoutes = [
   GoRoute(
     path: AppRoutes.login,
-    builder: (context, state) => BlocProvider(
-      create: (_) => getIt<LoginCubit>(),
+    builder: (context, state) => MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => getIt<LoginCubit>()),
+        BlocProvider(create: (_) => getIt<PasswordResetCubit>()),
+      ],
       child: LoginPage(
         onSignedIn: (outcome) => _goAfterSignIn(context, outcome),
         onGoToSignUp: () => context.go(AppRoutes.signup),

@@ -5,12 +5,14 @@ import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
 import 'package:aqdy/features/auth/presentation/widgets/password_field.dart';
+import 'package:aqdy/features/auth/presentation/widgets/password_reset_sheet.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:aqdy/shared/widgets/app_text_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Authentication screen A: email/password or Google. Needs a [LoginCubit].
+/// Authentication screen A: email/password or Google, and "Forgot password?".
+/// Needs a [LoginCubit] and a [PasswordResetCubit].
 class LoginPage extends StatefulWidget {
   const LoginPage({
     super.key,
@@ -34,6 +36,16 @@ class _LoginPageState extends State<LoginPage> {
     _email.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  Future<void> _forgotPassword() async {
+    final sent = await showPasswordResetSheet(
+      context,
+      initialEmail: _email.text.trim(),
+    );
+    if (!sent || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.authL10n.resetLinkSent)));
   }
 
   @override
@@ -71,6 +83,13 @@ class _LoginPageState extends State<LoginPage> {
                 state.fieldError(AuthField.password),
               ),
               onSubmitted: busy ? null : (_) => submit(),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: busy ? null : _forgotPassword,
+                child: Text(l10n.forgotPassword),
+              ),
             ),
             AuthErrorText(state: state),
             const SizedBox(height: 24),

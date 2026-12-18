@@ -121,4 +121,21 @@ class AuthL10nAr extends AuthL10n {
   @override
   String get errorProfileNotSaved =>
       'تم إنشاء حسابك، لكن لم تُحفظ بياناتك. حاول مرة أخرى';
+
+  @override
+  String get forgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get resetPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get resetPasswordBody =>
+      'أدخل بريدك الإلكتروني وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.';
+
+  @override
+  String get sendResetLink => 'إرسال رابط إعادة التعيين';
+
+  @override
+  String get resetLinkSent =>
+      'إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور';
 }

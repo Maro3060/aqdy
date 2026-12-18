@@ -60,6 +60,15 @@ class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
   }
 
   @override
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    ActionCodeSettings? actionCodeSettings,
+  }) async {
+    calls.add('reset:$email');
+    if (error != null) throw error!;
+  }
+
+  @override
   Stream<User?> authStateChanges() => Stream.fromIterable([user, null]);
 }
 
@@ -173,5 +182,39 @@ void main() {
 
   test('authStateChanges maps Firebase users', () async {
     expect(await repository.authStateChanges().toList(), [expectedUser, null]);
+  });
+
+  group('sendPasswordReset', () {
+    test('trims the email and sends the reset email', () async {
+      final result = await repository.sendPasswordReset(
+        email: ' user@example.com ',
+      );
+
+      expect(firebase.calls, ['reset:user@example.com']);
+      expect(result, const Result<void>.success(null));
+    });
+
+    test('an unknown email answers as sent', () async {
+      firebase.error = FirebaseAuthException(code: 'user-not-found');
+
+      final result = await repository.sendPasswordReset(
+        email: 'user@example.com',
+      );
+
+      expect(result, const Result<void>.success(null));
+    });
+
+    test('other Firebase errors keep their code', () async {
+      firebase.error = FirebaseAuthException(code: 'too-many-requests');
+
+      final result = await repository.sendPasswordReset(
+        email: 'user@example.com',
+      );
+
+      expect(
+        result,
+        const Result<void>.failure(AuthFailure(AuthErrorCode.tooManyRequests)),
+      );
+    });
   });
 }

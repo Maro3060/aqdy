@@ -21,6 +21,7 @@ class FakeAuthRepository implements AuthRepository {
   Result<AuthUser> signInResult = const Result.success(testUser);
   Result<AuthUser> signUpResult = const Result.success(testUser);
   Result<AuthUser> googleResult = const Result.success(testUser);
+  Result<void> resetResult = const Result.success(null);
 
   final calls = <String>[];
 
@@ -49,6 +50,12 @@ class FakeAuthRepository implements AuthRepository {
   Future<Result<AuthUser>> signInWithGoogle() async {
     calls.add('google');
     return googleResult;
+  }
+
+  @override
+  Future<Result<void>> sendPasswordReset({required String email}) async {
+    calls.add('reset:$email');
+    return resetResult;
   }
 }
 

@@ -17,4 +17,8 @@ abstract interface class AuthRepository {
   });
 
   Future<Result<AuthUser>> signInWithGoogle();
+
+  /// Sends a password-reset email. Succeeds whether or not [email] has an
+  /// account, so the screen cannot tell which emails are registered.
+  Future<Result<void>> sendPasswordReset({required String email});
 }

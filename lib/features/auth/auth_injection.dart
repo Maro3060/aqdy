@@ -8,6 +8,7 @@ import 'package:aqdy/features/auth/domain/repositories/profile_repository.dart';
 import 'package:aqdy/features/auth/domain/usecases/sign_in.dart';
 import 'package:aqdy/features/auth/presentation/cubit/complete_profile_cubit.dart';
 import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart';
 import 'package:aqdy/features/auth/presentation/cubit/sign_up_cubit.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
@@ -30,6 +31,7 @@ void registerAuthDependencies(GetIt getIt) {
     )
     ..registerLazySingleton(() => SignIn(getIt(), getIt()))
     ..registerFactory(() => LoginCubit(getIt()))
+    ..registerFactory(() => PasswordResetCubit(getIt()))
     ..registerFactory(() => SignUpCubit(getIt(), getIt(), getIt()))
     ..registerFactory(() => CompleteProfileCubit(getIt()));
 }

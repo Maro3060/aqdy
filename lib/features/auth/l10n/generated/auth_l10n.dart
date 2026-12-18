@@ -315,6 +315,36 @@ abstract class AuthL10n {
   /// In en, this message translates to:
   /// **'Your account was created, but your details were not saved. Try again'**
   String get errorProfileNotSaved;
+
+  /// Link under the password field that opens the password reset sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// Heading of the password reset sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get resetPasswordTitle;
+
+  /// Text under the password reset heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we will send you a link to choose a new password.'**
+  String get resetPasswordBody;
+
+  /// Button of the password reset sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset link'**
+  String get sendResetLink;
+
+  /// Confirmation after a reset request; the same whether or not the email has an account.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account uses this email, we sent it a link to reset the password'**
+  String get resetLinkSent;
 }
 
 class _AuthL10nDelegate extends LocalizationsDelegate<AuthL10n> {

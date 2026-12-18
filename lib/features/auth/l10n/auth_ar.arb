@@ -147,5 +147,25 @@
   "errorProfileNotSaved": "تم إنشاء حسابك، لكن لم تُحفظ بياناتك. حاول مرة أخرى",
   "@errorProfileNotSaved": {
     "description": "Error when the Firebase account exists but saving the profile failed; pressing the button again retries only the profile."
+  },
+  "forgotPassword": "نسيت كلمة المرور؟",
+  "@forgotPassword": {
+    "description": "Link under the password field that opens the password reset sheet."
+  },
+  "resetPasswordTitle": "إعادة تعيين كلمة المرور",
+  "@resetPasswordTitle": {
+    "description": "Heading of the password reset sheet."
+  },
+  "resetPasswordBody": "أدخل بريدك الإلكتروني وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.",
+  "@resetPasswordBody": {
+    "description": "Text under the password reset heading."
+  },
+  "sendResetLink": "إرسال رابط إعادة التعيين",
+  "@sendResetLink": {
+    "description": "Button of the password reset sheet."
+  },
+  "resetLinkSent": "إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور",
+  "@resetLinkSent": {
+    "description": "Confirmation after a reset request; the same whether or not the email has an account."
   }
 }

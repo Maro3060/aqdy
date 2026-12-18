@@ -60,6 +60,19 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<Result<AuthUser>> signInWithGoogle() =>
       _guard(() => _auth.signInWithProvider(GoogleAuthProvider()));
 
+  @override
+  Future<Result<void>> sendPasswordReset({required String email}) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+      return const Result.success(null);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') return const Result.success(null);
+      return Result.failure(AuthFailure(mapFirebaseAuthCode(e.code)));
+    } catch (_) {
+      return const Result.failure(AuthFailure(AuthErrorCode.unknown));
+    }
+  }
+
   /// Never logs or keeps Firebase's message: it can contain the email.
   Future<Result<AuthUser>> _guard(
     Future<UserCredential> Function() call,
