@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:aqdy/core/config/app_config.dart';
@@ -7,9 +8,13 @@ import 'package:aqdy/core/network/dio_exception_mapper.dart';
 import 'package:aqdy/core/network/dio_factory.dart';
 import 'package:aqdy/core/network/firebase_id_token_provider.dart';
 import 'package:aqdy/core/network/sse_reader.dart';
+import 'package:aqdy/core/services/notifications/firebase_push_client.dart';
+import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:dio/dio.dart';
-import 'package:get_it/get_it.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:get_it/get_it.dart';
 
 import 'package:aqdy/core/services/storage/flutter_secure_store.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
@@ -52,6 +57,23 @@ Future<void> configureCoreDependencies() async {
 
   getIt.registerLazySingleton<SseReader>(
     () => SseReader(getIt<Dio>(), getIt<DioExceptionMapper>()),
+  );
+
+  getIt.registerLazySingleton<PushClient>(
+    () => FirebasePushClient(
+      auth: FirebaseAuth.instance,
+      messaging: FirebaseMessaging.instance,
+      notifications: FlutterLocalNotificationsPlugin(),
+    ),
+  );
+
+  getIt.registerLazySingleton<PushService>(
+    () => PushService(
+      client: getIt<PushClient>(),
+      apiClient: () => getIt<ApiClient>(),
+      hasBackend: getIt<AppConfig>().hasBackend,
+      platform: Platform.operatingSystem,
+    ),
   );
 
   getIt.registerLazySingleton<PreferencesStore>(
