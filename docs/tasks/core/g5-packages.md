@@ -45,7 +45,7 @@ None. G5 adds no screen or widget.
 Each step ends with focused checks, ticking this file, commit, and push.
 
 - [x] 1. Add the approved packages and commit the task plan.
-- [ ] 2. Add failing service tests for registration, logout, foreground display, taps and disposal.
+- [x] 2. Add failing service tests for registration, logout, foreground display, taps and disposal.
 - [ ] 3. Implement `push_service.dart`; pass focused tests and `flutter analyze`.
 - [ ] 4. Implement `firebase_push_client.dart`, lazy DI and bootstrap startup; pass core tests.
 - [ ] 5. Final: definition of done (AGENTS.md section 11) and full test suite.
@@ -66,3 +66,5 @@ _None expected. G5 explicitly authorizes the package changes. Stop if feature, b
 - 2026-12-18: branch created from `develop` (`980a6ff`); task plan written.
 - 2026-12-18: added `file_picker`, `image_picker`, `flutter_local_notifications`, and maintained
   `flutter_markdown_plus` (the requested `flutter_markdown` is discontinued); analyze clean.
+- 2026-12-18: added failing tests for push registration, sign-out ordering, foreground display, taps,
+  payload decoding and disposal.
