@@ -48,7 +48,7 @@ The parser stays private in `sse_reader.dart`. Tests use a zero reconnect delay.
 - [x] An `error` event is emitted then closes without reconnecting.
 - [x] A bad HTTP response uses `DioExceptionMapper` and does not reconnect.
 - [x] Cancelling the subscription prevents further reconnects.
-- [ ] DI registers `SseReader` lazily; resolving it without `BASE_URL` throws `StateError`.
+- [x] DI registers `SseReader` lazily; resolving it without `BASE_URL` throws `StateError`.
 
 ## Steps / TODO
 
@@ -56,7 +56,7 @@ Each step ends with checks, ticking this file, commit, and push.
 
 - [x] 1. Create the branch and task plan.
 - [x] 2. Add SSE reader tests and confirm they fail for missing types; implement the reader.
-- [ ] 3. Add DI coverage and register `SseReader` lazily.
+- [x] 3. Add DI coverage and register `SseReader` lazily.
 - [ ] Final: definition of done (AGENTS.md section 11).
 
 ## Shared-code proposals
@@ -71,4 +71,5 @@ _None._
 ## Progress log
 
 - 2026-12-18: branch created from `develop` at `6cedcbd`; task plan written (`4de2bf9`).
-- 2026-12-18: tests written first and failed on the missing SSE types; implemented the event model and reader. Focused tests passed (10) and `flutter analyze` is clean.
+- 2026-12-18: tests written first and failed on the missing SSE types; implemented the event model and reader. Focused tests passed (10) and `flutter analyze` is clean; committed (`d40977a`) and pushed.
+- 2026-12-18: DI registration test failed first; registered `SseReader` lazily. Core DI/network tests passed (37) and `flutter analyze` is clean.
