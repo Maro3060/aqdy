@@ -63,7 +63,7 @@ the config file. Contact him through the team chat.
 ## 4. Backend (Flask) and database
 
 Skip this section if `backend/requirements.txt` does not exist yet (the Flask app is not set up), and say so. Flutter-only devs may also skip it and
-point the app at the shared test backend (ask the team for its URL).
+point the app at the shared test backend instead (section 5).
 
 1. **Python environment** (inside `backend/`):
 
@@ -88,7 +88,42 @@ point the app at the shared test backend (ask the team for its URL).
    phone, start it with `--host 0.0.0.0` and allow it in Windows Firewall. The Android emulator
    reaches the PC at `10.0.2.2`.
 
-## 5. Done
+## 5. Pointing the app at the backend
+
+The app reads the backend URL at build time from `--dart-define=BASE_URL=...`. Never write a URL into
+`lib/core/config/app_config.dart`. Without `BASE_URL` the app runs on fake data with no backend.
+
+**Shared test backend (Render).** `https://aqdy.onrender.com`, built from `develop`. Use it to test the
+app against code that is already merged:
+
+```
+flutter run --dart-define=BASE_URL=https://aqdy.onrender.com
+```
+
+- It is HTTPS, so it also works in release builds
+  (`flutter build apk --release --dart-define=BASE_URL=https://aqdy.onrender.com`).
+- It sleeps after 15 minutes idle and the first request then takes 30-60 s, longer than the app's
+  15 s connect timeout. Wake it first: open `https://aqdy.onrender.com/health` in a browser and wait
+  for `{"status":"ok"}`.
+- It runs only what is merged into `develop`. A backend task on your own branch is not there until
+  its PR merges; test it on a local Flask (below).
+- Every dev shares its database and accounts. Use made-up contracts only.
+
+**Local Flask (debug).** For backend code that is not merged yet. Start Flask as in section 4, then:
+
+- Real phone over USB: forward the port, then run against localhost (no IP needed).
+
+  ```
+  adb reverse tcp:5000 tcp:5000
+  flutter run --dart-define=BASE_URL=http://127.0.0.1:5000
+  ```
+
+  Run `adb reverse` again after you reconnect the phone.
+- Android emulator: `flutter run --dart-define=BASE_URL=http://10.0.2.2:5000`.
+
+A release build rejects any `BASE_URL` that is not HTTPS, so release builds use the shared backend.
+
+## 6. Done
 
 Give the dev a short summary: each section OK or what is still open (for example "waiting for Mazen
 to add fingerprints"). Then start the task (AGENTS.md section 5).
