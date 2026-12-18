@@ -66,6 +66,7 @@ class _SignUpPageState extends State<SignUpPage> {
           title: l10n.signUpTitle,
           subtitle: l10n.signUpSubtitle,
           busy: busy,
+          inCard: true,
           children: [
             ProfileFields(
               nameController: _name,
@@ -75,14 +76,19 @@ class _SignUpPageState extends State<SignUpPage> {
               state: state,
             ),
             const SizedBox(height: 16),
-            AppTextField(
-              controller: _email,
-              hintText: l10n.emailHint,
-              leadingIcon: Icons.mail_outline,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.email],
-              errorText: l10n.fieldErrorText(state.fieldError(AuthField.email)),
+            LabeledField(
+              label: l10n.emailLabel,
+              child: AppTextField(
+                controller: _email,
+                hintText: l10n.emailHint,
+                leadingIcon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                errorText: l10n.fieldErrorText(
+                  state.fieldError(AuthField.email),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             PasswordField(

@@ -2,6 +2,7 @@ import 'package:aqdy/features/auth/domain/entities/profile.dart';
 import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:aqdy/features/auth/presentation/cubit/complete_profile_cubit.dart';
 import 'package:aqdy/features/auth/presentation/pages/complete_profile_page.dart';
+import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,15 +35,19 @@ void main() {
 
     expect(find.text('Complete your profile'), findsOneWidget);
     expect(find.text('Sara Ali'), findsOneWidget);
-    expect(fieldWithHint('Age'), findsOneWidget);
-    expect(fieldWithHint('Email'), findsNothing);
-    expect(fieldWithHint('Password'), findsNothing);
+    expect(fieldWithLabel('Age'), findsOneWidget);
+    expect(
+      find.ancestor(of: fieldWithLabel('Age'), matching: find.byType(AuthCard)),
+      findsOneWidget,
+    );
+    expect(fieldWithLabel('Email'), findsNothing);
+    expect(fieldWithLabel('Password'), findsNothing);
   });
 
   testWidgets('saves the profile and reports done', (tester) async {
     await pump(tester);
 
-    await tester.enterText(fieldWithHint('Age'), '30');
+    await tester.enterText(fieldWithLabel('Age'), '30');
     await tapVisible(tester, find.text('Male'));
     await tapVisible(tester, find.text('Continue'));
 
@@ -60,7 +65,7 @@ void main() {
   testWidgets('an out-of-range age is refused', (tester) async {
     await pump(tester);
 
-    await tester.enterText(fieldWithHint('Age'), '9');
+    await tester.enterText(fieldWithLabel('Age'), '9');
     await tapVisible(tester, find.text('Female'));
     await tapVisible(tester, find.text('Continue'));
 

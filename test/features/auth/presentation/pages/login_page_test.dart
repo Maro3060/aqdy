@@ -5,6 +5,7 @@ import 'package:aqdy/features/auth/domain/usecases/sign_in.dart';
 import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart';
 import 'package:aqdy/features/auth/presentation/pages/login_page.dart';
+import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,10 +44,15 @@ void main() {
   testWidgets('shows the form, Google button and sign-up link', (tester) async {
     await pump(tester);
 
+    expect(find.byType(AppHeader), findsOneWidget);
+    expect(find.text('Aqdy'), findsOneWidget);
+    expect(find.text('عقدي للذكاء القانوني'), findsOneWidget);
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(fieldWithHint('Email'), findsOneWidget);
-    expect(fieldWithHint('Password'), findsOneWidget);
-    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('OR CONTINUE WITH'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsOneWidget);
+    expect(fieldWithLabel('Email'), findsOneWidget);
+    expect(fieldWithLabel('Password'), findsOneWidget);
+    expect(find.text('Log in'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Sign up'), findsOneWidget);
   });
@@ -54,7 +60,7 @@ void main() {
   testWidgets('empty fields show required errors', (tester) async {
     await pump(tester);
 
-    await tapVisible(tester, find.text('Login'));
+    await tapVisible(tester, find.text('Log in'));
 
     expect(find.text('This field is required'), findsNWidgets(2));
     expect(auth.calls, isEmpty);
@@ -63,9 +69,9 @@ void main() {
   testWidgets('valid login reports the outcome', (tester) async {
     await pump(tester);
 
-    await tester.enterText(fieldWithHint('Email'), 'user@example.com');
-    await tester.enterText(fieldWithHint('Password'), 'secret1');
-    await tapVisible(tester, find.text('Login'));
+    await tester.enterText(fieldWithLabel('Email'), 'user@example.com');
+    await tester.enterText(fieldWithLabel('Password'), 'secret1');
+    await tapVisible(tester, find.text('Log in'));
 
     expect(auth.calls, ['signIn:user@example.com']);
     expect(outcomes, [const SignInOutcome(AuthDestination.home)]);
@@ -77,9 +83,9 @@ void main() {
     );
     await pump(tester);
 
-    await tester.enterText(fieldWithHint('Email'), 'user@example.com');
-    await tester.enterText(fieldWithHint('Password'), 'secret1');
-    await tapVisible(tester, find.text('Login'));
+    await tester.enterText(fieldWithLabel('Email'), 'user@example.com');
+    await tester.enterText(fieldWithLabel('Password'), 'secret1');
+    await tapVisible(tester, find.text('Log in'));
 
     expect(find.text('Incorrect email or password'), findsOneWidget);
     expect(outcomes, isEmpty);
@@ -89,7 +95,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    TextField password() => tester.widget<TextField>(fieldWithHint('Password'));
+    TextField password() =>
+        tester.widget<TextField>(fieldWithLabel('Password'));
 
     expect(password().obscureText, isTrue);
     await tapVisible(tester, find.byTooltip('Show password'));
@@ -126,7 +133,7 @@ void main() {
 
     testWidgets('opens a sheet prefilled with the typed email', (tester) async {
       await pump(tester);
-      await tester.enterText(fieldWithHint('Email'), 'user@example.com');
+      await tester.enterText(fieldWithLabel('Email'), 'user@example.com');
 
       await tapVisible(tester, find.text('Forgot password?'));
 

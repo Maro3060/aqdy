@@ -49,7 +49,7 @@ Out of scope: email verification, sign-out, account deletion, the real `/v1/me` 
 - [x] Widget tests for the three pages in EN and AR (RTL)
 - [x] Password reset: repository (trims email; `user-not-found` answers as sent; other codes mapped),
       cubit (validation, sending, sent, errors), login page sheet (opens prefilled, confirmation shown)
-- [ ] Restyle: pages show the labels, logo, tagline, header, divider text and card layout
+- [x] Restyle: pages show the labels, logo, tagline, header, divider text and card layout
 
 ## Steps / TODO
 
@@ -61,7 +61,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 4. Pages and widgets, `authRoutes`, `registerAuthDependencies`
 - [x] Final: definition of done (AGENTS.md section 11) for steps 1-4
 - [x] 5. Forgot password: repository method, `PasswordResetCubit`, sheet and link on Login, strings
-- [ ] 6. Restyle Login, Sign up, Complete profile per `ui-design.md`
+- [x] 6. Restyle Login, Sign up, Complete profile per `ui-design.md`
 - [ ] Final: definition of done again, push, draft PR
 
 ## Shared-code proposals
@@ -142,3 +142,7 @@ Until then the auth Google button shows a plain "G" in the theme color.
 - 2026-12-18: step 1 strings (0586ef5); step 2 domain + data (08fed70, 4d90cc8); step 3 cubits (af03c2a);
   step 4 pages, routes, DI. 72 auth tests, 238 in all; `flutter analyze` clean. Lane: only the generated
   `lib/core/l10n/l10n.dart` registry outside it.
+- 2026-12-18: rebased on develop (after #19, #21). Step 5 forgot password (1cc914d). Step 6 restyle: shared
+  `AppHeader`, logo block, labels above fields (the old `*Hint` keys are now `*Label`; `*Hint` holds the
+  example placeholders), sign-up and complete-profile forms in one card, age and gender side by side
+  (compact chips; their errors on full-width lines under the row so they never get cut). 252 tests pass.

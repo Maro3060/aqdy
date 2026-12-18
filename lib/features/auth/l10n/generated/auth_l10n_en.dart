@@ -16,10 +16,10 @@ class AuthL10nEn extends AuthL10n {
   String get loginSubtitle => 'Sign in to review your contracts';
 
   @override
-  String get emailHint => 'Email';
+  String get emailLabel => 'Email';
 
   @override
-  String get passwordHint => 'Password';
+  String get passwordLabel => 'Password';
 
   @override
   String get showPassword => 'Show password';
@@ -28,13 +28,13 @@ class AuthL10nEn extends AuthL10n {
   String get hidePassword => 'Hide password';
 
   @override
-  String get loginButton => 'Login';
+  String get loginButton => 'Log in';
 
   @override
   String get continueWithGoogle => 'Continue with Google';
 
   @override
-  String get orDivider => 'or';
+  String get orDivider => 'OR CONTINUE WITH';
 
   @override
   String get noAccountPrompt => 'Don\'t have an account?';
@@ -43,13 +43,13 @@ class AuthL10nEn extends AuthL10n {
   String get goToSignUp => 'Sign up';
 
   @override
-  String get signUpTitle => 'Create your account';
+  String get signUpTitle => 'Create account';
 
   @override
   String get signUpSubtitle => 'Check contracts before you sign them';
 
   @override
-  String get fullNameHint => 'Full name';
+  String get fullNameLabel => 'Full name';
 
   @override
   String get genderLabel => 'Gender';
@@ -61,10 +61,10 @@ class AuthL10nEn extends AuthL10n {
   String get genderFemale => 'Female';
 
   @override
-  String get ageHint => 'Age';
+  String get ageLabel => 'Age';
 
   @override
-  String get createAccountButton => 'Create Account';
+  String get createAccountButton => 'Create account';
 
   @override
   String get signUpWithGoogle => 'Sign up with Google';
@@ -73,7 +73,7 @@ class AuthL10nEn extends AuthL10n {
   String get haveAccountPrompt => 'Already have an account?';
 
   @override
-  String get goToLogin => 'Login';
+  String get goToLogin => 'Log in';
 
   @override
   String get completeProfileTitle => 'Complete your profile';
@@ -137,4 +137,22 @@ class AuthL10nEn extends AuthL10n {
   @override
   String get resetLinkSent =>
       'If an account uses this email, we sent it a link to reset the password';
+
+  @override
+  String get emailHint => 'name@example.com';
+
+  @override
+  String get passwordHint => 'Your password';
+
+  @override
+  String get newPasswordHint => 'At least 6 characters';
+
+  @override
+  String get fullNameHint => 'Your full name';
+
+  @override
+  String get ageHint => 'e.g. 30';
+
+  @override
+  String get brandTagline => 'عقدي للذكاء القانوني';
 }

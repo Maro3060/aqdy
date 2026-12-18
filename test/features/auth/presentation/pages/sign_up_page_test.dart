@@ -5,6 +5,9 @@ import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:aqdy/features/auth/domain/usecases/sign_in.dart';
 import 'package:aqdy/features/auth/presentation/cubit/sign_up_cubit.dart';
 import 'package:aqdy/features/auth/presentation/pages/sign_up_page.dart';
+import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
+import 'package:aqdy/shared/widgets/app_header.dart';
+import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,21 +51,40 @@ void main() {
   testWidgets('shows every field of the spec', (tester) async {
     await pump(tester);
 
-    expect(find.text('Create your account'), findsOneWidget);
-    for (final hint in ['Full name', 'Age', 'Email', 'Password']) {
-      expect(fieldWithHint(hint), findsOneWidget, reason: hint);
+    expect(find.byType(AppHeader), findsOneWidget);
+    expect(find.text('Create account'), findsNWidgets(2));
+    for (final label in ['Full name', 'Age', 'Email', 'Password']) {
+      final field = fieldWithLabel(label);
+      expect(field, findsOneWidget, reason: label);
+      expect(
+        find.ancestor(of: field, matching: find.byType(AuthCard)),
+        findsOneWidget,
+        reason: '$label is in the card',
+      );
     }
-    expect(find.text('Male'), findsOneWidget);
-    expect(find.text('Female'), findsOneWidget);
-    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Male'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Female'), findsOneWidget);
+    expect(find.widgetWithText(AppPrimaryButton, 'Create account'), findsOne);
     expect(find.text('Sign up with Google'), findsOneWidget);
-    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Log in'), findsOneWidget);
+  });
+
+  testWidgets('age and gender sit side by side', (tester) async {
+    await pump(tester);
+
+    final age = tester.getCenter(fieldWithLabel('Age'));
+    final male = tester.getCenter(find.text('Male'));
+    expect(male.dx, greaterThan(age.dx));
+    expect((male.dy - age.dy).abs(), lessThan(40));
   });
 
   testWidgets('an empty form shows the field errors', (tester) async {
     await pump(tester);
 
-    await tapVisible(tester, find.text('Create Account'));
+    await tapVisible(
+      tester,
+      find.widgetWithText(AppPrimaryButton, 'Create account'),
+    );
 
     expect(find.text('This field is required'), findsNWidgets(4));
     expect(find.text('Choose your gender'), findsOneWidget);
@@ -75,7 +97,10 @@ void main() {
     await pump(tester);
 
     await fillForm(tester, gender: 'Female');
-    await tapVisible(tester, find.text('Create Account'));
+    await tapVisible(
+      tester,
+      find.widgetWithText(AppPrimaryButton, 'Create account'),
+    );
 
     expect(auth.calls, ['signUp:user@example.com']);
     expect(profiles.updates, [
@@ -96,7 +121,10 @@ void main() {
     await pump(tester);
 
     await fillForm(tester, gender: 'Male');
-    await tapVisible(tester, find.text('Create Account'));
+    await tapVisible(
+      tester,
+      find.widgetWithText(AppPrimaryButton, 'Create account'),
+    );
 
     expect(find.text('An account already uses this email'), findsOneWidget);
   });
@@ -104,7 +132,7 @@ void main() {
   testWidgets('the login link asks to switch screens', (tester) async {
     await pump(tester);
 
-    await tapVisible(tester, find.text('Login'));
+    await tapVisible(tester, find.text('Log in'));
 
     expect(loginTaps, 1);
   });
@@ -119,7 +147,10 @@ void main() {
       TextDirection.rtl,
     );
     await fillForm(tester, gender: 'أنثى');
-    await tapVisible(tester, find.text('إنشاء الحساب'));
+    await tapVisible(
+      tester,
+      find.widgetWithText(AppPrimaryButton, 'إنشاء الحساب'),
+    );
 
     expect(profiles.updates.single['locale'], 'ar');
   });

@@ -1,4 +1,5 @@
 import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,5 +29,8 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// The text field whose placeholder is [hint].
-Finder fieldWithHint(String hint) => find.widgetWithText(TextField, hint);
+/// The text field under the label [label].
+Finder fieldWithLabel(String label) => find.descendant(
+  of: find.widgetWithText(LabeledField, label),
+  matching: find.byType(TextField),
+);

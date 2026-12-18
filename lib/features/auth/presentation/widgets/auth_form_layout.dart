@@ -1,9 +1,12 @@
+import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/features/auth/l10n/generated/auth_l10n_extension.dart';
 import 'package:aqdy/features/auth/presentation/cubit/auth_form_state.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
+import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Scrollable, centered column with a heading, shared by the auth screens.
+/// The auth screens' frame: the shared header with the language pill, the
+/// logo block, a heading, then [children], optionally inside an [AuthCard].
 class AuthFormLayout extends StatelessWidget {
   const AuthFormLayout({
     super.key,
@@ -11,20 +14,30 @@ class AuthFormLayout extends StatelessWidget {
     required this.subtitle,
     required this.busy,
     required this.children,
+    this.inCard = false,
   });
 
   final String title;
   final String subtitle;
 
-  /// Shows a thin progress bar at the top while a request runs.
+  /// Shows a thin progress bar under the header while a request runs.
   final bool busy;
   final List<Widget> children;
+
+  /// Sign up and complete profile hold their form in one card.
+  final bool inCard;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final form = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
     return Scaffold(
+      appBar: const AppHeader(),
       body: SafeArea(
+        top: false,
         child: Column(
           children: [
             SizedBox(
@@ -34,31 +47,32 @@ class AuthFormLayout extends StatelessWidget {
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 24,
-                    vertical: 32,
-                  ),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 32),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 440),
                     child: AutofillGroup(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          const _BrandBlock(),
+                          const SizedBox(height: 24),
                           Text(
                             title,
-                            style: theme.textTheme.headlineMedium?.copyWith(
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             subtitle,
+                            textAlign: TextAlign.center,
                             style: theme.textTheme.bodyLarge?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 32),
-                          ...children,
+                          const SizedBox(height: 24),
+                          if (inCard) AuthCard(child: form) else form,
                         ],
                       ),
                     ),
@@ -69,6 +83,102 @@ class AuthFormLayout extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Logo tile, app name and the Arabic brand line.
+class _BrandBlock extends StatelessWidget {
+  const _BrandBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: colors.outlineVariant),
+            boxShadow: [
+              BoxShadow(
+                color: colors.primary.withValues(alpha: 0.12),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Icon(Icons.gavel_rounded, size: 36, color: colors.primary),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          context.sharedL10n.appTitle,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          context.authL10n.brandTagline,
+          textDirection: TextDirection.rtl,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Outlined card that holds the sign-up and complete-profile forms.
+class AuthCard extends StatelessWidget {
+  const AuthCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(20),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// A field with its [label] above it.
+class LabeledField extends StatelessWidget {
+  const LabeledField({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        child,
+      ],
     );
   }
 }
@@ -118,8 +228,9 @@ class OrDivider extends StatelessWidget {
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
             child: Text(
               context.authL10n.orDivider,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
+                letterSpacing: 1,
               ),
             ),
           ),
@@ -130,7 +241,8 @@ class OrDivider extends StatelessWidget {
   }
 }
 
-/// Outlined full-width button for Google sign-in.
+/// Outlined full-width stadium button for Google sign-in. Shows a plain "G"
+/// until a shared Google mark asset exists (proposal 5 in the task file).
 class GoogleButton extends StatelessWidget {
   const GoogleButton({super.key, required this.label, required this.onPressed});
 
@@ -139,13 +251,29 @@ class GoogleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return SizedBox(
-      height: 56,
+      height: 52,
       child: OutlinedButton.icon(
         onPressed: onPressed,
-        icon: const Icon(Icons.account_circle_outlined),
+        icon: ExcludeSemantics(
+          child: Text(
+            'G',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: colors.primary,
+            ),
+          ),
+        ),
         label: Text(label),
-        style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+        style: OutlinedButton.styleFrom(
+          shape: const StadiumBorder(),
+          foregroundColor: colors.onSurface,
+          backgroundColor: colors.surfaceContainerLowest,
+          side: BorderSide(color: colors.outlineVariant),
+          textStyle: theme.textTheme.titleSmall,
+        ),
       ),
     );
   }
@@ -173,7 +301,14 @@ class SwitchAuthLink extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(prompt, style: Theme.of(context).textTheme.bodyMedium),
-          TextButton(onPressed: onTap, child: Text(action)),
+          TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(
+              textStyle: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            child: Text(action),
+          ),
         ],
       ),
     );

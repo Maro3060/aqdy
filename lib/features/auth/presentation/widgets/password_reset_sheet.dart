@@ -1,5 +1,6 @@
 import 'package:aqdy/features/auth/l10n/generated/auth_l10n_extension.dart';
 import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart';
+import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:aqdy/shared/widgets/app_text_field.dart';
@@ -81,15 +82,18 @@ class _PasswordResetSheetState extends State<_PasswordResetSheet> {
                 ),
               ),
               const SizedBox(height: 20),
-              AppTextField(
-                controller: _email,
-                hintText: l10n.emailHint,
-                leadingIcon: Icons.mail_outline,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.send,
-                autofillHints: const [AutofillHints.email],
-                errorText: emailError,
-                onSubmitted: sending ? null : (_) => send(),
+              LabeledField(
+                label: l10n.emailLabel,
+                child: AppTextField(
+                  controller: _email,
+                  hintText: l10n.emailHint,
+                  leadingIcon: Icons.mail_outline,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.send,
+                  autofillHints: const [AutofillHints.email],
+                  errorText: emailError,
+                  onSubmitted: sending ? null : (_) => send(),
+                ),
               ),
               if (error != null)
                 Padding(

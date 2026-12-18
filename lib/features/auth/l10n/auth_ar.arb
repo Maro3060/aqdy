@@ -8,13 +8,13 @@
   "@loginSubtitle": {
     "description": "Line under the login heading."
   },
-  "emailHint": "البريد الإلكتروني",
-  "@emailHint": {
-    "description": "Placeholder of the email field."
+  "emailLabel": "البريد الإلكتروني",
+  "@emailLabel": {
+    "description": "Label above the email field."
   },
-  "passwordHint": "كلمة المرور",
-  "@passwordHint": {
-    "description": "Placeholder of the password field."
+  "passwordLabel": "كلمة المرور",
+  "@passwordLabel": {
+    "description": "Label above the password field."
   },
   "showPassword": "إظهار كلمة المرور",
   "@showPassword": {
@@ -32,9 +32,9 @@
   "@continueWithGoogle": {
     "description": "Google sign-in button on the login screen."
   },
-  "orDivider": "أو",
+  "orDivider": "أو المتابعة عبر",
   "@orDivider": {
-    "description": "Word between the email form and the Google button."
+    "description": "Divider text between the email form and the Google button."
   },
   "noAccountPrompt": "ليس لديك حساب؟",
   "@noAccountPrompt": {
@@ -52,9 +52,9 @@
   "@signUpSubtitle": {
     "description": "Line under the sign-up heading."
   },
-  "fullNameHint": "الاسم الكامل",
-  "@fullNameHint": {
-    "description": "Placeholder of the full name field."
+  "fullNameLabel": "الاسم الكامل",
+  "@fullNameLabel": {
+    "description": "Label above the full name field."
   },
   "genderLabel": "النوع",
   "@genderLabel": {
@@ -68,9 +68,9 @@
   "@genderFemale": {
     "description": "Gender option: female."
   },
-  "ageHint": "العمر",
-  "@ageHint": {
-    "description": "Placeholder of the age field."
+  "ageLabel": "العمر",
+  "@ageLabel": {
+    "description": "Label above the age field."
   },
   "createAccountButton": "إنشاء الحساب",
   "@createAccountButton": {
@@ -167,5 +167,29 @@
   "resetLinkSent": "إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور",
   "@resetLinkSent": {
     "description": "Confirmation after a reset request; the same whether or not the email has an account."
+  },
+  "emailHint": "name@example.com",
+  "@emailHint": {
+    "description": "Placeholder inside the email field."
+  },
+  "passwordHint": "كلمة المرور الخاصة بك",
+  "@passwordHint": {
+    "description": "Placeholder inside the login password field."
+  },
+  "newPasswordHint": "6 أحرف على الأقل",
+  "@newPasswordHint": {
+    "description": "Placeholder inside the sign-up password field."
+  },
+  "fullNameHint": "اسمك الكامل",
+  "@fullNameHint": {
+    "description": "Placeholder inside the full name field."
+  },
+  "ageHint": "مثال: 30",
+  "@ageHint": {
+    "description": "Placeholder inside the age field."
+  },
+  "brandTagline": "عقدي للذكاء القانوني",
+  "@brandTagline": {
+    "description": "Brand line under the app name on the auth screens; Arabic in both languages, as in docs/ui-design.md \"Login\" item 2."
   }
 }

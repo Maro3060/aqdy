@@ -16,10 +16,10 @@ class AuthL10nAr extends AuthL10n {
   String get loginSubtitle => 'سجّل الدخول لمراجعة عقودك';
 
   @override
-  String get emailHint => 'البريد الإلكتروني';
+  String get emailLabel => 'البريد الإلكتروني';
 
   @override
-  String get passwordHint => 'كلمة المرور';
+  String get passwordLabel => 'كلمة المرور';
 
   @override
   String get showPassword => 'إظهار كلمة المرور';
@@ -34,7 +34,7 @@ class AuthL10nAr extends AuthL10n {
   String get continueWithGoogle => 'المتابعة باستخدام Google';
 
   @override
-  String get orDivider => 'أو';
+  String get orDivider => 'أو المتابعة عبر';
 
   @override
   String get noAccountPrompt => 'ليس لديك حساب؟';
@@ -49,7 +49,7 @@ class AuthL10nAr extends AuthL10n {
   String get signUpSubtitle => 'افحص العقود قبل أن توقّعها';
 
   @override
-  String get fullNameHint => 'الاسم الكامل';
+  String get fullNameLabel => 'الاسم الكامل';
 
   @override
   String get genderLabel => 'النوع';
@@ -61,7 +61,7 @@ class AuthL10nAr extends AuthL10n {
   String get genderFemale => 'أنثى';
 
   @override
-  String get ageHint => 'العمر';
+  String get ageLabel => 'العمر';
 
   @override
   String get createAccountButton => 'إنشاء الحساب';
@@ -138,4 +138,22 @@ class AuthL10nAr extends AuthL10n {
   @override
   String get resetLinkSent =>
       'إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور';
+
+  @override
+  String get emailHint => 'name@example.com';
+
+  @override
+  String get passwordHint => 'كلمة المرور الخاصة بك';
+
+  @override
+  String get newPasswordHint => '6 أحرف على الأقل';
+
+  @override
+  String get fullNameHint => 'اسمك الكامل';
+
+  @override
+  String get ageHint => 'مثال: 30';
+
+  @override
+  String get brandTagline => 'عقدي للذكاء القانوني';
 }

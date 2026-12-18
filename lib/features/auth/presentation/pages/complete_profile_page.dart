@@ -51,6 +51,7 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
           title: l10n.completeProfileTitle,
           subtitle: l10n.completeProfileSubtitle,
           busy: busy,
+          inCard: true,
           children: [
             ProfileFields(
               nameController: _name,

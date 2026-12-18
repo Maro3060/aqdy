@@ -66,14 +66,19 @@ class _LoginPageState extends State<LoginPage> {
           subtitle: l10n.loginSubtitle,
           busy: busy,
           children: [
-            AppTextField(
-              controller: _email,
-              hintText: l10n.emailHint,
-              leadingIcon: Icons.mail_outline,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.email],
-              errorText: l10n.fieldErrorText(state.fieldError(AuthField.email)),
+            LabeledField(
+              label: l10n.emailLabel,
+              child: AppTextField(
+                controller: _email,
+                hintText: l10n.emailHint,
+                leadingIcon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                errorText: l10n.fieldErrorText(
+                  state.fieldError(AuthField.email),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             PasswordField(

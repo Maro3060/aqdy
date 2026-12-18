@@ -106,17 +106,17 @@ abstract class AuthL10n {
   /// **'Sign in to review your contracts'**
   String get loginSubtitle;
 
-  /// Placeholder of the email field.
+  /// Label above the email field.
   ///
   /// In en, this message translates to:
   /// **'Email'**
-  String get emailHint;
+  String get emailLabel;
 
-  /// Placeholder of the password field.
+  /// Label above the password field.
   ///
   /// In en, this message translates to:
   /// **'Password'**
-  String get passwordHint;
+  String get passwordLabel;
 
   /// Tooltip of the button that reveals the password.
   ///
@@ -133,7 +133,7 @@ abstract class AuthL10n {
   /// Primary button of the login screen.
   ///
   /// In en, this message translates to:
-  /// **'Login'**
+  /// **'Log in'**
   String get loginButton;
 
   /// Google sign-in button on the login screen.
@@ -142,10 +142,10 @@ abstract class AuthL10n {
   /// **'Continue with Google'**
   String get continueWithGoogle;
 
-  /// Word between the email form and the Google button.
+  /// Divider text between the email form and the Google button.
   ///
   /// In en, this message translates to:
-  /// **'or'**
+  /// **'OR CONTINUE WITH'**
   String get orDivider;
 
   /// Text before the link to the sign-up screen.
@@ -163,7 +163,7 @@ abstract class AuthL10n {
   /// Heading of the sign-up screen.
   ///
   /// In en, this message translates to:
-  /// **'Create your account'**
+  /// **'Create account'**
   String get signUpTitle;
 
   /// Line under the sign-up heading.
@@ -172,11 +172,11 @@ abstract class AuthL10n {
   /// **'Check contracts before you sign them'**
   String get signUpSubtitle;
 
-  /// Placeholder of the full name field.
+  /// Label above the full name field.
   ///
   /// In en, this message translates to:
   /// **'Full name'**
-  String get fullNameHint;
+  String get fullNameLabel;
 
   /// Label above the gender selector.
   ///
@@ -196,16 +196,16 @@ abstract class AuthL10n {
   /// **'Female'**
   String get genderFemale;
 
-  /// Placeholder of the age field.
+  /// Label above the age field.
   ///
   /// In en, this message translates to:
   /// **'Age'**
-  String get ageHint;
+  String get ageLabel;
 
   /// Primary button of the sign-up screen.
   ///
   /// In en, this message translates to:
-  /// **'Create Account'**
+  /// **'Create account'**
   String get createAccountButton;
 
   /// Google sign-up button on the sign-up screen.
@@ -223,7 +223,7 @@ abstract class AuthL10n {
   /// Link from the sign-up screen to the login screen.
   ///
   /// In en, this message translates to:
-  /// **'Login'**
+  /// **'Log in'**
   String get goToLogin;
 
   /// Heading of the screen that asks for missing profile details after Google sign-in.
@@ -345,6 +345,42 @@ abstract class AuthL10n {
   /// In en, this message translates to:
   /// **'If an account uses this email, we sent it a link to reset the password'**
   String get resetLinkSent;
+
+  /// Placeholder inside the email field.
+  ///
+  /// In en, this message translates to:
+  /// **'name@example.com'**
+  String get emailHint;
+
+  /// Placeholder inside the login password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get passwordHint;
+
+  /// Placeholder inside the sign-up password field.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get newPasswordHint;
+
+  /// Placeholder inside the full name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your full name'**
+  String get fullNameHint;
+
+  /// Placeholder inside the age field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 30'**
+  String get ageHint;
+
+  /// Brand line under the app name on the auth screens; Arabic in both languages, as in docs/ui-design.md "Login" item 2.
+  ///
+  /// In en, this message translates to:
+  /// **'عقدي للذكاء القانوني'**
+  String get brandTagline;
 }
 
 class _AuthL10nDelegate extends LocalizationsDelegate<AuthL10n> {
