@@ -26,7 +26,7 @@ Out of scope: forgot password, email verification, sign-out, account deletion, t
 - [x] Fake profile data source: first get creates an empty row; put updates only the fields sent
 - [x] `SignIn` use case: complete profile -> home; incomplete -> complete profile with the prefilled name
 - [x] Cubits: login, sign up (incl. retry of the profile step only), complete profile
-- [ ] Widget tests for the three pages in EN and AR (RTL)
+- [x] Widget tests for the three pages in EN and AR (RTL)
 
 ## Steps / TODO
 
@@ -35,7 +35,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 1. Task file, auth ARB files (EN/AR), generated `AuthL10n`
 - [x] 2. Domain + data (entities, validation, repositories, Firebase repo, fake profile source, `SignIn`)
 - [x] 3. Cubits: login, sign up, complete profile
-- [ ] 4. Pages and widgets, `authRoutes`, `registerAuthDependencies`
+- [x] 4. Pages and widgets, `authRoutes`, `registerAuthDependencies`
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals

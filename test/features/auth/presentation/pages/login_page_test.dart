@@ -1,0 +1,127 @@
+import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/features/auth/domain/auth_failure.dart';
+import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
+import 'package:aqdy/features/auth/domain/usecases/sign_in.dart';
+import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:aqdy/features/auth/presentation/pages/login_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fakes.dart';
+import '../../helpers/pump_page.dart';
+
+void main() {
+  late FakeAuthRepository auth;
+  late FakeProfileRepository profiles;
+  late List<SignInOutcome> outcomes;
+  late int signUpTaps;
+
+  setUp(() {
+    auth = FakeAuthRepository();
+    profiles = FakeProfileRepository();
+    outcomes = [];
+    signUpTaps = 0;
+  });
+
+  Future<void> pump(WidgetTester tester, {String language = 'en'}) => pumpPage(
+    tester,
+    BlocProvider(
+      create: (_) => LoginCubit(SignIn(auth, profiles)),
+      child: LoginPage(
+        onSignedIn: outcomes.add,
+        onGoToSignUp: () => signUpTaps++,
+      ),
+    ),
+    language: language,
+  );
+
+  testWidgets('shows the form, Google button and sign-up link', (tester) async {
+    await pump(tester);
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(fieldWithHint('Email'), findsOneWidget);
+    expect(fieldWithHint('Password'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Sign up'), findsOneWidget);
+  });
+
+  testWidgets('empty fields show required errors', (tester) async {
+    await pump(tester);
+
+    await tapVisible(tester, find.text('Login'));
+
+    expect(find.text('This field is required'), findsNWidgets(2));
+    expect(auth.calls, isEmpty);
+  });
+
+  testWidgets('valid login reports the outcome', (tester) async {
+    await pump(tester);
+
+    await tester.enterText(fieldWithHint('Email'), 'user@example.com');
+    await tester.enterText(fieldWithHint('Password'), 'secret1');
+    await tapVisible(tester, find.text('Login'));
+
+    expect(auth.calls, ['signIn:user@example.com']);
+    expect(outcomes, [const SignInOutcome(AuthDestination.home)]);
+  });
+
+  testWidgets('wrong credentials show the error', (tester) async {
+    auth.signInResult = const Result.failure(
+      AuthFailure(AuthErrorCode.invalidCredentials),
+    );
+    await pump(tester);
+
+    await tester.enterText(fieldWithHint('Email'), 'user@example.com');
+    await tester.enterText(fieldWithHint('Password'), 'secret1');
+    await tapVisible(tester, find.text('Login'));
+
+    expect(find.text('Incorrect email or password'), findsOneWidget);
+    expect(outcomes, isEmpty);
+  });
+
+  testWidgets('the password is hidden until the toggle is tapped', (
+    tester,
+  ) async {
+    await pump(tester);
+    TextField password() => tester.widget<TextField>(fieldWithHint('Password'));
+
+    expect(password().obscureText, isTrue);
+    await tapVisible(tester, find.byTooltip('Show password'));
+    expect(password().obscureText, isFalse);
+    expect(find.byTooltip('Hide password'), findsOneWidget);
+  });
+
+  testWidgets('closing the Google sheet shows no error', (tester) async {
+    auth.googleResult = const Result.failure(
+      AuthFailure(AuthErrorCode.cancelled),
+    );
+    await pump(tester);
+
+    await tapVisible(tester, find.text('Continue with Google'));
+
+    expect(auth.calls, ['google']);
+    expect(find.text('Something went wrong. Try again'), findsNothing);
+    expect(outcomes, isEmpty);
+  });
+
+  testWidgets('the sign-up link asks to switch screens', (tester) async {
+    await pump(tester);
+
+    await tapVisible(tester, find.text('Sign up'));
+
+    expect(signUpTaps, 1);
+  });
+
+  testWidgets('Arabic is right to left', (tester) async {
+    await pump(tester, language: 'ar');
+
+    expect(find.text('مرحبًا بعودتك'), findsOneWidget);
+    expect(find.text('المتابعة باستخدام Google'), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.text('مرحبًا بعودتك'))),
+      TextDirection.rtl,
+    );
+  });
+}

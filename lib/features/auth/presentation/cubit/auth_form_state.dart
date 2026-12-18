@@ -67,3 +67,12 @@ AuthFormState stateForSignIn(Result<SignInOutcome> result) => result.when(
     final code => AuthFormFailure(error: code),
   },
 );
+
+extension AuthFormStateX on AuthFormState {
+  bool get isSubmitting => this is AuthFormSubmitting;
+
+  FieldError? fieldError(AuthField field) => switch (this) {
+    AuthFormFailure(:final fieldErrors) => fieldErrors[field],
+    _ => null,
+  };
+}
