@@ -77,7 +77,23 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 3. Fake data source, repository implementation and `reminders_injection.dart` (tests first).
 - [x] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
 - [x] 5. `RemindersPage`, reminder card, form sheet, delete dialog, `reminders_routes.dart` (tests first).
-- [ ] 6. Definition of done (AGENTS.md section 11), full checks, push.
+- [x] 6. Definition of done (AGENTS.md section 11), full checks, push.
+
+## Definition of done
+
+- [x] All changes are inside the reminders lane (`git diff --stat develop...HEAD`: `lib/features/reminders/**`,
+      `test/features/reminders/**`, the script-generated `lib/core/l10n/l10n.dart` registry and
+      `docs/tasks/feature/reminders/r3-screen.md`).
+- [x] Tests written first; list and form cubits, fake data source and repository covered.
+- [x] Flutter: `flutter analyze --no-pub` clean; `flutter test test/features/reminders/` passes (97 tests);
+      full `flutter test` passes (364 tests).
+- [x] Backend: not touched (no backend work in R3).
+- [x] EN and AR strings exist for every key (`tool/gen_l10n.sh --check` passes for all features); no
+      hardcoded user-facing strings or design colors in the reminders UI.
+- [x] Screen matches "Remind me" in `docs/ui-design.md` (tabs, cards/pills, linked contract, gradient FAB,
+      create/edit modal, delete confirmation), light/dark, LTR/RTL; Skip-list items not built.
+- [x] TODO checklist fully ticked; all steps committed and pushed.
+- [x] Shared-code proposals written below (for the PR description; `gh` unavailable so no draft PR opened).
 
 ## Shared-code proposals
 
@@ -141,4 +157,8 @@ shared widgets after G6 merges.
 - 2026-12-18: step 3 fake contract data source, repository impl + tests, DI registration.
 - 2026-12-18: step 4 reminders list + create/edit form cubits, sealed states, DI factories and tests.
 - 2026-12-18: step 5 reminders screen (tabs, paged cards, pills, delete confirmation), create/edit form
-  sheet with key-date suggestions, routes and widget tests; `contractHint` added to both ARB files.
+  sheet with key-date suggestions, routes and widget tests; `contractHint` added to both ARB files
+  (`ea5b968`).
+- 2026-12-18: step 6 DoD verified: `flutter analyze --no-pub`, 97 reminders tests and full 364-test
+  suite pass; `tool/gen_l10n.sh --check` passes; lane diff checked; shared-code proposals ready for the
+  PR description (no `gh` CLI available to open a draft PR).
