@@ -48,7 +48,7 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 - [x] 4. `services/limits.py`: period, limits, usage, `check_and_count` (+ tests)
 - [x] 5. `services/profile.py` and `routes.py`: the four endpoints (+ tests)
 - [x] 6. `.env.example` and `README.md`
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
