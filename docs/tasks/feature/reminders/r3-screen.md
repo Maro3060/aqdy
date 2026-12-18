@@ -54,11 +54,11 @@ uncommitted changes (`.metadata`, `analysis_options.yaml`, `pubspec.lock`, `web/
 - [x] Repository/data: fake contracts shaped from `GET /v1/chats`; key dates per contract (empty when
       the chat has no analysis/key dates, unknown chat 404); list status/paging, create/update/delete;
       400 -> validation failure, 404 -> not-found, network -> network failure.
-- [ ] Fake data source: contract rules (future `remind_at`, 1-100 name, other/unknown chat 404, sent
+- [x] Fake data source: contract rules (future `remind_at`, 1-100 name, other/unknown chat 404, sent
       reminder made upcoming by a new `remind_at`, sorting + cursor paging).
-- [ ] `RemindersCubit`: loads upcoming by default, switches to past, paging appends, delete removes and
+- [x] `RemindersCubit`: loads upcoming by default, switches to past, paging appends, delete removes and
       reports failure without dropping items, refresh reloads.
-- [ ] `ReminderFormCubit`: create loads contracts; selecting a contract loads suggestions; tapping a
+- [x] `ReminderFormCubit`: create loads contracts; selecting a contract loads suggestions; tapping a
       suggestion prefills name + date while keeping time; edit mode prefills and locks the contract;
       validation errors; submit builds UTC `remind_at`; success and server/network failure states.
 - [ ] Widget tests: screen renders tabs, cards, time pills, linked-contract box opens the chat, kebab
@@ -75,7 +75,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 1. Task file + reminders ARB pair (EN/AR), generate `RemindersL10n` with `tool/gen_l10n.sh`.
 - [x] 2. Domain entities, validation, failure type and repository interface (tests first).
 - [x] 3. Fake data source, repository implementation and `reminders_injection.dart` (tests first).
-- [ ] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
+- [x] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
 - [ ] 5. `RemindersPage`, reminder card, form sheet, delete dialog, `reminders_routes.dart` (tests first).
 - [ ] 6. Definition of done (AGENTS.md section 11), full checks, push.
 
@@ -139,3 +139,4 @@ shared widgets after G6 merges.
 - 2026-12-18: step 1 ARB pair + generated `RemindersL10n` (`9baa26a`).
 - 2026-12-18: step 2 domain entities, validation, failure mapping and repository interface.
 - 2026-12-18: step 3 fake contract data source, repository impl + tests, DI registration.
+- 2026-12-18: step 4 reminders list + create/edit form cubits, sealed states, DI factories and tests.
