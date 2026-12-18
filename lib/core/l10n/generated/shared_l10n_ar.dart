@@ -73,4 +73,25 @@ class SharedL10nAr extends SharedL10n {
 
   @override
   String get voiceInputLabel => 'إدخال صوتي';
+
+  @override
+  String get newChatLabel => 'محادثة جديدة';
+
+  @override
+  String get historyLabel => 'السجل';
+
+  @override
+  String get notificationsLabel => 'الإشعارات';
+
+  @override
+  String get remindMeLabel => 'ذكّرني';
+
+  @override
+  String get settingsLabel => 'الإعدادات';
+
+  @override
+  String get openMenuTooltip => 'فتح القائمة';
+
+  @override
+  String get routeNotFound => 'هذه الصفحة غير موجودة.';
 }

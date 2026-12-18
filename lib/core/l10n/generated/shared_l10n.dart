@@ -163,6 +163,48 @@ abstract class SharedL10n {
   /// In en, this message translates to:
   /// **'Voice input'**
   String get voiceInputLabel;
+
+  /// Drawer button that clears the current chat and starts a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get newChatLabel;
+
+  /// Drawer title above the contract history list.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyLabel;
+
+  /// Drawer item that opens the notifications screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsLabel;
+
+  /// Drawer item that opens the Remind Me screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get remindMeLabel;
+
+  /// Drawer item that opens the settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsLabel;
+
+  /// Accessibility label of the button that opens the side drawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open menu'**
+  String get openMenuTooltip;
+
+  /// Shown when a link points to a screen the app does not have.
+  ///
+  /// In en, this message translates to:
+  /// **'This page does not exist.'**
+  String get routeNotFound;
 }
 
 class _SharedL10nDelegate extends LocalizationsDelegate<SharedL10n> {
