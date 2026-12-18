@@ -34,6 +34,21 @@ flask --app app:create_app run                  # http://localhost:5000/health
 flask --app app:create_app run --host 0.0.0.0   # reachable from a phone on the same network
 ```
 
+## Deploy (Render)
+
+The shared test backend is a Render web service (free plan) built from `develop`:
+https://aqdy.onrender.com. It sleeps after 15 minutes idle; the first request then takes 30-60 s.
+
+| Setting | Value |
+|---|---|
+| Root directory | `backend` |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `alembic upgrade head && gunicorn --bind 0.0.0.0:$PORT --timeout 120 "app:create_app()"` |
+| Environment | `PYTHON_VERSION`, `DATABASE_URL` (shared Supabase pooler), `FIREBASE_PROJECT_ID`, `GEMINI_API_KEY` |
+
+The start command applies new migrations on every deploy. gunicorn does not run on Windows; use
+`flask run` locally. Only the backend lead changes the service settings; ask them for the values.
+
 ## Test
 
 ```sh
