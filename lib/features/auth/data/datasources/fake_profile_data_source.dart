@@ -7,8 +7,7 @@ import 'package:aqdy/features/auth/domain/entities/profile.dart';
 /// Behaves like the server: the first call for a user creates an empty row,
 /// a put changes only the fields sent. Profiles are lost on restart.
 class FakeProfileDataSource implements ProfileDataSource {
-  FakeProfileDataSource({required String? Function() currentUid})
-    : _currentUid = currentUid;
+  FakeProfileDataSource({required this._currentUid});
 
   final String? Function() _currentUid;
   final _profiles = <String, Profile>{};

@@ -66,8 +66,9 @@ class FirebaseAuthRepository implements AuthRepository {
   ) async {
     try {
       final user = (await call()).user;
-      if (user == null)
+      if (user == null) {
         return const Result.failure(AuthFailure(AuthErrorCode.unknown));
+      }
       return Result.success(_toAuthUser(user));
     } on FirebaseAuthException catch (e) {
       return Result.failure(AuthFailure(mapFirebaseAuthCode(e.code)));
