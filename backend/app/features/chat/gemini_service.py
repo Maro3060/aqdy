@@ -1,11 +1,13 @@
 import os
+import re
 import json
 import logging
-from typing import Any, Optional
+from typing import Optional
 from google import genai
 from google.genai import types
 
 logger = logging.getLogger(__name__)
+
 
 class GeminiService:
     def __init__(self):
@@ -22,16 +24,25 @@ class GeminiService:
             self._client = genai.Client(api_key=api_key)
         return self._client
 
+    @staticmethod
+    def _prompts_dir() -> str:
+        return os.path.join(os.path.dirname(__file__), "..", "..", "..", "prompts")
+
+    @staticmethod
+    def _parse_version(text: str) -> Optional[str]:
+        match = re.search(r"^version:\s*(\S+)", text, re.MULTILINE)
+        return match.group(1) if match else None
+
     def _load_prompts(self):
         """Load system prompts from files."""
         if self._analysis_prompt is not None:
             return
 
-        prompts_dir = os.path.join(os.path.dirname(__file__), "..", "..", "..", "prompts")
-        
+        prompts_dir = self._prompts_dir()
+
         with open(os.path.join(prompts_dir, "analysis_system.md"), "r", encoding="utf-8") as f:
             self._analysis_prompt = f.read()
-        
+
         with open(os.path.join(prompts_dir, "chat_system.md"), "r", encoding="utf-8") as f:
             self._chat_prompt = f.read()
 
@@ -45,18 +56,54 @@ class GeminiService:
         self._load_prompts()
         return self._chat_prompt
 
+    @property
+    def analysis_version(self) -> Optional[str]:
+        self._load_prompts()
+        return self._parse_version(self._analysis_prompt)
+
+    @property
+    def chat_version(self) -> Optional[str]:
+        self._load_prompts()
+        return self._parse_version(self._chat_prompt)
+
+    @staticmethod
+    def _detect_mime(header: bytes) -> str:
+        if header.startswith(b"%PDF"):
+            return "application/pdf"
+        if header.startswith(b"\xff\xd8\xff"):
+            return "image/jpeg"
+        if header.startswith(b"\x89PNG\r\n\x1a\n"):
+            return "image/png"
+        if len(header) >= 12 and header[4:8] == b"ftyp" and header[8:12] in (
+            b"heic",
+            b"heix",
+            b"mif1",
+            b"msf1",
+        ):
+            return "image/heic"
+        raise ValueError("Unsupported file type")
+
+    @classmethod
+    def _file_part(cls, path: str) -> types.Part:
+        with open(path, "rb") as f:
+            data = f.read()
+        return types.Part.from_bytes(data=data, mime_type=cls._detect_mime(data[:32]))
+
     def _validate_analysis_response(self, response: dict) -> bool:
         """Validate response against analysis-schema.md schema."""
+        if not isinstance(response, dict):
+            return False
+
         required_fields = [
             "schema_version", "prompt_version", "contract_title", "contract_type",
             "contract_language", "user_side", "risk_level", "summary", "parties",
             "party_balance", "flagged_clauses", "key_dates", "explanation_md"
         ]
-        
+
         for field in required_fields:
             if field not in response:
                 return False
-        
+
         # Validate enums/types
         if response["contract_type"] not in {"employment", "rental", "sale", "service", "loan", "partnership", "nda", "other"}:
             return False
@@ -64,55 +111,57 @@ class GeminiService:
             return False
         if response["risk_level"] not in {"safe", "caution", "danger"}:
             return False
-            
+
         party_balance = response["party_balance"]
+        if not isinstance(party_balance, dict):
+            return False
         favors = party_balance.get("favors")
-        # Allow "balanced" or integer index
+        # Allow "balanced" or an integer index into parties
         if favors != "balanced":
-            try:
-                int(favors)
-            except (ValueError, TypeError):
+            if isinstance(favors, bool) or not isinstance(favors, int):
                 return False
-        
+            parties = response["parties"]
+            if not isinstance(parties, list) or not (0 <= favors < len(parties)):
+                return False
+
         return True
 
-    def _call_gemini_with_retry(self, prompt: str, system_instruction: str, schema: dict) -> dict:
+    def _call_gemini_with_retry(self, contents: list, system_instruction: str, schema: dict) -> dict:
         """Call Gemini with response schema and retry on validation failure."""
         for attempt in range(2):
             try:
-                # TODO: Correctly handle files (e.g., File API)
                 response = self.client.models.generate_content(
                     model="gemini-3.1-flash",
-                    contents=prompt,
+                    contents=contents,
                     config=types.GenerateContentConfig(
                         system_instruction=system_instruction,
                         response_mime_type="application/json",
                         response_schema=schema
                     )
                 )
-                
+
                 if not response.text:
                     raise ValueError("Empty response")
-                    
+
                 result = json.loads(response.text)
                 if self._validate_analysis_response(result):
                     return result
-                
-                logger.warning(f"Validation failed attempt {attempt + 1}")
+
+                logger.warning("Gemini analysis validation failed: attempt=%d code=VALIDATION_FAILED", attempt + 1)
                 if attempt == 1:
                     raise ValueError("Validation failed after retry")
-                    
-            except Exception as e:
-                logger.warning(f"Gemini call error: ID unknown, error code: GEN_API_ERR")
+
+            except Exception:
+                logger.warning("Gemini analysis call failed: attempt=%d code=GEN_API_ERR", attempt + 1)
                 if attempt == 1:
                     raise
-        
+
         raise RuntimeError("Failed after retry")
 
     def analyze_contract(self, files: list, user_message: str) -> dict:
-        prompt = f"User context: {user_message}\n\nAnalyze the attached contract files."
-        
-        # Schema definition (omitted for brevity in this thought, kept identical to previous)
+        prompt = types.Part.from_text(text=f"User context: {user_message}\n\nAnalyze the attached contract files.")
+        file_parts = [self._file_part(path) for path in files]
+
         analysis_schema = {
             "type": "object",
             "properties": {
@@ -125,22 +174,34 @@ class GeminiService:
                 "risk_level": {"type": "string", "enum": ["safe", "caution", "danger"]},
                 "summary": {"type": "string"},
                 "parties": {"type": "array", "items": {"type": "object", "properties": {"role": {"type": "string"}, "description": {"type": "string"}}, "required": ["role", "description"]}},
-                "party_balance": {"type": "object", "properties": {"favors": {"type": "string"}, "reason": {"type": "string"}}, "required": ["favors", "reason"]},
+                "party_balance": {
+                    "type": "object",
+                    "properties": {
+                        "favors": {
+                            "anyOf": [
+                                {"type": "string", "enum": ["balanced"]},
+                                {"type": "integer"},
+                            ]
+                        },
+                        "reason": {"type": "string"},
+                    },
+                    "required": ["favors", "reason"],
+                },
                 "flagged_clauses": {"type": "array", "items": {"type": "object", "properties": {"title": {"type": "string"}, "quote": {"type": "string"}, "issue": {"type": "string"}, "suggestion": {"type": "string"}, "severity": {"type": "string", "enum": ["low", "medium", "high"]}, "category": {"type": "string", "enum": ["payment", "termination", "penalty", "liability", "renewal", "confidentiality", "non_compete", "jurisdiction", "hidden_fee", "other"]}}, "required": ["title", "quote", "issue", "suggestion", "severity", "category"]}},
                 "key_dates": {"type": "array", "items": {"type": "object", "properties": {"label": {"type": "string"}, "date": {"type": "string", "format": "date"}, "kind": {"type": "string", "enum": ["renewal", "notice", "payment", "end"]}}, "required": ["label", "date", "kind"]}},
                 "explanation_md": {"type": "string"}
             },
             "required": ["schema_version", "prompt_version", "contract_title", "contract_type", "contract_language", "user_side", "risk_level", "summary", "parties", "party_balance", "flagged_clauses", "key_dates", "explanation_md"]
         }
-        
+
         result = self._call_gemini_with_retry(
-            prompt=prompt,
+            contents=[prompt, *file_parts],
             system_instruction=self.analysis_prompt,
             schema=analysis_schema
         )
-        
+
         result.setdefault("schema_version", 1)
-        result.setdefault("prompt_version", "analysis-1")
+        result["prompt_version"] = self.analysis_version
         return result
 
     def follow_up(self, analysis: dict, chat_history: list, user_message: str) -> str:
@@ -150,11 +211,11 @@ class GeminiService:
             for msg in chat_history:
                 context += f"{msg['role']}: {msg['content']}\n"
         context += f"\nUser question: {user_message}"
-        
+
         response = self.client.models.generate_content(
             model="gemini-3.1-flash",
             contents=context,
             config=types.GenerateContentConfig(system_instruction=self.chat_prompt)
         )
-        
+
         return response.text or ""
