@@ -175,6 +175,7 @@ void main() {
     expect(adapter.requests, hasLength(1));
     expect(adapter.requests.single.method, 'DELETE');
     expect(adapter.requests.single.path, '/v1/devices/fcm-token');
+    expect(adapter.requests.single.data, isNull);
   });
 
   test('deletes an encoded token path safely', () async {

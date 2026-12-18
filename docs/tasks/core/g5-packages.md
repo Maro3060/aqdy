@@ -29,16 +29,16 @@ None. G5 adds no screen or widget.
 
 ## Tests to write first
 
-- [ ] Signed-in startup/login posts exact token + platform body.
-- [ ] Token refresh posts while signed in; no request while signed out.
-- [ ] Null/empty token, unsupported platform, and no-backend cases send no request and do not resolve `ApiClient`.
-- [ ] Calling `start()` twice does not duplicate listeners/registrations.
-- [ ] API/plugin listener failures do not escape as unhandled async errors.
-- [ ] Logout DELETE path/body and call order are correct; logout still happens on failure.
-- [ ] Visible foreground messages display once with unchanged Arabic/data; data-only messages do not display.
-- [ ] Valid local tap payload emits data; malformed JSON is ignored; no navigation occurs.
-- [ ] `dispose()` stops listener work.
-- [ ] DI registration stays lazy and existing no-`BASE_URL` tests pass.
+- [x] Signed-in startup/login posts exact token + platform body.
+- [x] Token refresh posts while signed in; no request while signed out.
+- [x] Null/empty token, unsupported platform, and no-backend cases send no request and do not resolve `ApiClient`.
+- [x] Calling `start()` twice does not duplicate listeners/registrations.
+- [x] API/plugin listener failures do not escape as unhandled async errors.
+- [x] Logout DELETE path/body and call order are correct; logout still happens on failure.
+- [x] Visible foreground messages display once with unchanged Arabic/data; data-only messages do not display.
+- [x] Valid local tap payload emits data; malformed JSON is ignored; no navigation occurs.
+- [x] `dispose()` stops listener work.
+- [x] DI registration stays lazy and existing no-`BASE_URL` tests pass.
 
 ## Steps / TODO
 
@@ -47,8 +47,8 @@ Each step ends with focused checks, ticking this file, commit, and push.
 - [x] 1. Add the approved packages and commit the task plan.
 - [x] 2. Add failing service tests for registration, logout, foreground display, taps and disposal.
 - [x] 3. Implement `push_service.dart`; pass focused tests and `flutter analyze`.
-- [ ] 4. Implement `firebase_push_client.dart`, lazy DI and bootstrap startup; pass core tests.
-- [ ] 5. Final: definition of done (AGENTS.md section 11) and full test suite.
+- [x] 4. Implement `firebase_push_client.dart`, lazy DI and bootstrap startup; pass core tests.
+- [x] 5. Final: definition of done (AGENTS.md section 11) and full test suite.
 
 ## Shared-code proposals
 
@@ -69,3 +69,5 @@ _None expected. G5 explicitly authorizes the package changes. Stop if feature, b
 - 2026-12-18: added failing tests for push registration, sign-out ordering, foreground display, taps,
   payload decoding and disposal.
 - 2026-12-18: implemented `PushService`; 15 focused tests pass and targeted analysis is clean.
+- 2026-12-18: implemented the Firebase/local-notification adapter, lazy DI and bootstrap startup; 18 focused
+  notification tests, 120 core tests and targeted analysis pass.

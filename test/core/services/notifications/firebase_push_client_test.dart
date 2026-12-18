@@ -29,9 +29,10 @@ void main() {
   });
 
   test('converts scalar payload values to strings', () {
-    expect(
-      decodePushPayload('{"chat_id":"chat-1","count":2,"read":false}'),
-      {'chat_id': 'chat-1', 'count': '2', 'read': 'false'},
-    );
+    expect(decodePushPayload('{"chat_id":"chat-1","count":2,"read":false}'), {
+      'chat_id': 'chat-1',
+      'count': '2',
+      'read': 'false',
+    });
   });
 }
