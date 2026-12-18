@@ -1,19 +1,36 @@
 import 'package:aqdy/app.dart';
+import 'package:aqdy/core/di/injection.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/theme/app_theme.dart';
+import 'package:aqdy/features/auth/auth_session.dart';
+import 'package:aqdy/features/auth/domain/usecases/sign_in.dart';
+import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart';
+import 'package:aqdy/features/auth/presentation/pages/login_page.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:aqdy/shared/widgets/app_shell.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'features/auth/helpers/fakes.dart';
 import 'helpers/memory_preferences_store.dart';
 
 void main() {
+  AuthSession session({bool signedIn = true}) {
+    final auth = FakeAuthRepository()..currentUser = signedIn ? testUser : null;
+    final session = AuthSession(auth);
+    addTearDown(session.dispose);
+    return session;
+  }
+
   testWidgets('App starts on the initial route inside the app shell', (
     tester,
   ) async {
     await tester.pumpWidget(
-      App(localeCubit: LocaleCubit(MemoryPreferencesStore())),
+      App(
+        localeCubit: LocaleCubit(MemoryPreferencesStore()),
+        authSession: session(),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -27,7 +44,9 @@ void main() {
 
   testWidgets('App follows the LocaleCubit language', (tester) async {
     final localeCubit = LocaleCubit(MemoryPreferencesStore());
-    await tester.pumpWidget(App(localeCubit: localeCubit));
+    await tester.pumpWidget(
+      App(localeCubit: localeCubit, authSession: session()),
+    );
 
     BuildContext context() => tester.element(find.byType(Scaffold).first);
     expect(Localizations.localeOf(context()), const Locale('en'));
@@ -43,7 +62,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      App(localeCubit: LocaleCubit(MemoryPreferencesStore())),
+      App(
+        localeCubit: LocaleCubit(MemoryPreferencesStore()),
+        authSession: session(),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -60,7 +82,10 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
 
     await tester.pumpWidget(
-      App(localeCubit: LocaleCubit(MemoryPreferencesStore())),
+      App(
+        localeCubit: LocaleCubit(MemoryPreferencesStore()),
+        authSession: session(),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -71,5 +96,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(Theme.of(context()).brightness, Brightness.dark);
+  });
+
+  testWidgets('App starts on login when signed out', (tester) async {
+    final auth = FakeAuthRepository();
+    getIt
+      ..registerFactory(() => LoginCubit(SignIn(auth, FakeProfileRepository())))
+      ..registerFactory(() => PasswordResetCubit(auth));
+    addTearDown(getIt.reset);
+
+    await tester.pumpWidget(
+      App(
+        localeCubit: LocaleCubit(MemoryPreferencesStore()),
+        authSession: session(signedIn: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
   });
 }

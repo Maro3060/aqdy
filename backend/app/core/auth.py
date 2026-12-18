@@ -7,11 +7,21 @@ import firebase_admin
 from firebase_admin import auth as fb_auth
 from firebase_admin import credentials
 from flask import current_app, g, request
+from google.auth.credentials import AnonymousCredentials
 
 from app.core.errors import ApiError
 
 _APP_NAME = "aqdy"
 _lock = threading.Lock()
+
+
+class _NoCredential(credentials.Base):
+    """Used when FIREBASE_CREDENTIALS is empty. Checking an ID token needs only the project id
+    and Google's public certs; without this, firebase_admin looks for Application Default
+    Credentials and every token check fails with a 500 on a machine that has none."""
+
+    def get_credential(self):
+        return AnonymousCredentials()
 
 # Token problems -> 401. Anything else (e.g. fetching Google's certs fails) -> 500.
 _TOKEN_ERRORS = (
@@ -31,7 +41,7 @@ def _firebase_app() -> firebase_admin.App:
             cred = (
                 credentials.Certificate(settings.firebase_credentials)
                 if settings.firebase_credentials
-                else None
+                else _NoCredential()
             )
             return firebase_admin.initialize_app(
                 cred, {"projectId": settings.firebase_project_id}, name=_APP_NAME

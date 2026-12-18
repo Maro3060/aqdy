@@ -119,3 +119,26 @@ def test_firebase_app_uses_project_id_without_credentials(app, monkeypatch):
     with app.app_context():
         fb_app = auth._firebase_app()
     assert fb_app.project_id == "test-project"
+
+
+def test_token_check_works_without_any_google_credentials(app, monkeypatch):
+    """No FIREBASE_CREDENTIALS and no Application Default Credentials on the machine: a bad
+    token is still a 401. Checking a token needs only the project id, never a credential."""
+    import firebase_admin
+    import google.auth
+    from google.auth.exceptions import DefaultCredentialsError
+
+    def no_adc(*args, **kwargs):
+        raise DefaultCredentialsError("no default credentials")
+
+    monkeypatch.setattr(google.auth, "default", no_adc)
+    monkeypatch.setattr(firebase_admin, "_apps", {})
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    @app.get("/t/me3")
+    @require_auth
+    def me3():
+        return {"uid": g.user_id}
+
+    resp = app.test_client().get("/t/me3", headers={"Authorization": "Bearer not-a-jwt"})
+    assert resp.status_code == 401

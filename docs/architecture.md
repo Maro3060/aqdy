@@ -154,7 +154,8 @@ Called across features. Callers mock them from these signatures until the owner'
 
 - `app.features.me.services.limits.check_and_count(user_id: str, kind: Literal["scan", "export"]) -> None`:
   raises the `403 plan_limit_reached` error when the user's monthly limit for `kind` is used up, otherwise
-  counts one use. Called by `chat` (scan) and `pdf` (export).
+  counts one use. Called by `chat` (scan) and `pdf` (export). It counts inside the caller's database
+  transaction and does not commit: the use is final when the caller commits its own work.
 - `app.features.notifications.services.fcm.send_to_user(user_id: str, data: dict[str, str], notification: dict | None = None) -> None`:
   sends a push to every device of the user; `notification` is `{"title": str, "body": str}`. Called by
   `chat` (job ended while the app was away) and `reminders` (dispatch).
