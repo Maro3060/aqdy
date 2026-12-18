@@ -1,5 +1,5 @@
 import uuid
-from flask import Blueprint, request, Response, jsonify, stream_with_context
+from flask import Blueprint, request, Response, jsonify
 import json
 import time
 
@@ -11,27 +11,8 @@ from app.features.chat.gemini_service import GeminiService
 bp = Blueprint("chat", __name__)
 gemini_service = GeminiService()
 
-@bp.route("/v1/jobs/<uuid:job_id>/events", methods=["GET"])
-def stream_job_events(job_id):
-    def event_stream():
-        while True:
-            job = session.get(Job, job_id)
-            if not job:
-                yield f"data: {json.dumps({'error': 'Job not found'})}\n\n"
-                break
-            
-            yield f"data: {json.dumps({'status': job.status})}\n\n"
-            
-            if job.status in ["completed", "failed"]:
-                break
-            
-            time.sleep(2)  # poll status
-            
-    return Response(stream_with_context(event_stream()), mimetype="text/event-stream")
-
 @bp.route("/v1/chats", methods=["POST"])
 def create_chat():
-    # In a real app, we'd get user_id from auth
     user_id = "test-user" 
     
     text = request.form.get("text")
@@ -40,7 +21,6 @@ def create_chat():
     if not files:
         return jsonify({"code": "validation_failed", "message": "A new chat must start with files"}), 400
     
-    # 1. Validate and save files
     try:
         file_paths = []
         for file in files:
@@ -49,10 +29,9 @@ def create_chat():
     except FileValidationError as e:
         return jsonify({"code": "validation_failed", "message": str(e)}), 400
 
-    # 2. Create DB records
     chat = Chat(user_id=user_id, title="New Chat")
     session.add(chat)
-    session.flush() # Get chat.id
+    session.flush() 
     
     message = Message(
         chat_id=chat.id,
@@ -61,20 +40,9 @@ def create_chat():
         file_count=len(file_paths)
     )
     session.add(message)
-    session.flush() # Get message.id
+    session.flush()
     
-    job = Job(
-        user_id=user_id,
-        chat_id=chat.id,
-        message_id=message.id,
-        kind="analysis"
-    )
-    session.add(job)
-    session.commit()
-    
-    # 3. Trigger background job
-    # For now, call analysis synchronously or push to queue
-    # gemini_service.analyze_contract(file_paths, text)
+    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), "analysis")
     
     return jsonify({
         "chat_id": str(chat.id),
@@ -117,17 +85,7 @@ def post_message(chat_id):
     session.add(message)
     session.flush()
     
-    job = Job(
-        user_id=user_id,
-        chat_id=chat.id,
-        message_id=message.id,
-        kind=kind
-    )
-    session.add(job)
-    session.commit()
-    
-    # Trigger background follow-up
-    # gemini_service.follow_up(analysis=..., chat_history=..., user_message=text)
+    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), kind)
     
     return jsonify({
         "chat_id": str(chat.id),
@@ -135,3 +93,21 @@ def post_message(chat_id):
         "job_id": str(job.id),
         "kind": kind
     }), 202
+
+@bp.route("/v1/jobs/<uuid:job_id>/events", methods=["GET"])
+def stream_job_events(job_id):
+    def event_stream():
+        last_status = None
+        while True:
+            job = session.get(Job, job_id)
+            status = job.status if job else "queued"
+            
+            if status != last_status:
+                yield f"data: {json.dumps({'status': status})}\n\n"
+                last_status = status
+                
+            if status in ["completed", "failed"]:
+                break
+            time.sleep(1)
+            
+    return Response(event_stream(), mimetype="text/event-stream")
