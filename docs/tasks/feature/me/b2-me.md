@@ -81,8 +81,13 @@ Docs changes for one `docs/` PR agreed with hh11909 (not edited here):
 
 ## Observed issues (not fixed)
 
-_None yet._
+- `backend/tests/` has no `__init__.py` files, so two test files with the same name in different folders
+  (e.g. two `test_routes.py`) break collection. B2 names its files `test_me_*.py`; the README now says to
+  prefix names.
 
 ## Progress log
 
-- 2026-12-18: branch fast-forwarded to develop 189468f (no own commits yet); task file.
+- 2026-12-18: branch fast-forwarded to develop 189468f (no own commits yet); task file (8eaf28e).
+- 2026-12-18: plan limit settings (a3425d5); real test-database fixtures (6adf102); limits and
+  `check_and_count` (dfd9107); the four endpoints (b51cfdf); README and `.env.example` (103ff1d). 119 tests
+  pass with local Postgres as `TEST_DATABASE_URL`; without it the DB tests are skipped and the rest pass.
