@@ -7,6 +7,7 @@ from werkzeug.datastructures import FileStorage
 from app.core.db import session as db
 from app.features.chat.models import Chat, Job, Message, Analysis
 from app.features.chat.services.notification_service import add_notification, send_to_user
+from app.features.chat.gemini_service import GeminiService
 
 class JobRunner:
     # In-memory fallback

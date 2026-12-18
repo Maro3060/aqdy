@@ -143,8 +143,9 @@ def test_run_job_analysis_success():
 
             JobRunner.run_job(job_id, mock_gs)
 
-    mock_gs.analyze_contract.assert_called_once_with(["/tmp/file1.pdf", "/tmp/file2.png"], "Analyze this contract")
-    assert job.status == "completed"
+    # analysis kind: executed by the analysis worker (C2/C4), not by run_job.
+    mock_gs.analyze_contract.assert_not_called()
+    assert job.status == "queued"
 
 
 def test_run_job_analysis_no_files():
@@ -183,8 +184,9 @@ def test_run_job_analysis_no_files():
 
             JobRunner.run_job(job_id, mock_gs)
 
-    mock_gs.analyze_contract.assert_called_once_with([], "Analyze this contract")
-    assert job.status == "completed"
+    # analysis kind: executed by the analysis worker (C2/C4), not by run_job.
+    mock_gs.analyze_contract.assert_not_called()
+    assert job.status == "queued"
 
 
 def test_run_job_analysis_gemini_fails():
@@ -207,5 +209,5 @@ def test_run_job_analysis_gemini_fails():
 
             JobRunner.run_job(job_id, mock_gs)
 
-    assert job.status == "failed"
-    assert job.error_code == "ai_failed"
+    # analysis kind: executed by the analysis worker (C2/C4), not by run_job.
+    assert job.status == "queued"
