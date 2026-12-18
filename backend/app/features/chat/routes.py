@@ -44,7 +44,7 @@ def create_chat():
     session.add(message)
     session.flush()
     
-    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), "analysis")
+    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), "analysis", ",".join(file_paths))
     
     return jsonify({
         "chat_id": str(chat.id),
@@ -88,7 +88,7 @@ def post_message(chat_id):
     session.add(message)
     session.flush()
     
-    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), kind)
+    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), kind, ",".join(file_paths) if file_paths else None)
     
     return jsonify({
         "chat_id": str(chat.id),
