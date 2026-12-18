@@ -4,6 +4,7 @@ import 'package:aqdy/features/auth/l10n/generated/auth_l10n_extension.dart';
 import 'package:aqdy/features/auth/presentation/cubit/auth_form_state.dart';
 import 'package:aqdy/features/auth/presentation/cubit/complete_profile_cubit.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
+import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
 import 'package:aqdy/features/auth/presentation/widgets/profile_fields.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -60,7 +61,7 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
               onGenderChanged: (gender) => setState(() => _gender = gender),
               state: state,
             ),
-            AuthErrorText(state: state),
+            AuthErrorText(l10n.errorText(state.formError)),
             const SizedBox(height: 24),
             AppPrimaryButton(
               label: l10n.completeProfileButton,

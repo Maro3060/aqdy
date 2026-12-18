@@ -5,10 +5,10 @@ import 'package:aqdy/features/auth/presentation/cubit/auth_form_state.dart';
 import 'package:aqdy/features/auth/presentation/cubit/sign_up_cubit.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
+import 'package:aqdy/features/auth/presentation/widgets/email_field.dart';
 import 'package:aqdy/features/auth/presentation/widgets/password_field.dart';
 import 'package:aqdy/features/auth/presentation/widgets/profile_fields.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
-import 'package:aqdy/shared/widgets/app_text_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,19 +76,9 @@ class _SignUpPageState extends State<SignUpPage> {
               state: state,
             ),
             const SizedBox(height: 16),
-            LabeledField(
-              label: l10n.emailLabel,
-              child: AppTextField(
-                controller: _email,
-                hintText: l10n.emailHint,
-                leadingIcon: Icons.mail_outline,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                errorText: l10n.fieldErrorText(
-                  state.fieldError(AuthField.email),
-                ),
-              ),
+            EmailField(
+              controller: _email,
+              errorText: l10n.fieldErrorText(state.fieldError(AuthField.email)),
             ),
             const SizedBox(height: 16),
             PasswordField(
@@ -99,7 +89,7 @@ class _SignUpPageState extends State<SignUpPage> {
               ),
               onSubmitted: busy ? null : (_) => submit(),
             ),
-            AuthErrorText(state: state),
+            AuthErrorText(l10n.errorText(state.formError)),
             const SizedBox(height: 24),
             AppPrimaryButton(
               label: l10n.createAccountButton,

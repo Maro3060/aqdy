@@ -1,7 +1,5 @@
 import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/features/auth/l10n/generated/auth_l10n_extension.dart';
-import 'package:aqdy/features/auth/presentation/cubit/auth_form_state.dart';
-import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -183,18 +181,15 @@ class LabeledField extends StatelessWidget {
   }
 }
 
-/// The form-level error of [state], if any (field errors show on the fields).
+/// A form-level error under the fields, or nothing when [text] is null.
 class AuthErrorText extends StatelessWidget {
-  const AuthErrorText({super.key, required this.state});
+  const AuthErrorText(this.text, {super.key});
 
-  final AuthFormState state;
+  final String? text;
 
   @override
   Widget build(BuildContext context) {
-    final text = switch (state) {
-      AuthFormFailure(:final error) => context.authL10n.errorText(error),
-      _ => null,
-    };
+    final text = this.text;
     if (text == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Padding(
