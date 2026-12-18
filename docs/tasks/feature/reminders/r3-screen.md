@@ -73,7 +73,7 @@ uncommitted changes (`.metadata`, `analysis_options.yaml`, `pubspec.lock`, `web/
 
 Each step ends with: analyze + tests, tick here, commit, push.
 
-- [ ] 1. Task file + reminders ARB pair (EN/AR), generate `RemindersL10n` with `tool/gen_l10n.sh`.
+- [x] 1. Task file + reminders ARB pair (EN/AR), generate `RemindersL10n` with `tool/gen_l10n.sh`.
 - [ ] 2. Domain entities, validation, failure type and repository interface (tests first).
 - [ ] 3. Fake data source, repository implementation and `reminders_injection.dart` (tests first).
 - [ ] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
