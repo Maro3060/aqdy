@@ -1,0 +1,53 @@
+import io
+import os
+import pytest
+from werkzeug.datastructures import FileStorage
+from app.features.chat.services import FilesService, FileValidationError
+
+def test_png_allowed():
+    png_data = b'\x89PNG\r\n\x1a\n' + b'\x00' * 100
+    file = FileStorage(stream=io.BytesIO(png_data), filename='test.png')
+    path = FilesService.validate_and_save_file(file)
+    assert path is not None
+    FilesService.cleanup_file(path)
+
+def test_pdf_allowed():
+    pdf_data = b'%PDF-1.4' + b'\x00' * 100
+    file = FileStorage(stream=io.BytesIO(pdf_data), filename='test.pdf')
+    path = FilesService.validate_and_save_file(file)
+    assert path is not None
+    FilesService.cleanup_file(path)
+
+def test_jpg_allowed():
+    jpg_data = b'\xff\xd8\xff' + b'\x00' * 100
+    file = FileStorage(stream=io.BytesIO(jpg_data), filename='test.jpg')
+    path = FilesService.validate_and_save_file(file)
+    assert path is not None
+    FilesService.cleanup_file(path)
+
+def test_heic_allowed():
+    heic_data = b'\x00\x00\x00 ftypheic' + b'\x00' * 100
+    file = FileStorage(stream=io.BytesIO(heic_data), filename='test.heic')
+    path = FilesService.validate_and_save_file(file)
+    assert path is not None
+    FilesService.cleanup_file(path)
+
+def test_invalid_file_rejected():
+    txt_data = b'this is text'
+    file = FileStorage(stream=io.BytesIO(txt_data), filename='test.txt')
+    with pytest.raises(FileValidationError):
+        FilesService.validate_and_save_file(file)
+
+def test_file_size_exceeded():
+    large_data = b'%PDF-1.4' + b'\x00' * (26 * 1024 * 1024)
+    file = FileStorage(stream=io.BytesIO(large_data), filename='large.pdf')
+    with pytest.raises(FileValidationError, match="size exceeds"):
+        FilesService.validate_and_save_file(file)
+
+def test_cleanup_removes_file():
+    pdf_data = b'%PDF-1.4' + b'\x00' * 100
+    file = FileStorage(stream=io.BytesIO(pdf_data), filename='test.pdf')
+    path = FilesService.validate_and_save_file(file)
+    assert os.path.exists(path)
+    FilesService.cleanup_file(path)
+    assert not os.path.exists(path)
