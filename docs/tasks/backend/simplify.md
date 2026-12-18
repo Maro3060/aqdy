@@ -31,7 +31,7 @@ Run with `GEMINI_API_KEY=dummy` until #31 is fixed (chat raises at import withou
 - [x] 2. config.py: limit defaults from the dataclass fields
 - [x] 3. One feature-package walker for `register_features` and `load_all_models`
 - [x] 4. README: note on `backend/d1-local-scripts`
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -44,4 +44,4 @@ _None._
 
 ## Progress log
 
-- 2026-12-18: plan.
+- 2026-12-18: plan; steps 1-4 (9af8a9b, caaa4d3, a8adc7b, 736b324). 109 core and me tests pass; `alembic check` finds no drift.
