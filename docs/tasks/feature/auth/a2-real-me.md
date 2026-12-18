@@ -49,7 +49,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 1. `ApiProfileDataSource` on `ApiClient` for `GET/PUT /v1/me`.
 - [x] 2. DI picks real or fake; `currentUser` + `AuthSession` + `authRedirect`; `AppRoutes.completeProfile`.
 - [x] 3. Shared wiring: `AppRouter` redirect/refresh, `app.dart`, `main.dart`, `bootstrap.dart`.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
