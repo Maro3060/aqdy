@@ -210,4 +210,7 @@ class ChatL10nEn extends ChatL10n {
   String fileSizeMb(String size) {
     return '$size MB';
   }
+
+  @override
+  String get navChatLabel => 'Chat';
 }

@@ -463,6 +463,12 @@ abstract class ChatL10n {
   /// In en, this message translates to:
   /// **'{size} MB'**
   String fileSizeMb(String size);
+
+  /// Label of the chat item in the bottom navigation bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get navChatLabel;
 }
 
 class _ChatL10nDelegate extends LocalizationsDelegate<ChatL10n> {

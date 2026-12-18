@@ -1,4 +1,6 @@
+import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
+import 'package:aqdy/features/chat/l10n/generated/chat_l10n_extension.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
 import 'package:aqdy/features/chat/presentation/widgets/analysis_message_view.dart';
@@ -8,13 +10,20 @@ import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
 import 'package:aqdy/features/chat/presentation/widgets/demo_attachment_sheet.dart';
 import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
 import 'package:aqdy/features/chat/presentation/widgets/user_message_view.dart';
+import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Chat screen (F1-F3): empty state, streaming analysis card and follow-up
 /// answers. Rendered inside the app shell; needs a [ChatCubit] above it.
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key});
+  const ChatPage({super.key, this.onHistory, this.onRemindMe, this.onSettings});
+
+  /// Bottom-navigation callbacks. The composition root wires these to the
+  /// other features' routes once those land.
+  final VoidCallback? onHistory;
+  final VoidCallback? onRemindMe;
+  final VoidCallback? onSettings;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -71,8 +80,44 @@ class _ChatPageState extends State<ChatPage> {
     FollowUpMessage() => FollowUpMessageView(message),
   };
 
+  void _onNavTap(int index) {
+    switch (index) {
+      case 1:
+        widget.onHistory?.call();
+      case 2:
+        widget.onRemindMe?.call();
+      case 3:
+        widget.onSettings?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final chatL10n = context.chatL10n;
+    final sharedL10n = context.sharedL10n;
+    final navItems = <AppBottomNavItem>[
+      AppBottomNavItem(
+        label: chatL10n.navChatLabel,
+        icon: Icons.chat_bubble_outline,
+        selectedIcon: Icons.chat_bubble,
+      ),
+      AppBottomNavItem(
+        label: sharedL10n.historyLabel,
+        icon: Icons.history_outlined,
+        selectedIcon: Icons.history,
+      ),
+      AppBottomNavItem(
+        label: sharedL10n.remindMeLabel,
+        icon: Icons.alarm_outlined,
+        selectedIcon: Icons.alarm,
+      ),
+      AppBottomNavItem(
+        label: sharedL10n.settingsLabel,
+        icon: Icons.settings_outlined,
+        selectedIcon: Icons.settings,
+      ),
+    ];
+
     return BlocConsumer<ChatCubit, ChatState>(
       listenWhen: (previous, current) =>
           previous.messages != current.messages ||
@@ -119,6 +164,7 @@ class _ChatPageState extends State<ChatPage> {
                       .removeAttachment,
                 ),
               ),
+              AppBottomNav(items: navItems, currentIndex: 0, onTap: _onNavTap),
             ],
           ),
         );

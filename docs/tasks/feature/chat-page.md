@@ -53,7 +53,11 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/bootstrap.dart`, `l
   7. Attachments: MIME check (JPG, PNG, HEIC/HEIF, PDF only) with a clear validation message;
      pending files shown as removable chips. A demo picker sheet stands in for the native picker
      until the G5 file-picker package lands.
-- Skipped (from Skip list and "Differences on every screen"): bottom nav; help (?), "AI PRO"
+  8. Bottom navigation: `AppBottomNav` (Chat, History, Remind me, Settings) under the composer.
+     Requested by the dev on 2026-12-18 as a deviation from `docs/ui-design.md` rule 2 (drawer
+     only); the callbacks are optional and wired by the composition root once the other screens
+     exist. `docs/ui-design.md` was not edited (out of lane).
+- Skipped (from Skip list and "Differences on every screen"): help (?), "AI PRO"
   badge, scan/export/share header icons that G6 owns; model chips ("Gemini Legal 2.5 Flash",
   "KSA Civil Code 2024"); "OCR parsed - 28 clauses"; fairness score /100; "Critical" level (use
   `high` severity); clause numbers in the severity pill; clause card top-end icon; "Aqdy Legal
@@ -75,8 +79,8 @@ Out of scope (explicitly not touching): `lib/app.dart`, `lib/bootstrap.dart`, `l
 - [x] ChatPage: empty state and suggestion chip fills composer without sending; composer send is
       disabled until text or attachment; picking an unsupported file shows the validation
       message and adds nothing; valid file shows a card and send starts the stream; skeleton
-      then analysis card then follow-up bubble render; error card shows localized text; Arabic
-      is RTL; composer stays above the keyboard
+      then analysis card then follow-up bubble render; error card shows localized text; bottom nav
+      shows the four tabs and reports taps; Arabic is RTL; composer stays above the keyboard
 - [x] `tool/gen_l10n.sh --check chat` passes (EN/AR parity + descriptions)
 
 ## Steps / TODO
@@ -91,6 +95,8 @@ Each step ends with: analyze + tests, tick here, commit, push.
       demo attachment picker, error card + widget tests
 - [x] 6. Wiring inside the feature: `chat_injection.dart`, `chat_routes.dart`,
       `chat_preview.dart` for device verification
+- [x] 8. Add `AppBottomNav` to `ChatPage` (Chat, History, Remind me, Settings) on dev request;
+      ARB + generated l10n updated (`navChatLabel`) + widget tests
 - [ ] 7. Verify on emulator (EN + AR, light/dark, typing → streaming → done) — not run on this
       machine: no emulator attached and `android/app/google-services.json` is missing (the app
       cannot boot); `chat_preview.dart` is ready for the dev to run on a device.
@@ -182,3 +188,6 @@ description.
 - 2026-12-18: added `chat_injection.dart`, `chat_routes.dart`, `chat_preview.dart` + tests.
   Checks: `flutter analyze` clean, `flutter test test/features/chat` 49 passed,
   `tool/gen_l10n.sh --check chat` OK. Emulator verification not run (see step 7 note).
+- 2026-12-18: dev requested `AppBottomNav` on the chat page (deviation from `ui-design.md` rule 2).
+  Added optional `onHistory`/`onRemindMe`/`onSettings` callbacks to `ChatPage`, `navChatLabel`
+  (EN/AR), bottom nav under the composer, and widget tests (50 chat tests passing). Not pushed.

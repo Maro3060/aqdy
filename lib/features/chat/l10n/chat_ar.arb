@@ -272,5 +272,9 @@
         "type": "String"
       }
     }
+  },
+  "navChatLabel": "المحادثة",
+  "@navChatLabel": {
+    "description": "Label of the chat item in the bottom navigation bar."
   }
 }

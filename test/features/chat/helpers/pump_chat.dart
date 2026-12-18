@@ -16,6 +16,9 @@ Future<ChatCubit> pumpChat(
   FakeChatRepository repository, {
   String language = 'en',
   EdgeInsets viewInsets = EdgeInsets.zero,
+  VoidCallback? onHistory,
+  VoidCallback? onRemindMe,
+  VoidCallback? onSettings,
 }) async {
   final localeCubit = LocaleCubit(
     MemoryPreferencesStore(),
@@ -30,7 +33,13 @@ Future<ChatCubit> pumpChat(
 
   final page = BlocProvider.value(
     value: cubit,
-    child: const Scaffold(body: ChatPage()),
+    child: Scaffold(
+      body: ChatPage(
+        onHistory: onHistory,
+        onRemindMe: onRemindMe,
+        onSettings: onSettings,
+      ),
+    ),
   );
   final home = viewInsets == EdgeInsets.zero
       ? page
