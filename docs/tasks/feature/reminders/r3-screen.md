@@ -48,7 +48,7 @@ uncommitted changes (`.metadata`, `analysis_options.yaml`, `pubspec.lock`, `web/
 
 ## Tests to write first
 
-- [ ] Domain validation: name required/whitespace/1-100 chars; contract required; date-time must be in the
+- [x] Domain validation: name required/whitespace/1-100 chars; contract required; date-time must be in the
       future; edit patch includes only changed fields (name-only on a sent reminder keeps its past
       `remind_at` out of the PATCH; a changed future date includes `remind_at`).
 - [ ] Repository/data: contracts from `GET /v1/chats`; key dates chain `GET /v1/chats/{id}` (latest
@@ -74,7 +74,7 @@ uncommitted changes (`.metadata`, `analysis_options.yaml`, `pubspec.lock`, `web/
 Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Task file + reminders ARB pair (EN/AR), generate `RemindersL10n` with `tool/gen_l10n.sh`.
-- [ ] 2. Domain entities, validation, failure type and repository interface (tests first).
+- [x] 2. Domain entities, validation, failure type and repository interface (tests first).
 - [ ] 3. Fake data source, repository implementation and `reminders_injection.dart` (tests first).
 - [ ] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
 - [ ] 5. `RemindersPage`, reminder card, form sheet, delete dialog, `reminders_routes.dart` (tests first).
@@ -137,3 +137,5 @@ shared widgets after G6 merges.
 ## Progress log
 
 - 2026-12-18: branch created from `develop` (`07208f2`); plan written.
+- 2026-12-18: step 1 ARB pair + generated `RemindersL10n` (`9baa26a`).
+- 2026-12-18: step 2 domain entities, validation, failure mapping and repository interface.
