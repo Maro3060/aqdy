@@ -3,6 +3,7 @@ import 'package:aqdy/core/di/injection.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/network/api_client.dart';
 import 'package:aqdy/core/network/dio_exception_mapper.dart';
+import 'package:aqdy/core/network/firebase_id_token_provider.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
 import 'package:aqdy/core/services/storage/secure_store.dart';
 import 'package:dio/dio.dart';
@@ -24,6 +25,7 @@ void main() {
 
     expect(getIt.isRegistered<AppConfig>(), isTrue);
     expect(getIt.isRegistered<DioExceptionMapper>(), isTrue);
+    expect(getIt.isRegistered<IdTokenProvider>(), isTrue);
     expect(getIt.isRegistered<Dio>(), isTrue);
     expect(getIt.isRegistered<ApiClient>(), isTrue);
     expect(getIt.isRegistered<PreferencesStore>(), isTrue);
