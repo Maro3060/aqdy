@@ -67,4 +67,25 @@ class SharedL10nEn extends SharedL10n {
 
   @override
   String get voiceInputLabel => 'Voice input';
+
+  @override
+  String get newChatLabel => 'New chat';
+
+  @override
+  String get historyLabel => 'History';
+
+  @override
+  String get notificationsLabel => 'Notifications';
+
+  @override
+  String get remindMeLabel => 'Remind me';
+
+  @override
+  String get settingsLabel => 'Settings';
+
+  @override
+  String get openMenuTooltip => 'Open menu';
+
+  @override
+  String get routeNotFound => 'This page does not exist.';
 }

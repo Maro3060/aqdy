@@ -1,0 +1,130 @@
+import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/shared/widgets/app_header.dart';
+import 'package:aqdy/shared/widgets/app_shell.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/localized_app.dart';
+import '../../helpers/memory_preferences_store.dart';
+
+void main() {
+  Widget shell({
+    LocaleCubit? localeCubit,
+    Widget? history,
+    Widget? profileFooter,
+    VoidCallback? onNewChat,
+    VoidCallback? onNotifications,
+    VoidCallback? onRemindMe,
+    VoidCallback? onSettings,
+  }) {
+    return localizedApp(
+      localeCubit: localeCubit ?? LocaleCubit(MemoryPreferencesStore()),
+      home: AppShell(
+        history: history,
+        profileFooter: profileFooter,
+        onNewChat: onNewChat,
+        onNotifications: onNotifications,
+        onRemindMe: onRemindMe,
+        onSettings: onSettings,
+        child: const Text('chat body'),
+      ),
+    );
+  }
+
+  Future<void> openDrawer(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows the header and body, and opens the drawer slot', (
+    tester,
+  ) async {
+    await tester.pumpWidget(shell(history: const Text('history slot')));
+
+    expect(find.byType(AppHeader), findsOneWidget);
+    expect(find.text('chat body'), findsOneWidget);
+    expect(find.text('history slot'), findsNothing);
+
+    await openDrawer(tester);
+
+    expect(find.text('history slot'), findsOneWidget);
+  });
+
+  testWidgets('drawer runs every navigation callback', (tester) async {
+    var newChat = 0;
+    var notifications = 0;
+    var remindMe = 0;
+    var settings = 0;
+
+    await tester.pumpWidget(
+      shell(
+        onNewChat: () => newChat++,
+        onNotifications: () => notifications++,
+        onRemindMe: () => remindMe++,
+        onSettings: () => settings++,
+      ),
+    );
+
+    Future<void> tapItem(String label) async {
+      await openDrawer(tester);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tapItem('New chat');
+    expect(newChat, 1);
+    await tapItem('Notifications');
+    expect(notifications, 1);
+    await tapItem('Remind me');
+    expect(remindMe, 1);
+    await tapItem('Settings');
+    expect(settings, 1);
+  });
+
+  testWidgets('hides items without a callback and renders the profile footer', (
+    tester,
+  ) async {
+    await tester.pumpWidget(shell(profileFooter: const Text('profile slot')));
+
+    await openDrawer(tester);
+
+    expect(find.text('New chat'), findsNothing);
+    expect(find.text('Notifications'), findsNothing);
+    expect(find.text('Remind me'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
+    expect(find.text('profile slot'), findsOneWidget);
+  });
+
+  testWidgets('works with no slots and no callbacks', (tester) async {
+    await tester.pumpWidget(shell());
+
+    await openDrawer(tester);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('drawer follows Arabic and RTL', (tester) async {
+    final localeCubit = LocaleCubit(MemoryPreferencesStore());
+    await localeCubit.toggle();
+
+    await tester.pumpWidget(
+      shell(
+        localeCubit: localeCubit,
+        onNewChat: () {},
+        onNotifications: () {},
+        onRemindMe: () {},
+        onSettings: () {},
+      ),
+    );
+    await openDrawer(tester);
+
+    expect(
+      Directionality.of(tester.element(find.text('chat body'))),
+      TextDirection.rtl,
+    );
+    expect(find.text('محادثة جديدة'), findsOneWidget);
+    expect(find.text('الإشعارات'), findsOneWidget);
+    expect(find.text('ذكّرني'), findsOneWidget);
+    expect(find.text('الإعدادات'), findsOneWidget);
+  });
+}
