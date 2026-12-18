@@ -221,6 +221,24 @@ void main() {
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
       expect(scaffold.bottomNavigationBar, isNull);
     });
+
+    testWidgets('bottom nav fills to the edge and pads above the system nav', (
+      tester,
+    ) async {
+      // FakeViewPadding is in physical pixels; the test view uses dpr 3, so
+      // 72 px is a 24 dp system navigation inset.
+      tester.view.padding = const FakeViewPadding(bottom: 72);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 72);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+
+      await pumpChat(tester, FakeChatRepository());
+
+      final navRect = tester.getRect(find.byType(AppBottomNav));
+      expect(navRect.bottom, tester.view.physicalSize.height / 3);
+      final labelBottom = tester.getBottomLeft(find.text('Chat')).dy;
+      expect(labelBottom, lessThanOrEqualTo(navRect.bottom - 24));
+    });
   });
 
   group('streaming analysis and follow-up', () {

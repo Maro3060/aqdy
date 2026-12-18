@@ -319,3 +319,9 @@ description.
   `flutter analyze` clean, `flutter test` 318 passed. On the emulator preview: EN has the menu
   at the left and the drawer opens from the left; AR has the menu at the right and the drawer
   opens from the right. Local commit only, not pushed.
+- 2026-12-19: fixed bottom nav vs Android system navigation bar. `ChatPage` wrapped the whole
+  column in `SafeArea`, which lifted the bar off the screen edge instead of letting it own the
+  bottom inset; changed it to `SafeArea(bottom: false)` so `AppBottomNav`
+  (`BottomNavigationBar` viewPadding) extends its surface to the edge and pads its labels above
+  the system nav bar, matching `shared_widgets_preview`. Added a widget test for the system
+  inset geometry (14 chat page tests pass). Not pushed.

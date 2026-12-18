@@ -126,6 +126,10 @@ class _ChatPageState extends State<ChatPage> {
       builder: (context, state) {
         return SafeArea(
           top: false,
+          // The bottom system inset belongs to AppBottomNav: it extends its
+          // surface to the screen edge and pads its labels above the system
+          // navigation bar on its own.
+          bottom: false,
           child: Column(
             children: [
               Expanded(
