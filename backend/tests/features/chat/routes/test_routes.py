@@ -1,8 +1,17 @@
 import io
 import pytest
 import uuid
+import sys
 from unittest.mock import patch, MagicMock
+
+# Patch GeminiService before it is instantiated in routes.py
+sys.modules["app.features.chat.gemini_service"] = MagicMock()
 from app.features.chat.models import Chat, Message, Job
+
+@pytest.fixture(autouse=True)
+def mock_gemini_service():
+    with patch("app.features.chat.routes.gemini_service") as mock:
+        yield mock
 
 @pytest.fixture
 def mock_session():

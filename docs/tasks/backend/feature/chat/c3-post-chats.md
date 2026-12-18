@@ -10,6 +10,11 @@
 - `backend/tests/features/chat/routes/test_routes.py` (tests)
 - `docs/tasks/backend/feature/chat/c3-post-chats.md`
 
+## Verification Details
+- **Passed:** 3/3 tests in `test_routes.py` covering `POST /v1/chats` (success/failure) and `POST /v1/chats/{chat_id}/messages` (success).
+- **Total:** 14/14 tests in `chat` feature pass (including file and gemini services).
+- **Status:** Integrated `GeminiService` into `routes.py`, fixed tests to patch `GeminiService` during collection.
+
 ## Tests to Write First
 - [x] `POST /v1/chats` with files (validation, job trigger, 202 response).
 - [x] `POST /v1/chats/{chat_id}/messages` (validation, job trigger, 202 response).

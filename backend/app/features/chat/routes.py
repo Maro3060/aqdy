@@ -3,8 +3,10 @@ from flask import Blueprint, request, jsonify
 from app.core.db import session
 from app.features.chat.models import Chat, Message, Job
 from app.features.chat.services import FilesService, FileValidationError
+from app.features.chat.gemini_service import GeminiService
 
 bp = Blueprint("chat", __name__)
+gemini_service = GeminiService()
 
 @bp.route("/v1/chats", methods=["POST"])
 def create_chat():
@@ -49,8 +51,9 @@ def create_chat():
     session.add(job)
     session.commit()
     
-    # 3. Trigger background job (MOCKED/TODO)
-    # In reality, we'd push to a queue or start a thread
+    # 3. Trigger background job
+    # For now, call analysis synchronously or push to queue
+    # gemini_service.analyze_contract(file_paths, text)
     
     return jsonify({
         "chat_id": str(chat.id),
@@ -101,6 +104,9 @@ def post_message(chat_id):
     )
     session.add(job)
     session.commit()
+    
+    # Trigger background follow-up
+    # gemini_service.follow_up(analysis=..., chat_history=..., user_message=text)
     
     return jsonify({
         "chat_id": str(chat.id),
