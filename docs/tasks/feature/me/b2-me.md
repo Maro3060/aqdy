@@ -31,7 +31,7 @@ features' code, docs contracts.
 
 ## Tests to write first
 
-- [ ] Settings: defaults, empty = unlimited, bad value fails at startup
+- [x] Settings: defaults, empty = unlimited, bad value fails at startup
 - [ ] `check_and_count`: counts to the limit then `403 plan_limit_reached`; Pro unlimited; new month starts at
       0; limit 0; caller rollback undoes the count; creates a missing user; two concurrent calls with one use
       left -> exactly one passes
@@ -43,7 +43,7 @@ features' code, docs contracts.
 Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 
 - [x] 1. Task file
-- [ ] 2. Plan limit settings in `config.py` (+ tests)
+- [x] 2. Plan limit settings in `config.py` (+ tests)
 - [ ] 3. Real test-database fixtures in `conftest.py`
 - [ ] 4. `services/limits.py`: period, limits, usage, `check_and_count` (+ tests)
 - [ ] 5. `services/profile.py` and `routes.py`: the four endpoints (+ tests)
