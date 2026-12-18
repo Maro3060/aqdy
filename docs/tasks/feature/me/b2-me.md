@@ -44,7 +44,7 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 
 - [x] 1. Task file
 - [x] 2. Plan limit settings in `config.py` (+ tests)
-- [ ] 3. Real test-database fixtures in `conftest.py`
+- [x] 3. Real test-database fixtures in `conftest.py`
 - [ ] 4. `services/limits.py`: period, limits, usage, `check_and_count` (+ tests)
 - [ ] 5. `services/profile.py` and `routes.py`: the four endpoints (+ tests)
 - [ ] 6. `.env.example` and `README.md`
