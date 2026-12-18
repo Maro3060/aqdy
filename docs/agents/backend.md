@@ -12,5 +12,7 @@ in `backend/`.
 - Every endpoint matches `docs/api-contract.md` exactly (paths, fields, error codes); every analysis is validated against `docs/analysis-schema.md`.
 - Settings only from environment variables (`backend/.env` locally). Add each new one to `backend/.env.example` with a placeholder.
 - System prompts live in `backend/prompts/*.md`. Changing a prompt's meaning bumps its `version:` line.
-- Tests with `pytest` in `backend/tests/`, mirroring `backend/app/`. Never call the real Gemini API or a real database from tests: mock them.
+- Tests with `pytest` in `backend/tests/`, mirroring `backend/app/`. Never call the real Gemini API from tests: mock it.
+  Never use the app's database (`DATABASE_URL`). Tests that need Postgres use the `db` fixture: a separate
+  `TEST_DATABASE_URL`, rolled back per test, skipped when it is not set.
 - Add only your own feature's Python packages, pinned, as new lines in `requirements.txt` (new settings: new lines in `.env.example`), and say so in the PR.
