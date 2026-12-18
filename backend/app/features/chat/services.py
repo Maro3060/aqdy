@@ -3,6 +3,40 @@ import uuid
 import tempfile
 from werkzeug.datastructures import FileStorage
 
+from app.core.db import session as db
+from app.features.chat.models import Job
+
+class JobRunner:
+    # In-memory fallback
+    _jobs = {}
+
+    @classmethod
+    def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str) -> Job:
+        job = Job(user_id=user_id, chat_id=chat_id, message_id=message_id, kind=kind)
+        db.add(job)
+        db.commit()
+        cls._jobs[str(job.id)] = job
+        return job
+
+    @classmethod
+    def update_job_status(cls, job_id: str, status: str, error_code: str = None):
+        try:
+            job = db.get(Job, job_id)
+            if job:
+                job.status = status
+                job.error_code = error_code
+                db.commit()
+                cls._jobs[job_id] = job
+                return
+        except:
+            pass
+        
+        # Fallback
+        if job_id in cls._jobs:
+            job = cls._jobs[job_id]
+            job.status = status
+            job.error_code = error_code
+
 class FileValidationError(ValueError):
     pass
 

@@ -1,12 +1,33 @@
 import uuid
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, Response, jsonify, stream_with_context
+import json
+import time
+
 from app.core.db import session
 from app.features.chat.models import Chat, Message, Job
-from app.features.chat.services import FilesService, FileValidationError
+from app.features.chat.services import FilesService, FileValidationError, JobRunner
 from app.features.chat.gemini_service import GeminiService
 
 bp = Blueprint("chat", __name__)
 gemini_service = GeminiService()
+
+@bp.route("/v1/jobs/<uuid:job_id>/events", methods=["GET"])
+def stream_job_events(job_id):
+    def event_stream():
+        while True:
+            job = session.get(Job, job_id)
+            if not job:
+                yield f"data: {json.dumps({'error': 'Job not found'})}\n\n"
+                break
+            
+            yield f"data: {json.dumps({'status': job.status})}\n\n"
+            
+            if job.status in ["completed", "failed"]:
+                break
+            
+            time.sleep(2)  # poll status
+            
+    return Response(stream_with_context(event_stream()), mimetype="text/event-stream")
 
 @bp.route("/v1/chats", methods=["POST"])
 def create_chat():
