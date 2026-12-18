@@ -9,6 +9,7 @@ class ChatAttachment extends Equatable {
     required this.name,
     required this.mimeType,
     required this.sizeBytes,
+    this.sourceUri,
   });
 
   final String name;
@@ -18,6 +19,10 @@ class ChatAttachment extends Equatable {
 
   final int sizeBytes;
 
+  /// Device URI of a file chosen on this phone (`file://` or `content://`).
+  /// Null for attachments that were not picked locally.
+  final String? sourceUri;
+
   /// Lower-cased type without parameters, e.g. `image/jpeg; name=x` ->
   /// `image/jpeg`.
   String get normalizedMimeType => normalizeMimeType(mimeType);
@@ -25,7 +30,7 @@ class ChatAttachment extends Equatable {
   bool get isPdf => normalizedMimeType == 'application/pdf';
 
   @override
-  List<Object?> get props => [name, mimeType, sizeBytes];
+  List<Object?> get props => [name, mimeType, sizeBytes, sourceUri];
 }
 
 String normalizeMimeType(String raw) =>
