@@ -15,6 +15,10 @@ username (`AGENTS.md` section 0.2).
   devs who use them to agree, in their own small `docs/` PR, before code depends on them.
 - Backend layout, cross-feature rules, migrations and the shared backend functions:
   [`architecture.md`](architecture.md), "Flask backend".
+- How each screen looks: [`ui-design.md`](ui-design.md) (Figma frames in [`ui/`](ui/), tokens, shared
+  widgets, per-screen layout, data and what to skip). The **UI** line in your section says which parts
+  are yours. Spec and contract win over the design; anything in the Figma file that is not in
+  `ui-design.md` or `ui/` is ignored.
 
 ## Who owns what
 
@@ -71,10 +75,20 @@ Flutter platform lead. Reviews shared-code proposals and merges PRs.
 4. G4 SSE reader on top of Dio (events in, typed stream out, reconnect). `core/g4-sse`.
 5. G5 packages: file picking, Markdown, local notifications (shows a push while the app is open), FCM token
    handling. `core/g5-packages`.
-6. S1 settings screen: theme, language, account switcher, delete account, payment-method modal (stub);
-   calls `PUT /v1/me`, `DELETE /v1/me`. `feature/settings/s1-settings`.
-7. S2 subscription screen: Standard / Pro tiers, upgrade calls `PUT /v1/me/plan` (payments stubbed).
+6. G6 design: tokens from the Figma frames (light and dark `ColorScheme`, risk colors extension), bundled
+   fonts (Tajawal; IBM Plex Serif headings, Fira Sans body), text theme, shapes; inner-screen header
+   (title and actions set by the route, back arrow, avatar), drawer, `AppFilterChip`, `AppStatusPill`,
+   section card (`ui-design.md`, "Tokens" and "Shared widgets").
+   `core/g6-design`.
+7. S1 settings screen: theme, language, account switcher, delete account, payment-method modal (stub), and
+   the drawer's profile footer; calls `PUT /v1/me`, `DELETE /v1/me`. `feature/settings/s1-settings`.
+8. S2 subscription screen: Standard / Pro tiers, upgrade calls `PUT /v1/me/plan` (payments stubbed).
    `feature/subscription/s2-subscription`.
+
+### UI
+
+Tokens, fonts, shared widgets, the drawer shell and its profile footer; Settings with the payment modal;
+Subscription. `ui-design.md`: "Tokens", "Shared widgets", "Drawer", "Settings", "Subscription".
 
 ### Day 1
 
@@ -105,10 +119,14 @@ In B1 only: the first `models.py` of every backend feature (then each belongs to
    Branch `backend/b1-groundwork`.
 2. B2 Firebase token check, `GET/PUT/DELETE /v1/me`, `PUT /v1/me/plan`, `usage` and
    `check_and_count(user_id, kind)`. `feature/me/b2-me`.
-3. A1 auth screens: login, sign-up, Google sign-in on `firebase_auth`, with a fake profile data source.
-   `feature/auth/a1-screens`.
+3. A1 auth screens: login (with forgot password), sign-up, complete profile, Google sign-in on
+   `firebase_auth`, with a fake profile data source, styled as in `ui-design.md`. `feature/auth/a1-screens`.
 4. A2 auth on the real `/v1/me`. `feature/auth/a2-real-me`.
 5. D1 deploy the shared test backend to Render. `backend/d1-render`.
+
+### UI
+
+Login, Sign up, Complete profile. `ui-design.md`: "Login", "Sign up and complete profile".
 
 ### Day 1
 
@@ -140,6 +158,11 @@ All chat Flask work. No Flutter part.
    `feature/chat/c5-follow-ups`.
 6. C6 `GET /v1/chats/{chat_id}` and `GET /v1/analyses/{analysis_id}`. `feature/chat/c6-read`.
 
+### UI
+
+None. The chat answer card shows the analysis fields as they are (`ui-design.md`, "Chat"): no schema change
+for the design.
+
 ### Day 1
 
 C1 and C2 in a local Flask app of your own (Gemini mocked in tests).
@@ -170,14 +193,20 @@ The whole Flutter chat screen, plus the PDF export endpoint.
 6. F4 export action in the chat screen. `feature/chat/f4-export`.
 7. F5 switch to the real chat endpoints and SSE. `feature/chat/f5-real`.
 
+### UI
+
+The whole chat screen: empty state, messages, the analysis card, skeletons, input bar. `ui-design.md`,
+"Chat".
+
 ### Day 1
 
 P1 (needs nothing), then F1.
 
 ### Waits on
 
-G4 SSE reader and G3 token (hh11909), C3/C4 (amr0khaled) for F5; B1, B2 for P2. Until then: the fake data
-source; `check_and_count` mocked.
+G4 SSE reader and G3 token (hh11909), C3/C4 (amr0khaled) for F5; B1, B2 for P2; G6 (hh11909) for the
+contract title and export button in the header. Until then: the fake data source; `check_and_count`
+mocked; export from the answer card's action row.
 
 ## nesmaelsayed393
 
@@ -194,11 +223,16 @@ History and notifications, both sides. Owns the FCM service that chat and remind
 
 1. H1 `GET /v1/chats` (search, risk and type filters, dates, cursor) and `DELETE /v1/chats/{chat_id}`.
    Reads chat tables; deleting cascades. Branch `feature/history/h1-endpoints`.
-2. H2 history drawer: list, search, filter chips. `feature/history/h2-drawer`.
+2. H2 history drawer: list, search, filter chips, delete. `feature/history/h2-drawer`.
 3. N1 FCM service (`send_to_user`, `add_notification`, exactly as in `architecture.md`) and
    `/v1/devices`. `feature/notifications/n1-fcm-devices`.
 4. N2 `GET /v1/notifications`, read and read-all. `feature/notifications/n2-feed`.
 5. N3 notifications screen, push handling, tapping opens the chat. `feature/notifications/n3-screen`.
+
+### UI
+
+The drawer's history part (search, filter chips, list) and the Notifications screen. `ui-design.md`:
+"Drawer" (item 4), "Notifications".
 
 ### Day 1
 
@@ -228,6 +262,10 @@ Reminders, both sides.
    `feature/reminders/r3-screen`.
 4. R4 outside scheduler calling dispatch on the shared test backend. `feature/reminders/r4-scheduler`.
 
+### UI
+
+Remind me screen and the create/edit modal. `ui-design.md`, "Remind me".
+
 ### Day 1
 
 R3 screen on a fake reminders data source; R1 in a local Flask app of your own.
@@ -254,11 +292,13 @@ flowchart LR
   G1 --> G2
   G1 --> G3 --> G4
   G1 --> G5
+  G2 --> G6
   B1 --> B2
   B1 --> D1
   G1 --> A1
   B2 --> A2
   B2 --> S["S1-S2 settings, subscription"]
+  G6 --> S
   B1 --> C12["C1-C2 files, Gemini"]
   C12 --> C3
   B2 --> C3

@@ -63,6 +63,9 @@ New Chat Button: Resets the active session and returns to Screen 1 (Default View
 
   - Password input field (with visibility toggle).
 
+  - "Forgot password?" link: asks for the email and sends a password-reset email (Firebase Auth; no backend
+    change). Same message whether or not the email has an account.
+
   - Primary Login button.
 
 - Google Authentication:
