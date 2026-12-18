@@ -117,6 +117,12 @@ This includes adding or upgrading packages: dependencies are a shared change. Us
    - If it is not the branch for this task (section 2, e.g. `feature/<feature>/<task>`), first update `develop` (`git checkout develop`, `git pull`), then create and switch to a new branch from it: `git checkout -b feature/<feature>/<task>`. `develop` is the integration branch.
    - If the working tree has uncommitted changes you did not make, **stop and ask**. Do not stash, reset, or discard anything.
 2. **Plan.** Copy `docs/tasks/_TEMPLATE.md` to `docs/tasks/<branch>.md` (use the branch name as the path, e.g. `docs/tasks/feature/auth/login.md`). Fill in the goal, the files you expect to touch (scope declaration), the steps, and a **TODO checklist**. If a needed file falls outside your lane, handle it via section 4 before coding.
+   - **Any task that builds or changes a screen or widget:** first read your screen's section in
+     [`docs/ui-design.md`](docs/ui-design.md) (plus its rules and "Differences on every screen") and open
+     every frame it links in `docs/ui/` (look at the images). Fill the task file's **UI reference**
+     section: the frames, the layout you will build, and the items you skip. `ui-design.md` wins over the
+     frames; anything a frame shows that `ui-design.md` does not list is not built. If something is unclear
+     or missing, ask the dev before coding.
 3. **Tests first.** Write the tests for the task before the implementation, and confirm they fail for the right reason.
 4. **Implement step by step.** After **each** step:
    - run the checks for what you touched (both if both): Flutter: `flutter analyze` and the feature's tests (`flutter test test/features/<feature>/`); backend: `pytest` inside `backend/`;
@@ -168,6 +174,8 @@ lib/features/<feature>/
 
 **UI:**
 
+- Build screens as [`docs/ui-design.md`](docs/ui-design.md) describes them (layout, data, Skip lists), with
+  the frames in `docs/ui/` as the style reference (section 5, step 2).
 - No hardcoded colors, text styles, or user-facing strings. Use `Theme.of(context)` and l10n.
 - RTL-safe widgets: `EdgeInsetsDirectional`, `AlignmentDirectional`, `start`/`end` instead of `left`/`right`.
 - Use skeleton loaders while Markdown/AI responses stream. Keep transitions smooth (60fps target).
@@ -222,6 +230,7 @@ lib/features/<feature>/
 - [ ] Flutter: `flutter analyze` is clean and `flutter test test/features/<feature>/` passes
 - [ ] Backend: `pytest` passes in `backend/`; endpoints match `docs/api-contract.md`
 - [ ] EN and AR strings exist for every new key; no hardcoded strings or colors
+- [ ] Screens match their section in `docs/ui-design.md` (layout, light and dark, LTR and RTL); nothing from its Skip lists was built
 - [ ] TODO checklist fully ticked; all steps committed and pushed
 - [ ] Shared-code proposals (if any) written in the task file and the PR description
 - [ ] Draft PR opened only if the dev asked; never merged
