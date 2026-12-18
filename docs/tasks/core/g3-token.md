@@ -53,6 +53,6 @@ _None._
 - 2026-12-18: branch created from `develop` at `cae959f`; plan written (`94231ac`), pushed.
 - 2026-12-18: tests written first and failed on missing provider/interceptor/constructor.
 - 2026-12-18: implemented ID token provider, interceptor, factory wiring, and lazy DI. Focused tests
-  passed (13) and `flutter analyze` clean.
+  passed (13) and `flutter analyze` clean; committed (`8e833f4`), pushed.
 - 2026-12-18: final checks — `flutter test` passed (155), `flutter analyze` clean,
   `git diff --check` clean.
