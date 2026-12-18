@@ -7,7 +7,7 @@
 
 ## Scope declaration
 - `backend/app/features/chat/services.py`
-- `backend/tests/features/chat/test_files.py`
+- `backend/tests/features/chat/files/test_files.py`
 - `docs/tasks/backend/feature/chat/c1-files.md`
 
 ## Tests to write first
