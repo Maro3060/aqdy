@@ -61,12 +61,12 @@ uncommitted changes (`.metadata`, `analysis_options.yaml`, `pubspec.lock`, `web/
 - [x] `ReminderFormCubit`: create loads contracts; selecting a contract loads suggestions; tapping a
       suggestion prefills name + date while keeping time; edit mode prefills and locks the contract;
       validation errors; submit builds UTC `remind_at`; success and server/network failure states.
-- [ ] Widget tests: screen renders tabs, cards, time pills, linked-contract box opens the chat, kebab
+- [x] Widget tests: screen renders tabs, cards, time pills, linked-contract box opens the chat, kebab
       Edit/Delete, delete confirmation (cancel/confirm), floating Create opens the modal, empty state,
       error + retry; modal create/edit fields, suggestions prefill, validation errors, date/time pickers,
       Create/Save labels, Cancel/close, successful submit refreshes the list; EN and AR (RTL), light and
       dark theme smoke tests.
-- [ ] `tool/gen_l10n.sh --check` passes; generated `RemindersL10n` is registered.
+- [x] `tool/gen_l10n.sh --check` passes; generated `RemindersL10n` is registered.
 
 ## Steps / TODO
 
@@ -76,7 +76,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 2. Domain entities, validation, failure type and repository interface (tests first).
 - [x] 3. Fake data source, repository implementation and `reminders_injection.dart` (tests first).
 - [x] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
-- [ ] 5. `RemindersPage`, reminder card, form sheet, delete dialog, `reminders_routes.dart` (tests first).
+- [x] 5. `RemindersPage`, reminder card, form sheet, delete dialog, `reminders_routes.dart` (tests first).
 - [ ] 6. Definition of done (AGENTS.md section 11), full checks, push.
 
 ## Shared-code proposals
@@ -140,3 +140,5 @@ shared widgets after G6 merges.
 - 2026-12-18: step 2 domain entities, validation, failure mapping and repository interface.
 - 2026-12-18: step 3 fake contract data source, repository impl + tests, DI registration.
 - 2026-12-18: step 4 reminders list + create/edit form cubits, sealed states, DI factories and tests.
+- 2026-12-18: step 5 reminders screen (tabs, paged cards, pills, delete confirmation), create/edit form
+  sheet with key-date suggestions, routes and widget tests; `contractHint` added to both ARB files.

@@ -82,6 +82,9 @@ class RemindersL10nAr extends RemindersL10n {
   String get selectContractLabel => 'اختر العقد';
 
   @override
+  String get contractHint => 'اختر عقدًا من القائمة';
+
+  @override
   String get contractLoading => 'جارٍ تحميل العقود…';
 
   @override

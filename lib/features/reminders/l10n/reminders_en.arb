@@ -89,6 +89,10 @@
   "@selectContractLabel": {
     "description": "Label above the contract selector in the reminder modal."
   },
+  "contractHint": "Pick a contract",
+  "@contractHint": {
+    "description": "Placeholder shown in the contract dropdown before one is chosen."
+  },
   "contractLoading": "Loading contracts…",
   "@contractLoading": {
     "description": "Placeholder while the contract list loads in the reminder modal."

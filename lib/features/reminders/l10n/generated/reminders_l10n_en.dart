@@ -80,6 +80,9 @@ class RemindersL10nEn extends RemindersL10n {
   String get selectContractLabel => 'Select contract';
 
   @override
+  String get contractHint => 'Pick a contract';
+
+  @override
   String get contractLoading => 'Loading contracts…';
 
   @override

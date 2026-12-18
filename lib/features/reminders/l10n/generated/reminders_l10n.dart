@@ -218,6 +218,12 @@ abstract class RemindersL10n {
   /// **'Select contract'**
   String get selectContractLabel;
 
+  /// Placeholder shown in the contract dropdown before one is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a contract'**
+  String get contractHint;
+
   /// Placeholder while the contract list loads in the reminder modal.
   ///
   /// In en, this message translates to:
