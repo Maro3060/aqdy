@@ -38,8 +38,8 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 - [x] 2. Markdown to blocks (`markdown.py`) and the new requirements lines
 - [x] 3. Renderer content (`render.py`, fonts, samples)
 - [x] 4. Encrypted, read-only output
-- [ ] 5. Eyeball check of sample PDFs (agent check done: joining, RTL order, dates, bold, footer; waiting on the dev's Arabic check)
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] 5. Eyeball check of sample PDFs (agent: joining, RTL order, dates, bold, footer; dev approved the Arabic samples)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -57,3 +57,7 @@ _None yet._
   invisible LTR isolate marks, because the bidi algorithm would otherwise show them as 31-01-2027; copied text keeps
   those marks. Fonts are loaded on every render. Unknown enum values raise `KeyError` (the schema check runs first).
   Encryption is AES-128.
+- 2026-12-19: dev approved the sample PDFs; definition of done run (167 tests pass). Note for P2's PR (for F4,
+  Maro3060): saving on the phone needs no storage permission if "Download PDF" opens the system "Save as" dialog
+  (Android Storage Access Framework, iOS Files) and sharing uses the share sheet; this needs packages, so a pubspec
+  proposal.
