@@ -1,10 +1,11 @@
 import uuid
-from flask import Blueprint, request, Response, jsonify
+from flask import Blueprint, request, Response, jsonify, g
 import json
 import time
 
 from sqlalchemy import select
 
+from app.core.auth import require_auth
 from app.core.db import session
 from app.features.chat.models import Chat, Message, Job
 from app.features.chat.services import FilesService, FileValidationError, JobRunner
@@ -14,8 +15,9 @@ bp = Blueprint("chat", __name__)
 gemini_service = GeminiService()
 
 @bp.route("/v1/chats", methods=["POST"])
+@require_auth
 def create_chat():
-    user_id = "test-user" 
+    user_id = g.user_id
     
     text = request.form.get("text")
     files = request.files.getlist("files")
@@ -54,8 +56,9 @@ def create_chat():
     }), 202
 
 @bp.route("/v1/chats/<uuid:chat_id>/messages", methods=["POST"])
+@require_auth
 def post_message(chat_id):
-    user_id = "test-user"
+    user_id = g.user_id
     
     chat = session.get(Chat, chat_id)
     if not chat or chat.user_id != user_id:
@@ -116,6 +119,7 @@ def _follow_up_result(chat_id):
 
 
 @bp.route("/v1/jobs/<uuid:job_id>/events", methods=["GET"])
+@require_auth
 def stream_job_events(job_id):
     def event_stream():
         last_status = None

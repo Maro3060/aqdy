@@ -4,6 +4,8 @@ import uuid
 from datetime import datetime
 from unittest.mock import patch
 
+from firebase_admin import auth as fb_auth
+
 from app.features.chat.models import Chat, Message, Job, Analysis
 
 
@@ -50,7 +52,7 @@ def _mock_execute(mock_session, analysis, history, assistant=None):
     return scalars
 
 
-def test_create_chat_success(client, mock_session, mock_files_service):
+def test_create_chat_success(client, mock_session, mock_files_service, fake_firebase, auth_header):
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
             obj.id = uuid.uuid4()
@@ -62,7 +64,8 @@ def test_create_chat_success(client, mock_session, mock_files_service):
         "files": (io.BytesIO(b"%PDF-1.4 test contract content"), "contract.pdf")
     }
 
-    response = client.post("/v1/chats", data=data, content_type="multipart/form-data")
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
     assert response.status_code == 202
     json_data = response.get_json()
     assert "chat_id" in json_data
@@ -74,23 +77,71 @@ def test_create_chat_success(client, mock_session, mock_files_service):
     assert mock_session.commit.called
 
 
-def test_create_chat_no_files(client):
+def test_create_chat_no_token_401(client, fake_firebase):
+    data = {
+        "text": "Please analyze this contract",
+        "files": (io.BytesIO(b"%PDF-1.4 test contract content"), "contract.pdf")
+    }
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data")
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "unauthorized"
+
+
+def test_create_chat_bad_token_401(client, fake_firebase):
+    fake_firebase.raise_next(fb_auth.InvalidIdTokenError("bad token"))
+    headers = {"Authorization": "Bearer bad-token"}
+    data = {
+        "text": "Please analyze this contract",
+        "files": (io.BytesIO(b"%PDF-1.4 test contract content"), "contract.pdf")
+    }
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                           headers=headers)
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "unauthorized"
+
+
+def test_create_chat_no_files(client, fake_firebase, auth_header):
     data = {
         "text": "Hello without files"
     }
-    response = client.post("/v1/chats", data=data, content_type="multipart/form-data")
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
     assert response.status_code == 400
     assert response.get_json()["code"] == "validation_failed"
 
 
-def test_post_message_follow_up(client, mock_session, mock_gemini_service, mock_files_service):
+def test_post_message_no_token_401(client, fake_firebase):
+    chat_id = uuid.uuid4()
+    data = {
+        "text": "What does section 5 mean?"
+    }
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data,
+                           content_type="multipart/form-data")
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "unauthorized"
+
+
+def test_post_message_bad_token_401(client, fake_firebase):
+    fake_firebase.raise_next(fb_auth.InvalidIdTokenError("bad token"))
+    chat_id = uuid.uuid4()
+    headers = {"Authorization": "Bearer bad-token"}
+    data = {
+        "text": "What does section 5 mean?"
+    }
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data,
+                           content_type="multipart/form-data", headers=headers)
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "unauthorized"
+
+
+def test_post_message_follow_up(client, mock_session, mock_gemini_service, mock_files_service, fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     message_id = uuid.uuid4()
     job_id = uuid.uuid4()
 
-    mock_chat = Chat(id=chat_id, user_id="test-user", title="Test Chat")
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
     mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text="What does section 5 mean?", created_at=datetime(2026, 12, 18, 10, 0, 0))
-    mock_job = Job(id=job_id, user_id="test-user", chat_id=chat_id, message_id=message_id, kind="follow_up")
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="follow_up")
 
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
@@ -105,7 +156,8 @@ def test_post_message_follow_up(client, mock_session, mock_gemini_service, mock_
     data = {
         "text": "What does section 5 mean?"
     }
-    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data")
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
 
     assert response.status_code == 202
     json_data = response.get_json()
@@ -115,14 +167,14 @@ def test_post_message_follow_up(client, mock_session, mock_gemini_service, mock_
     mock_gemini_service.follow_up.assert_called_once()
 
 
-def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_service):
+def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_service, fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     message_id = uuid.uuid4()
     job_id = uuid.uuid4()
 
-    mock_chat = Chat(id=chat_id, user_id="test-user", title="Test Chat")
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
     mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text="What does section 5 mean?", created_at=datetime(2026, 12, 18, 10, 0, 0))
-    mock_job = Job(id=job_id, user_id="test-user", chat_id=chat_id, message_id=message_id, kind="follow_up")
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="follow_up")
 
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
@@ -137,7 +189,8 @@ def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_se
     data = {
         "text": "What does section 5 mean?"
     }
-    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data")
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
 
     assert response.status_code == 202
     json_data = response.get_json()
@@ -146,14 +199,14 @@ def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_se
     mock_gemini_service.follow_up.assert_not_called()
 
 
-def test_post_message_analysis(client, mock_session, mock_files_service):
+def test_post_message_analysis(client, mock_session, mock_files_service, fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     message_id = uuid.uuid4()
     job_id = uuid.uuid4()
 
-    mock_chat = Chat(id=chat_id, user_id="test-user", title="Test Chat")
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
     mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text=None)
-    mock_job = Job(id=job_id, user_id="test-user", chat_id=chat_id, message_id=message_id, kind="analysis")
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="analysis")
 
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
@@ -166,7 +219,8 @@ def test_post_message_analysis(client, mock_session, mock_files_service):
         "text": "Please analyze",
         "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
     }
-    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data")
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
 
     assert response.status_code == 202
     json_data = response.get_json()
@@ -175,12 +229,19 @@ def test_post_message_analysis(client, mock_session, mock_files_service):
     mock_files_service.validate_and_save_file.called
 
 
-def test_sse_follow_up_streams_answer(client, mock_session, mock_gemini_service):
+def test_stream_job_events_no_token_401(client, fake_firebase):
+    job_id = uuid.uuid4()
+    response = client.get(f"/v1/jobs/{job_id}/events")
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "unauthorized"
+
+
+def test_sse_follow_up_streams_answer(client, mock_session, mock_gemini_service, fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     job_id = uuid.uuid4()
     assistant_id = uuid.uuid4()
 
-    mock_job = Job(id=job_id, user_id="test-user", chat_id=chat_id, message_id=job_id, kind="follow_up")
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=job_id, kind="follow_up")
     mock_job.status = "completed"
 
     mock_assistant = Message(id=assistant_id, chat_id=chat_id, role="assistant", kind="follow_up", text="part one part two")
@@ -195,7 +256,7 @@ def test_sse_follow_up_streams_answer(client, mock_session, mock_gemini_service)
     # db.execute(...).scalars().first() -> assistant message for SSE replay
     mock_session.execute.return_value.scalars.return_value.first.return_value = mock_assistant
 
-    response = client.get(f"/v1/jobs/{job_id}/events")
+    response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert "event: answer" in body
