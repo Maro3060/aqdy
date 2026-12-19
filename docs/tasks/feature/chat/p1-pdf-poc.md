@@ -38,7 +38,7 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 - [x] 2. Markdown to blocks (`markdown.py`) and the new requirements lines
 - [x] 3. Renderer content (`render.py`, fonts, samples)
 - [x] 4. Encrypted, read-only output
-- [ ] 5. Eyeball check of sample PDFs (dev checks the Arabic)
+- [ ] 5. Eyeball check of sample PDFs (agent check done: joining, RTL order, dates, bold, footer; waiting on the dev's Arabic check)
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
@@ -52,3 +52,8 @@ _None yet._
 ## Progress log
 
 - 2026-12-19: task file added.
+- 2026-12-19: labels (97ca773), Markdown blocks (413fd8d), renderer (0569e6a), read-only (f40cac7). 167 backend tests pass.
+- 2026-12-19: notes for P2: in Arabic lines, number runs joined by `-` or `+` (dates like 2027-01-31) are wrapped in
+  invisible LTR isolate marks, because the bidi algorithm would otherwise show them as 31-01-2027; copied text keeps
+  those marks. Fonts are loaded on every render. Unknown enum values raise `KeyError` (the schema check runs first).
+  Encryption is AES-128.
