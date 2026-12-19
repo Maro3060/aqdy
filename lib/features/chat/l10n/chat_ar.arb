@@ -243,18 +243,6 @@
   "@removeAttachmentTooltip": {
     "description": "Tooltip of the remove button on a pending attachment chip."
   },
-  "attachSheetTitle": "اختر ملفًا لإرفاقه",
-  "@attachSheetTitle": {
-    "description": "Title of the demo attachment picker sheet."
-  },
-  "attachSheetSubtitle": "منتقي تجريبي إلى أن تُضاف حزمة اختيار الملفات.",
-  "@attachSheetSubtitle": {
-    "description": "Subtitle of the demo attachment picker sheet explaining it is temporary."
-  },
-  "attachSheetCancel": "إلغاء",
-  "@attachSheetCancel": {
-    "description": "Cancel button of the demo attachment picker sheet."
-  },
   "fileSizeKb": "{size} كيلوبايت",
   "@fileSizeKb": {
     "description": "Attachment size under one megabyte, in kilobytes.",

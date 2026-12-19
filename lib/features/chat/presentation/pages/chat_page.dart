@@ -1,5 +1,7 @@
 import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
+import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/l10n/generated/chat_l10n_extension.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
@@ -7,7 +9,6 @@ import 'package:aqdy/features/chat/presentation/widgets/analysis_message_view.da
 import 'package:aqdy/features/chat/presentation/widgets/chat_composer.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_empty_state.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
-import 'package:aqdy/features/chat/presentation/widgets/demo_attachment_sheet.dart';
 import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
 import 'package:aqdy/features/chat/presentation/widgets/user_message_view.dart';
 import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
@@ -17,7 +18,16 @@ import 'package:material_ui/material_ui.dart';
 /// Chat screen (F1-F3): empty state, streaming analysis card and follow-up
 /// answers. Rendered inside the app shell; needs a [ChatCubit] above it.
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key, this.onHistory, this.onRemindMe, this.onSettings});
+  const ChatPage({
+    super.key,
+    required this.attachmentPicker,
+    this.onHistory,
+    this.onRemindMe,
+    this.onSettings,
+  });
+
+  /// Opens the device file browser for the composer's attach button.
+  final AttachmentPicker attachmentPicker;
 
   /// Bottom-navigation callbacks. The composition root wires these to the
   /// other features' routes once those land.
@@ -57,9 +67,15 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _pickAttachment() async {
-    final file = await showDemoAttachmentSheet(context);
-    if (file == null || !mounted) return;
-    context.read<ChatCubit>().attach([file]);
+    final List<ChatAttachment> files;
+    try {
+      files = await widget.attachmentPicker.pickAttachments();
+    } on Exception {
+      // No file browser available or the picker failed: nothing to attach.
+      return;
+    }
+    if (files.isEmpty || !mounted) return;
+    context.read<ChatCubit>().attach(files);
   }
 
   void _scrollToBottom() {

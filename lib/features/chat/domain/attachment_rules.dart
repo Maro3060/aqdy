@@ -13,6 +13,30 @@ const allowedAttachmentMimeTypes = {
   'application/pdf',
 };
 
+/// File-name extensions offered in the device file picker, mapped to the
+/// allowed media types above.
+const attachmentMimeByExtension = <String, String>{
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'png': 'image/png',
+  'heic': 'image/heic',
+  'heif': 'image/heif',
+  'pdf': 'application/pdf',
+};
+
+/// Extensions the picker can filter on, dot-less as the plugin expects.
+List<String> get allowedAttachmentExtensions =>
+    attachmentMimeByExtension.keys.toList(growable: false);
+
+/// Best-effort media type from a file name, for pickers that only report the
+/// name. Unknown extensions map to `application/octet-stream` so
+/// [isAllowedAttachment] rejects them.
+String attachmentMimeTypeForFileName(String fileName) {
+  final dot = fileName.lastIndexOf('.');
+  final extension = dot == -1 ? '' : fileName.substring(dot + 1).toLowerCase();
+  return attachmentMimeByExtension[extension] ?? 'application/octet-stream';
+}
+
 bool isAllowedAttachment(ChatAttachment attachment) =>
     allowedAttachmentMimeTypes.contains(attachment.normalizedMimeType);
 

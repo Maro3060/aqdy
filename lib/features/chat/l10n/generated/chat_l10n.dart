@@ -434,24 +434,6 @@ abstract class ChatL10n {
   /// **'Remove file'**
   String get removeAttachmentTooltip;
 
-  /// Title of the demo attachment picker sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a file to attach'**
-  String get attachSheetTitle;
-
-  /// Subtitle of the demo attachment picker sheet explaining it is temporary.
-  ///
-  /// In en, this message translates to:
-  /// **'Demo picker until the file picker package is added.'**
-  String get attachSheetSubtitle;
-
-  /// Cancel button of the demo attachment picker sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get attachSheetCancel;
-
   /// Attachment size under one megabyte, in kilobytes.
   ///
   /// In en, this message translates to:

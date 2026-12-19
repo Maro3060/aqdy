@@ -2,7 +2,9 @@ import 'package:aqdy/features/chat/chat_injection.dart';
 import 'package:aqdy/features/chat/chat_routes.dart';
 import 'package:aqdy/features/chat/data/datasources/chat_data_source.dart';
 import 'package:aqdy/features/chat/data/datasources/fake_chat_data_source.dart';
+import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
 import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
+import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/core/router/app_routes.dart';
@@ -19,6 +21,7 @@ void main() {
 
     expect(getIt<ChatDataSource>(), isA<FakeChatDataSource>());
     expect(getIt<ChatRepository>(), isA<ChatRepositoryImpl>());
+    expect(getIt<AttachmentPicker>(), isA<FilePickerAttachmentPicker>());
     expect(getIt.isRegistered<ChatCubit>(), isTrue);
     final first = getIt<ChatCubit>();
     final second = getIt<ChatCubit>();

@@ -243,18 +243,6 @@
   "@removeAttachmentTooltip": {
     "description": "Tooltip of the remove button on a pending attachment chip."
   },
-  "attachSheetTitle": "Choose a file to attach",
-  "@attachSheetTitle": {
-    "description": "Title of the demo attachment picker sheet."
-  },
-  "attachSheetSubtitle": "Demo picker until the file picker package is added.",
-  "@attachSheetSubtitle": {
-    "description": "Subtitle of the demo attachment picker sheet explaining it is temporary."
-  },
-  "attachSheetCancel": "Cancel",
-  "@attachSheetCancel": {
-    "description": "Cancel button of the demo attachment picker sheet."
-  },
   "fileSizeKb": "{size} KB",
   "@fileSizeKb": {
     "description": "Attachment size under one megabyte, in kilobytes.",

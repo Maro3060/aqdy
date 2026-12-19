@@ -195,15 +195,6 @@ class ChatL10nAr extends ChatL10n {
   String get removeAttachmentTooltip => 'إزالة الملف';
 
   @override
-  String get attachSheetTitle => 'اختر ملفًا لإرفاقه';
-
-  @override
-  String get attachSheetSubtitle => 'منتقي تجريبي إلى أن تُضاف حزمة اختيار الملفات.';
-
-  @override
-  String get attachSheetCancel => 'إلغاء';
-
-  @override
   String fileSizeKb(String size) {
     return '$size كيلوبايت';
   }

@@ -1,5 +1,6 @@
 import 'package:aqdy/core/di/injection.dart';
 import 'package:aqdy/core/router/app_routes.dart';
+import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +13,7 @@ final List<RouteBase> chatRoutes = [
     path: AppRoutes.chat,
     builder: (context, state) => BlocProvider(
       create: (_) => getIt<ChatCubit>(),
-      child: const ChatPage(),
+      child: ChatPage(attachmentPicker: getIt<AttachmentPicker>()),
     ),
   ),
 ];

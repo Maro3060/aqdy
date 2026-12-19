@@ -1,5 +1,6 @@
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
@@ -38,6 +39,18 @@ const followUpJob = ChatJob(
 );
 
 /// Records sends and answers with queued results and prepared event streams.
+/// Test double for the device file picker: returns [next] and counts calls.
+class FakeAttachmentPicker implements AttachmentPicker {
+  List<ChatAttachment> next = const [];
+  int calls = 0;
+
+  @override
+  Future<List<ChatAttachment>> pickAttachments() async {
+    calls++;
+    return next;
+  }
+}
+
 class FakeChatRepository implements ChatRepository {
   final sendResults = <Result<ChatJob>>[];
   final streams = <String, Stream<ChatEvent>>{};

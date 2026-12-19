@@ -193,15 +193,6 @@ class ChatL10nEn extends ChatL10n {
   String get removeAttachmentTooltip => 'Remove file';
 
   @override
-  String get attachSheetTitle => 'Choose a file to attach';
-
-  @override
-  String get attachSheetSubtitle => 'Demo picker until the file picker package is added.';
-
-  @override
-  String get attachSheetCancel => 'Cancel';
-
-  @override
   String fileSizeKb(String size) {
     return '$size KB';
   }

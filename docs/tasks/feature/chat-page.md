@@ -274,6 +274,31 @@ description.
 +  flutter_markdown_plus: ^1.0.0   # or markdown_widget
 ```
 
+### Proposal: add `file_picker` for the real device file picker
+
+- Status: **applied locally on 2026-12-19 after explicit dev approval** (local commits only,
+  not pushed). PR needs the `shared-change` label. `pubspec.lock` updated by `flutter pub get`
+  and left uncommitted per AGENTS.md; the dev commits it with the shared change.
+- File: `pubspec.yaml` (protected; hh11909). `pubspec.lock` will also update; per AGENTS.md it
+  is not committed, the dev checks/commits it with the shared change.
+- Why: the dev asked for the attach button to open the phone's file manager and pick real files
+  instead of the demo list in `demo_attachment_sheet.dart`. Flutter has no built-in file
+  picker and `pubspec.yaml` has none, so the picker package is a shared dependency change.
+  `file_picker` uses the Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`), so it opens
+  the system file browser / "all files" view with multi-select. Only JPG/JPEG, PNG, HEIC/HEIF
+  and PDF can be attached (product invariant); other picked types still go through the
+  existing client MIME validation and show the localized rejection message.
+- Feature-side follow-up (chat lane, no other shared files): replace
+  `showDemoAttachmentSheet` in `ChatPage._pickAttachment` with a `FilePicker` call, map
+  `PlatformFile` name/size/extension to `ChatAttachment` (MIME from the extension), keep the
+  existing `ChatCubit.attach` validation, remove the demo sheet and its demo-only strings
+  (`attachSheet*`) from the chat ARBs, add tests around the picker adapter.
+
+```diff
+   go_router: ^18.2.1
++  file_picker: ^13.6.3
+```
+
 ## Observed issues (not fixed)
 
 - `AppHeader`/`AppShell` cannot yet take a per-route title/actions or avatar (G6), so the chat
@@ -325,3 +350,10 @@ description.
   (`BottomNavigationBar` viewPadding) extends its surface to the edge and pads its labels above
   the system nav bar, matching `shared_widgets_preview`. Added a widget test for the system
   inset geometry (14 chat page tests pass). Not pushed.
+- 2026-12-19: replaced the demo attachment sheet with the real device file picker after dev
+  approval for the `file_picker` dependency. Added the `AttachmentPicker` contract, the
+  `FilePickerAttachmentPicker` (Android SAF / system document browser, multi-select, JPG/JPEG,
+  PNG, HEIC/HEIF, PDF), `sourceUri` on `ChatAttachment`, extension-to-MIME mapping in
+  `attachment_rules.dart`, DI registration, and injectable fake picker in tests. Removed the
+  demo sheet and its demo-only ARB keys; regenerated chat l10n. Checks: `flutter analyze`
+  clean, `flutter test test/features/chat` 58 passed. Not pushed.

@@ -2,7 +2,7 @@ import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picke
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const lease = PickedDeviceFile(
+  final lease = PickedDeviceFile(
     name: 'Lease.PDF',
     uri: _leaseUri,
     reportedBytes: 1200,
@@ -64,8 +64,8 @@ void main() {
 
 Future<List<PickedDeviceFile>> _none() async => const [];
 
-const _leaseUri = Uri.parse('content://documents/lease');
-const _photoUri = Uri.parse('file:///tmp/page.jpg');
+final _leaseUri = Uri.parse('content://documents/lease');
+final _photoUri = Uri.parse('file:///tmp/page.jpg');
 
 final _photo = PickedDeviceFile(
   name: 'page.jpg',

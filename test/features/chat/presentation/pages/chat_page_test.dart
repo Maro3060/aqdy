@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/features/chat/domain/attachment_rules.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
@@ -52,12 +53,23 @@ const _keyDates = [
   ),
 ];
 
-Future<void> _pickFromSheet(WidgetTester tester, String fileName) async {
+Future<void> _pickFile(
+  WidgetTester tester,
+  FakeAttachmentPicker picker,
+  String fileName, {
+  int sizeBytes = 1258291,
+}) async {
+  picker.next = [
+    ChatAttachment(
+      name: fileName,
+      mimeType: attachmentMimeTypeForFileName(fileName),
+      sizeBytes: sizeBytes,
+    ),
+  ];
+  final callsBefore = picker.calls;
   await tester.tap(find.byIcon(Icons.attach_file));
   await tester.pumpAndSettle();
-  expect(find.text('Choose a file to attach'), findsOneWidget);
-  await tester.tap(find.text(fileName));
-  await tester.pumpAndSettle();
+  expect(picker.calls, callsBefore + 1);
 }
 
 void main() {
@@ -119,14 +131,38 @@ void main() {
       tester,
     ) async {
       final repository = FakeChatRepository();
-      final cubit = await pumpChat(tester, repository);
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
 
-      await _pickFromSheet(tester, 'meeting_notes.docx');
+      await _pickFile(tester, picker, 'meeting_notes.docx');
 
       expect(
         find.text('Only JPG, PNG, HEIC and PDF files are accepted.'),
         findsOneWidget,
       );
+      expect(cubit.state.pendingAttachments, isEmpty);
+      expect(find.byType(InputChip), findsNothing);
+      expect(repository.calls, isEmpty);
+    });
+
+    testWidgets('dismissing the file picker adds nothing', (tester) async {
+      final repository = FakeChatRepository();
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
+
+      final callsBefore = picker.calls;
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+
+      expect(picker.calls, callsBefore + 1);
       expect(cubit.state.pendingAttachments, isEmpty);
       expect(find.byType(InputChip), findsNothing);
       expect(repository.calls, isEmpty);
@@ -140,9 +176,14 @@ void main() {
       final controller = StreamController<ChatEvent>();
       addTearDown(controller.close);
       repository.streams[analysisJob.jobId] = controller.stream;
-      final cubit = await pumpChat(tester, repository);
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
 
-      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
       expect(find.text('lease_agreement.pdf'), findsOneWidget);
       expect(find.text('1.2 MB'), findsOneWidget);
 
@@ -150,7 +191,7 @@ void main() {
       await tester.tap(find.byTooltip('Remove file'));
       await tester.pump();
       expect(cubit.state.pendingAttachments, isEmpty);
-      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
 
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pump();
@@ -250,9 +291,10 @@ void main() {
       final analysisController = StreamController<ChatEvent>();
       addTearDown(analysisController.close);
       repository.streams[analysisJob.jobId] = analysisController.stream;
-      await pumpChat(tester, repository);
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
 
-      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pump();
       await tester.pump();
@@ -362,9 +404,10 @@ void main() {
       repository.sendResults.add(
         const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
       );
-      await pumpChat(tester, repository);
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
 
-      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pumpAndSettle();
 
@@ -385,9 +428,10 @@ void main() {
       final controller = StreamController<ChatEvent>();
       addTearDown(controller.close);
       repository.streams[analysisJob.jobId] = controller.stream;
-      await pumpChat(tester, repository);
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
 
-      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pump();
       await tester.pump();
@@ -411,9 +455,14 @@ void main() {
       repository.sendResults.add(
         const Result.failure(ChatFailure(ChatErrorCode.network)),
       );
-      final cubit = await pumpChat(tester, repository);
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
 
-      await _pickFromSheet(tester, 'lease_agreement.pdf');
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pumpAndSettle();
       expect(

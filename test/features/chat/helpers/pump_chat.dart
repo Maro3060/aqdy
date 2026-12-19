@@ -16,10 +16,12 @@ Future<ChatCubit> pumpChat(
   FakeChatRepository repository, {
   String language = 'en',
   EdgeInsets viewInsets = EdgeInsets.zero,
+  FakeAttachmentPicker? attachmentPicker,
   VoidCallback? onHistory,
   VoidCallback? onRemindMe,
   VoidCallback? onSettings,
 }) async {
+  final picker = attachmentPicker ?? FakeAttachmentPicker();
   final localeCubit = LocaleCubit(
     MemoryPreferencesStore(),
     fallback: Locale(language),
@@ -35,6 +37,7 @@ Future<ChatCubit> pumpChat(
     value: cubit,
     child: Scaffold(
       body: ChatPage(
+        attachmentPicker: picker,
         onHistory: onHistory,
         onRemindMe: onRemindMe,
         onSettings: onSettings,

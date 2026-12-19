@@ -51,6 +51,42 @@ void main() {
       expect(_file(mimeType: 'Application/PDF; x=y').isPdf, isTrue);
       expect(_file(mimeType: 'image/png').isPdf, isFalse);
     });
+
+    test('maps picked file names to allowed MIME types', () {
+      for (final entry in {
+        'lease.pdf': 'application/pdf',
+        'scan.JPG': 'image/jpeg',
+        'page.jpeg': 'image/jpeg',
+        'photo.png': 'image/png',
+        'photo.HEIC': 'image/heic',
+        'photo.heif': 'image/heif',
+      }.entries) {
+        expect(
+          attachmentMimeTypeForFileName(entry.key),
+          entry.value,
+          reason: entry.key,
+        );
+      }
+      expect(
+        attachmentMimeTypeForFileName('notes.docx'),
+        'application/octet-stream',
+      );
+      expect(
+        attachmentMimeTypeForFileName('README'),
+        'application/octet-stream',
+      );
+    });
+
+    test('offers exactly the allowed extensions to the picker', () {
+      expect(
+        allowedAttachmentExtensions
+            .map(
+              (extension) => attachmentMimeTypeForFileName('file.$extension'),
+            )
+            .toSet(),
+        allowedAttachmentMimeTypes,
+      );
+    });
   });
 
   group('validateAttachmentSelection', () {

@@ -9,6 +9,7 @@ import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
 import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/features/chat/data/datasources/fake_chat_data_source.dart';
+import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
 import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
@@ -50,7 +51,9 @@ class _ChatPreview extends StatelessWidget {
           themeMode: ThemeMode.system,
           home: BlocProvider.value(
             value: cubit,
-            child: const AppShell(child: ChatPage()),
+            child: const AppShell(
+              child: ChatPage(attachmentPicker: FilePickerAttachmentPicker()),
+            ),
           ),
         ),
       ),
