@@ -43,6 +43,11 @@ def create_chat():
     if not files:
         raise ApiError(400, "validation_failed", "A new chat must start with files")
 
+    # Count a scan before queueing the analysis job. Runs inside this request's
+    # transaction and does not commit: if anything later fails validation, the
+    # count is rolled back at teardown and costs nothing.
+    check_and_count(user_id, "scan")
+
     file_paths = _save_files(files)
 
     chat = Chat(user_id=user_id, title="New Chat")
@@ -58,15 +63,6 @@ def create_chat():
     session.add(message)
     session.flush()
     
-    # Count a scan before queueing the analysis job. If the monthly limit is
-    # used up, no job is created and temp files are cleaned up.
-    try:
-        check_and_count(user_id, "scan")
-    except ApiError:
-        for path in file_paths:
-            FilesService.cleanup_file(path)
-        raise
-
     job = JobRunner.create_job(
         user_id, str(chat.id), str(message.id), "analysis",
         file_paths=",".join(file_paths),
@@ -98,6 +94,14 @@ def post_message(chat_id):
         raise ApiError(400, "validation_failed", "Text or files required")
 
     kind = "analysis" if files else "follow_up"
+
+    # Count a scan before queueing an analysis job. Follow-ups (no files) do
+    # not count. Runs inside this request's transaction and does not commit:
+    # if anything later fails validation, the count is rolled back at teardown
+    # and costs nothing.
+    if kind == "analysis":
+        check_and_count(user_id, "scan")
+
     file_paths = _save_files(files)
 
     message = Message(
@@ -109,17 +113,6 @@ def post_message(chat_id):
     session.add(message)
     session.flush()
     
-    # Count a scan before queueing an analysis job. Follow-ups (no files) do
-    # not count. If the monthly limit is used up, no job is created and temp
-    # files are cleaned up.
-    if kind == "analysis":
-        try:
-            check_and_count(user_id, "scan")
-        except ApiError:
-            for path in file_paths:
-                FilesService.cleanup_file(path)
-            raise
-
     job = JobRunner.create_job(
         user_id, str(chat.id), str(message.id), kind,
         file_paths=",".join(file_paths) or None,

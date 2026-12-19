@@ -1,5 +1,3 @@
-from typing import Literal
-
 # Mock functions for cross-feature dependencies until owners' code merges.
 # Refer to docs/architecture.md "Shared backend functions" for signatures.
 

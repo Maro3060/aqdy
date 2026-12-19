@@ -192,7 +192,7 @@ def test_create_chat_no_files(client, fake_firebase, auth_header):
 
 
 def test_create_chat_counts_scan(client, mock_session, mock_files_service, mock_gemini_service,
-                                 fake_firebase, auth_header):
+                                 mock_scan_count, fake_firebase, auth_header):
     """check_and_count is called with "scan" when files are attached."""
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
@@ -211,17 +211,16 @@ def test_create_chat_counts_scan(client, mock_session, mock_files_service, mock_
         "text": "Please analyze",
         "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
     }
-    with patch("app.features.chat.routes.check_and_count") as mock_count:
-        response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
-                               headers=auth_header)
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
 
     assert response.status_code == 202
-    mock_count.assert_called_once_with("user-1", "scan")
+    mock_scan_count.assert_called_once_with("user-1", "scan")
 
 
 def test_create_chat_scan_limit_reached_403(client, mock_session, mock_files_service, mock_gemini_service,
-                                            fake_firebase, auth_header):
-    """When the scan limit is reached, no job is created and temp files are cleaned up."""
+                                            mock_scan_count, fake_firebase, auth_header):
+    """When the scan limit is reached, no job is created."""
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
             obj.id = uuid.uuid4()
@@ -231,22 +230,19 @@ def test_create_chat_scan_limit_reached_403(client, mock_session, mock_files_ser
         "text": "Please analyze",
         "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
     }
-    with patch("app.features.chat.routes.check_and_count") as mock_count, \
-         patch("app.features.chat.routes.FilesService.cleanup_file") as mock_cleanup:
-        mock_count.side_effect = ApiError(403, "plan_limit_reached", "Monthly scan limit is used up")
-        response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
-                               headers=auth_header)
+    mock_scan_count.side_effect = ApiError(403, "plan_limit_reached", "Monthly scan limit is used up")
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
 
     assert response.status_code == 403
     assert response.get_json()["error"]["code"] == "plan_limit_reached"
-    mock_count.assert_called_once_with("user-1", "scan")
-    mock_cleanup.assert_called_once_with("/tmp/fake_path")
+    mock_scan_count.assert_called_once_with("user-1", "scan")
     # No job was queued: analyze_contract was never called.
     mock_gemini_service.analyze_contract.assert_not_called()
 
 
 def test_post_message_follow_up_does_not_count_scan(client, mock_session, mock_gemini_service,
-                                                    mock_files_service, fake_firebase, auth_header):
+                                                    mock_scan_count, fake_firebase, auth_header):
     """A follow-up without files does not call check_and_count."""
     chat_id = uuid.uuid4()
     message_id = uuid.uuid4()
@@ -269,14 +265,13 @@ def test_post_message_follow_up_does_not_count_scan(client, mock_session, mock_g
     data = {
         "text": "What does section 5 mean?"
     }
-    with patch("app.features.chat.routes.check_and_count") as mock_count:
-        response = client.post(f"/v1/chats/{chat_id}/messages", data=data,
-                               content_type="multipart/form-data", headers=auth_header)
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data,
+                           content_type="multipart/form-data", headers=auth_header)
 
     assert response.status_code == 202
     json_data = response.get_json()
     assert json_data["kind"] == "follow_up"
-    mock_count.assert_not_called()
+    mock_scan_count.assert_not_called()
 
 
 def test_post_message_no_token_401(client, fake_firebase):
@@ -406,7 +401,44 @@ def test_post_message_analysis(client, mock_session, mock_files_service, mock_ge
     cleanup.assert_called_once_with("/tmp/fake_path")
 
 
-def test_create_chat_too_many_files_400(client, mock_session, mock_files_service, fake_firebase, auth_header):
+def test_post_message_analysis_scan_limit_reached_403(client, mock_session, mock_files_service,
+                                                       mock_gemini_service, mock_scan_count,
+                                                       fake_firebase, auth_header):
+    """When the scan limit is reached on a message with files, no job is created."""
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+
+    mock_session.add.side_effect = mock_add
+    mock_gemini_service.analyze_contract.return_value = {"risk_level": "safe", "contract_type": "other"}
+
+    chat_id = uuid.uuid4()
+    message_id = uuid.uuid4()
+    job_id = uuid.uuid4()
+
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
+    mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text=None,
+                                created_at=datetime(2026, 12, 18, 10, 0, 0))
+
+    mock_session.get.return_value = mock_chat
+
+    data = {
+        "text": "Please analyze",
+        "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
+    }
+    mock_scan_count.side_effect = ApiError(403, "plan_limit_reached", "Monthly scan limit is used up")
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data,
+                           content_type="multipart/form-data", headers=auth_header)
+
+    assert response.status_code == 403
+    assert response.get_json()["error"]["code"] == "plan_limit_reached"
+    mock_scan_count.assert_called_once_with("user-1", "scan")
+    # No job was queued: analyze_contract was never called.
+    mock_gemini_service.analyze_contract.assert_not_called()
+
+
+def test_create_chat_too_many_files_400(client, mock_session, mock_files_service, mock_scan_count,
+                                        fake_firebase, auth_header):
     data = {"files": [(io.BytesIO(b"%PDF-1.4"), f"c{i}.pdf") for i in range(11)]}
     response = client.post("/v1/chats", data=data, content_type="multipart/form-data", headers=auth_header)
     assert response.status_code == 400
@@ -414,7 +446,8 @@ def test_create_chat_too_many_files_400(client, mock_session, mock_files_service
     mock_files_service.validate_and_save_file.assert_not_called()
 
 
-def test_create_chat_invalid_file_type_415(client, mock_session, fake_firebase, auth_header):
+def test_create_chat_invalid_file_type_415(client, mock_session, mock_scan_count,
+                                           fake_firebase, auth_header):
     data = {"files": (io.BytesIO(b"PK\x03\x04 not a contract"), "contract.docx")}
     response = client.post("/v1/chats", data=data, content_type="multipart/form-data", headers=auth_header)
     assert response.status_code == 415
@@ -422,7 +455,8 @@ def test_create_chat_invalid_file_type_415(client, mock_session, fake_firebase, 
     mock_session.add.assert_not_called()
 
 
-def test_create_chat_bad_file_cleans_up_saved_ones(client, mock_session, mock_files_service, fake_firebase, auth_header):
+def test_create_chat_bad_file_cleans_up_saved_ones(client, mock_session, mock_files_service, mock_scan_count,
+                                                    fake_firebase, auth_header):
     from app.features.chat.services import FileValidationError
 
     mock_files_service.validate_and_save_file.side_effect = [
