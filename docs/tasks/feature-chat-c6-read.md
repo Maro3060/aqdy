@@ -32,8 +32,8 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 1. Add `get_chat` and `get_analysis` routes to routes.py
 - [x] 2. Write GET tests in test_routes.py
 - [x] 3. Run chat + core tests, all pass
-- [x] 4. Commit and push `feature/chat/c6-read`
-- [ ] 5. Open PR targeting `develop` (open, not merged — merge needs explicit authorization)
+- [x] 4. Merge origin/develop, resolve conflicts, commit and push `feature/chat/c6-read`
+- [x] 5. Open PR targeting `develop` (open, not merged — merge needs explicit authorization)
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
@@ -47,3 +47,4 @@ None yet.
 ## Progress log
 
 - 2026-12-19: Branch `feature/chat/c6-read` created from origin/develop. Routes + tests implemented; chat 48 passed, core 57 passed, 3 skipped. Committed and pushed.
+- 2026-12-19: Merged origin/develop into `feature/chat/c6-read`, resolved conflicts in routes.py and test_routes.py. chat 65 passed, 2 skipped; core 57 passed, 3 skipped. PR #56 updated (head 98d4ff8), open, not merged.
