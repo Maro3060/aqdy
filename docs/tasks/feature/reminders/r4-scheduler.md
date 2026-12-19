@@ -55,16 +55,20 @@ and R2:
 - The call also wakes the sleeping Render free instance (first request after 15 min idle takes 30-60 s).
 - Logs contain only ids and error types, never reminder names or contract text.
 
-Proposed external scheduler configuration (for the dev to confirm, outside the repo):
+External scheduler configuration (confirmed by the dev on 2026-12-19; job created outside the repo):
 
+- Service: [cron-job.org](https://cron-job.org) (free plan, no account limit for one job)
 - URL: `https://aqdy.onrender.com/internal/reminders/dispatch` (HTTPS only)
 - Method: `POST`, empty body (`Content-Type` is not read by the route)
 - Header: `X-Dispatch-Secret: <REMINDERS_DISPATCH_SECRET from Render settings>`; never put the secret in
   the URL/query string, repo, task file or screenshots
 - Schedule: every 5 minutes *(tunable; docs say "every few minutes (tunable)")*
-- Request timeout: allow 60-90 s if the cron service supports it, because of the Render wake-up; the call
-  itself wakes the server, and the next run handles anything not yet dispatched
-- Service: free cron service chosen by the dev (e.g. cron-job.org); job created and kept outside the repo
+- Timeout: cron-job.org closes the connection after 30 s. If Render is cold (first call after a deploy or
+  restart), that first run may be recorded as a timeout while the call still wakes the server and runs the
+  dispatch; the 5-minute cadence keeps it warm afterwards, so later runs return quickly. Optionally enable
+  cron-job.org's failure email.
+- In the cron-job.org console: create the job with the values above, save, and check "History" for the
+  response body (`{"dispatched": ...}`) and status. The secret stays in the header only.
 
 ## Tests to write first
 
@@ -87,8 +91,8 @@ Each step ends with: checks for what was touched, tick here, commit, push.
 - [ ] 2. Wait for R1 and R2 to merge into `develop` and deploy on Render; backend lead sets
   `REMINDERS_DISPATCH_SECRET` in Render settings; confirm the live endpoint rejects missing/wrong secrets
   (`401`) and accepts the valid secret (`200`).
-- [ ] 3. Create the external free cron job (dev) to POST the dispatch URL every 5 minutes with the
-  `X-Dispatch-Secret` header; record service, schedule and timeout in this file (never the secret).
+- [ ] 3. Create the external cron-job.org job (dev) to POST the dispatch URL every 5 minutes with the
+  `X-Dispatch-Secret` header; record the job's schedule and first runs in this file (never the secret).
 - [ ] 4. Run the end-to-end verification checklist above on the shared test backend, record results and
   observations, tick DoD, commit and push this task branch.
 - [ ] Final: definition of done (AGENTS.md section 11).
@@ -141,3 +145,6 @@ Problems noticed outside the task scope. Reported, not touched.
   `backend/README.md`, `docs/onboarding.md`, and the R2 task doc; confirmed `develop` = `origin/develop` at
   `ebf2dd8`, working tree clean, `backend/.env` ignored, `backend/.venv` present, no existing R4 branch;
   created `feature/reminders/r4-scheduler` from `develop` and wrote this plan.
+- 2026-12-19: Dev chose cron-job.org every 5 minutes for the outside scheduler; recorded its URL, method,
+  header, schedule and the 30 s timeout / Render cold-start behavior above. The job itself is still to be
+  created after R1/R2 merge, the Render deploy, and `REMINDERS_DISPATCH_SECRET` being set on Render.
