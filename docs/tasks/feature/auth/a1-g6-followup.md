@@ -41,19 +41,73 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 1. Tests run under `AppTheme.light`; link color tests (failing)
 - [x] 2. Links use `primary` (forgot password, `SwitchAuthLink`)
 - [x] 3. `GoogleButton` and `AuthCard` drop what the G6 theme now sets
-- [ ] 4. Header proposal written here and in the PR description
+- [x] 4. Header proposal written here and in the PR description
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
 Changes needed in protected paths. Do **not** apply them; the dev decides. Copy these into the PR description.
 
-_Written in step 4._
+### Proposal: restore the auth header in `AppHeader` (hh11909)
+
+- File: `lib/shared/widgets/app_header.dart`
+- Why: since G6 the default (auth) header shows a menu icon where the brand mark was, and the auth
+  screens have no drawer, so it does nothing. The brand title shows only " AI" (`title ?? ' '` lost
+  `appTitle`). `ui-design.md` "Login" item 1: "AQ logo tile + 'Aqdy AI', EN/عربي pill". The class doc
+  already says "Auth header (default): brand mark, title, language switch". Also, the back arrow's tooltip
+  reads `routeNotFound` ("This page does not exist."); Flutter's own back tooltip fits.
+- Checked: applied in a scratch worktree, `test/shared` + `test/features/auth` pass (179), and a check
+  that the auth header has no menu icon and shows "Aqdy" fails before and passes after.
+
+```diff
+--- a/lib/shared/widgets/app_header.dart
++++ b/lib/shared/widgets/app_header.dart
+@@ -65,10 +65,21 @@
+         Builder(
+           builder: (context) => AppHeaderAction(
+             icon: Icons.arrow_back,
+-            tooltip: l10n.routeNotFound,
++            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+             onPressed: onBackTap,
+           ),
+         )
++      else if (showLanguageSwitch)
++        // Auth header: brand mark instead of the menu (no drawer there).
++        Container(
++          width: 40,
++          height: 40,
++          decoration: BoxDecoration(
++            color: colors.primary.withValues(alpha: 0.08),
++            shape: BoxShape.circle,
++          ),
++          child: Icon(brandIcon, size: 20, color: colors.primary),
++        )
+       else
+         Builder(
+           builder: (context) => AppHeaderAction(
+@@ -82,7 +93,7 @@
+     final titleWidget = Expanded(
+       child: Text.rich(
+         TextSpan(
+-          text: title ?? ' ',
++          text: title ?? '${l10n.appTitle} ',
+           children: [
+             if (title == null)
+               TextSpan(
+```
 
 ## Observed issues (not fixed)
 
-_None yet._
+1. G6 (hh11909): no font files are bundled, so IBM Plex Serif, Fira Sans and Tajawal do not render yet
+   (noted in `docs/tasks/core/g6-design.md`).
+2. G6 (hh11909): `elevatedButtonTheme` and `outlinedButtonTheme` set `minimumSize: Size(double.infinity,
+   52)`. Any such button placed in a `Row` or other unbounded width will throw a layout error. The auth
+   buttons sit in full-width columns, so they are fine.
+3. `test/shared/widgets/app_header_test.dart` has no test for the default (auth) mode, which is how the
+   regression above got through.
 
 ## Progress log
 
 - 2026-12-19: branch and plan.
+- 2026-12-19: links back to primary (e04d52b); GoogleButton and AuthCard on the G6 theme (9cb7ec9);
+  header proposal written.
