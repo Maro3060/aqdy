@@ -55,7 +55,7 @@ Each step ends with: backend tests, tick here, commit, push.
 
 - [x] 1. Draft this plan and add failing tests for the FCM service and device endpoints.
 - [x] 2. Implement the notifications Blueprint, device service/routes and FCM service; pass tests.
-- [ ] 3. Final: definition of done (AGENTS.md section 11), update progress log, commit and push.
+- [x] 3. Final: definition of done (AGENTS.md section 11), update progress log, commit and push.
 
 ## Shared-code proposals
 
@@ -71,8 +71,12 @@ _None expected._ N1 uses the public `app.core.auth.firebase_app()` helper from D
   Firebase app uses a no-op credential so token checks work, but pushes cannot be delivered. Local setup is
   documented in `docs/onboarding.md`; no shared config file is changed here.
 - `chat` still calls its local mock `notification_service.py`; replacing that mock with the real shared
-  functions belongs to the `chat` owner (`docs/tasks/feature/notifications/n1-fcm-devices.md` only supplies
-  the shared functions). Likewise `reminders` R2 will call them.
+  functions belongs to the `chat` owner (N1 only supplies the shared functions). Likewise `reminders` R2
+  will call them.
+- Full local backend suite against the PGlite compatibility server: 236 passed, 1 failed. The only failure
+  is the pre-existing environment-only concurrency test
+  `tests/features/me/test_me_limits.py::test_two_concurrent_calls_with_one_use_left_only_one_passes`;
+  excluding it gives 236 passed.
 
 ## Progress log
 
@@ -84,3 +88,6 @@ _None expected._ N1 uses the public `app.core.auth.firebase_app()` helper from D
 - 2026-12-19: Implemented the notifications Blueprint, `/v1/devices` routes, device service and shared
   `fcm.py` (`send_to_user`, `add_notification`). Focused tests: 28 passed. Full backend suite: 236 passed,
   1 failed (the known PGlite-only concurrency test in `tests/features/me/test_me_limits.py`).
+- 2026-12-19: Final checks: `origin/develop...HEAD` diff is only the notifications backend lane and this
+  task file; full suite excluding the PGlite-only concurrency test: 236 passed. No shared-code proposal
+  needed; branch committed and pushed.
