@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
@@ -14,4 +16,7 @@ abstract interface class ChatRepository {
   /// `GET /v1/jobs/{job_id}/events`, parsed into typed events. Stream failures
   /// arrive as a [ChatErrorEvent] so the cubit handles one path.
   Stream<ChatEvent> jobEvents(String jobId);
+
+  /// `GET /v1/analyses/{analysis_id}/pdf`; returns the flattened report bytes.
+  Future<Result<Uint8List>> exportPdf(String analysisId);
 }

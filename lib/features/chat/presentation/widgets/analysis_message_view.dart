@@ -14,9 +14,20 @@ import 'package:material_ui/material_ui.dart';
 /// Assistant answer carrying a full contract analysis, with skeleton blocks
 /// for the parts that have not streamed in yet.
 class AnalysisMessageView extends StatelessWidget {
-  const AnalysisMessageView(this.message, {super.key});
+  const AnalysisMessageView(
+    this.message, {
+    super.key,
+    this.isExporting = false,
+    this.onExportPdf,
+  });
 
   final AnalysisMessage message;
+
+  /// True while the report PDF is downloading or the save dialog is open.
+  final bool isExporting;
+
+  /// Called when the finished analysis's Export PDF action is tapped.
+  final VoidCallback? onExportPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +63,12 @@ class AnalysisMessageView extends StatelessWidget {
           ),
           child: risk == null
               ? const _AnalysisSkeleton()
-              : _AnalysisBody(message: message, risk: risk),
+              : _AnalysisBody(
+                  message: message,
+                  risk: risk,
+                  isExporting: isExporting,
+                  onExportPdf: onExportPdf,
+                ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -68,10 +84,17 @@ class AnalysisMessageView extends StatelessWidget {
 }
 
 class _AnalysisBody extends StatelessWidget {
-  const _AnalysisBody({required this.message, required this.risk});
+  const _AnalysisBody({
+    required this.message,
+    required this.risk,
+    required this.isExporting,
+    required this.onExportPdf,
+  });
 
   final AnalysisMessage message;
   final AnalysisRisk risk;
+  final bool isExporting;
+  final VoidCallback? onExportPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +194,50 @@ class _AnalysisBody extends StatelessWidget {
           const SizedBox(height: 18),
           const ChatSkeletonLines(lines: 4),
         ],
+        if (message.analysisId != null) ...[
+          const SizedBox(height: 18),
+          _ExportActionRow(isExporting: isExporting, onExportPdf: onExportPdf),
+        ],
       ],
+    );
+  }
+}
+
+class _ExportActionRow extends StatelessWidget {
+  const _ExportActionRow({
+    required this.isExporting,
+    required this.onExportPdf,
+  });
+
+  final bool isExporting;
+  final VoidCallback? onExportPdf;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final l10n = context.chatL10n;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: OutlinedButton.icon(
+        onPressed: isExporting ? null : onExportPdf,
+        icon: isExporting
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.download_outlined, size: 18),
+        label: Text(l10n.exportPdf),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.primary,
+          side: BorderSide(color: colors.outlineVariant),
+          shape: const StadiumBorder(),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 18,
+            vertical: 12,
+          ),
+        ),
+      ),
     );
   }
 }

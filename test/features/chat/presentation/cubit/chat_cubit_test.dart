@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
@@ -36,11 +37,13 @@ const _clause = FlaggedClause(
 
 void main() {
   late FakeChatRepository repository;
+  late FakePdfFileSaver saver;
   late ChatCubit cubit;
 
   setUp(() {
     repository = FakeChatRepository();
-    cubit = ChatCubit(repository, now: () => _now);
+    saver = FakePdfFileSaver();
+    cubit = ChatCubit(repository, saver, now: () => _now);
   });
 
   tearDown(() => cubit.close());
@@ -280,6 +283,77 @@ void main() {
       await pumpEventQueue();
       await sending;
       expect(cubit.state.isBusy, isFalse);
+    });
+  });
+
+  group('export pdf', () {
+    final pdfBytes = Uint8List.fromList([37, 80, 68, 70, 45, 49, 46, 52]);
+
+    test('downloads the report and saves it with a pdf file name', () async {
+      repository.exportResults.add(Result.success(pdfBytes));
+
+      final saved = await cubit.exportPdf('analysis-1');
+
+      expect(saved, isTrue);
+      expect(repository.exportCalls, ['analysis-1']);
+      expect(saver.calls.single.fileName, 'aqdy-report-analysis-1.pdf');
+      expect(saver.calls.single.bytes, pdfBytes);
+      expect(cubit.state.isExportingPdf, isFalse);
+      expect(cubit.state.errorCode, isNull);
+    });
+
+    test('shows progress while saving and ignores a second export', () async {
+      repository.exportResults.add(Result.success(pdfBytes));
+      saver.pending = Completer<bool>();
+
+      final exporting = cubit.exportPdf('analysis-1');
+      await pumpEventQueue();
+
+      expect(cubit.state.isExportingPdf, isTrue);
+      expect(await cubit.exportPdf('analysis-1'), isFalse);
+      expect(repository.exportCalls, ['analysis-1']);
+
+      saver.pending!.complete(true);
+      expect(await exporting, isTrue);
+      expect(cubit.state.isExportingPdf, isFalse);
+    });
+
+    test('cancelling the save dialog is not an error', () async {
+      repository.exportResults.add(Result.success(pdfBytes));
+      saver.result = false;
+
+      final saved = await cubit.exportPdf('analysis-1');
+
+      expect(saved, isFalse);
+      expect(cubit.state.isExportingPdf, isFalse);
+      expect(cubit.state.errorCode, isNull);
+    });
+
+    test(
+      'a repository failure sets the mapped error and skips saving',
+      () async {
+        repository.exportResults.add(
+          const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
+        );
+
+        final saved = await cubit.exportPdf('analysis-1');
+
+        expect(saved, isFalse);
+        expect(cubit.state.isExportingPdf, isFalse);
+        expect(cubit.state.errorCode, ChatErrorCode.planLimitReached);
+        expect(saver.calls, isEmpty);
+      },
+    );
+
+    test('a save failure sets unknown and clears the progress flag', () async {
+      repository.exportResults.add(Result.success(pdfBytes));
+      saver.error = Exception('disk full');
+
+      final saved = await cubit.exportPdf('analysis-1');
+
+      expect(saved, isFalse);
+      expect(cubit.state.isExportingPdf, isFalse);
+      expect(cubit.state.errorCode, ChatErrorCode.unknown);
     });
   });
 }

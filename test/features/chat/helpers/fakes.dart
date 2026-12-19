@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
+import 'package:aqdy/features/chat/domain/repositories/pdf_file_saver.dart';
 
 const pdfAttachment = ChatAttachment(
   name: 'lease.pdf',
@@ -57,8 +61,10 @@ class FakeAttachmentPicker implements AttachmentPicker {
 
 class FakeChatRepository implements ChatRepository {
   final sendResults = <Result<ChatJob>>[];
+  final exportResults = <Result<Uint8List>>[];
   final streams = <String, Stream<ChatEvent>>{};
   final calls = <Map<String, Object?>>[];
+  final exportCalls = <String>[];
 
   @override
   Future<Result<ChatJob>> sendMessage({
@@ -73,4 +79,30 @@ class FakeChatRepository implements ChatRepository {
   @override
   Stream<ChatEvent> jobEvents(String jobId) =>
       streams[jobId] ?? const Stream<ChatEvent>.empty();
+
+  @override
+  Future<Result<Uint8List>> exportPdf(String analysisId) async {
+    exportCalls.add(analysisId);
+    return exportResults.removeAt(0);
+  }
+}
+
+/// Test double for the platform save dialog.
+class FakePdfFileSaver implements PdfFileSaver {
+  bool result = true;
+  Object? error;
+  Completer<bool>? pending;
+  final calls = <({String fileName, Uint8List bytes})>[];
+
+  @override
+  Future<bool> savePdf({
+    required String fileName,
+    required Uint8List bytes,
+  }) async {
+    calls.add((fileName: fileName, bytes: bytes));
+    final waiting = pending;
+    if (waiting != null) return waiting.future;
+    if (error != null) throw error!;
+    return result;
+  }
 }

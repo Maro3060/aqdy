@@ -82,26 +82,40 @@ class ChatComposer extends StatelessWidget {
               ],
             ),
           ),
-        if (issue != null)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(bottom: 8),
-            child: Text(
-              l10n.composerIssueText(issue),
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-            ),
-          ),
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
-            final hasContent =
-                value.text.trim().isNotEmpty || pending.isNotEmpty;
-            return AppChatInputBar(
-              controller: controller,
-              hintText: l10n.inputHint,
-              onSend: onSend,
-              onAttach: onAttach,
-              enabled: true,
-              canSend: !state.isBusy && hasContent,
+            final trimmed = value.text.trim();
+            final needsContract = state.chatId == null && pending.isEmpty;
+            final visibleIssue =
+                issue ??
+                (needsContract && trimmed.isNotEmpty
+                    ? ComposerIssue.contractRequired
+                    : null);
+            final hasContent = trimmed.isNotEmpty || pending.isNotEmpty;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (visibleIssue != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: 8),
+                    child: Text(
+                      l10n.composerIssueText(visibleIssue),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.error,
+                      ),
+                    ),
+                  ),
+                AppChatInputBar(
+                  controller: controller,
+                  hintText: l10n.inputHint,
+                  onSend: onSend,
+                  onAttach: onAttach,
+                  enabled: true,
+                  canSend: !state.isBusy && hasContent && !needsContract,
+                ),
+              ],
             );
           },
         ),

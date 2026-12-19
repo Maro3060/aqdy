@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:aqdy/core/error/exceptions.dart';
 import 'package:aqdy/core/network/sse_event.dart';
@@ -20,6 +21,7 @@ class FakeChatDataSource implements ChatDataSource {
   final Duration eventDelay;
 
   final _jobs = <String, List<SseEvent>>{};
+  final _analyses = <String>{};
   int _counter = 0;
 
   String _nextId(String prefix) => '$prefix-${++_counter}';
@@ -57,6 +59,7 @@ class FakeChatDataSource implements ChatDataSource {
     final messageId = _nextId('message');
     final jobId = _nextId('job');
     final analysisId = kind == 'analysis' ? _nextId('analysis') : null;
+    if (analysisId != null) _analyses.add(analysisId);
 
     _jobs[jobId] = kind == 'analysis'
         ? _analysisEvents(messageId: messageId, analysisId: analysisId!)
@@ -86,6 +89,55 @@ class FakeChatDataSource implements ChatDataSource {
       }
       yield event;
     }
+  }
+
+  @override
+  Future<Uint8List> exportAnalysisPdf(String analysisId) async {
+    if (!_analyses.contains(analysisId)) {
+      throw const ServerException('Analysis not found.', statusCode: 404);
+    }
+    return _buildPreviewPdf(analysisId);
+  }
+
+  /// A valid one-page, flattened PDF (no form fields or annotations) used only
+  /// by the fake data source until F5.
+  static Uint8List _buildPreviewPdf(String analysisId) {
+    final safeId = analysisId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '-');
+    final stream =
+        'BT /F1 18 Tf 50 780 Td (Aqdy analysis report - preview) Tj '
+        '0 -28 Td /F1 11 Tf (Analysis ID: $safeId) Tj ET';
+    final objects = <String>[
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
+          '/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+      '<< /Length ${stream.length} >>\nstream\n$stream\nendstream',
+    ];
+    final buffer = StringBuffer('%PDF-1.4\n');
+    final offsets = <int>[];
+    for (var i = 0; i < objects.length; i++) {
+      offsets.add(buffer.length);
+      buffer
+        ..write('${i + 1} 0 obj\n')
+        ..write(objects[i])
+        ..write('\nendobj\n');
+    }
+    final xrefOffset = buffer.length;
+    buffer
+      ..write('xref\n')
+      ..write('0 ${objects.length + 1}\n')
+      ..write('0000000000 65535 f \n');
+    for (final offset in offsets) {
+      buffer.write('${offset.toString().padLeft(10, '0')} 00000 n \n');
+    }
+    buffer
+      ..write('trailer\n')
+      ..write('<< /Size ${objects.length + 1} /Root 1 0 R >>\n')
+      ..write('startxref\n')
+      ..write('$xrefOffset\n')
+      ..write('%%EOF\n');
+    return Uint8List.fromList(buffer.toString().codeUnits);
   }
 
   List<SseEvent> _analysisEvents({

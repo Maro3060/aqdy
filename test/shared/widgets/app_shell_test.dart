@@ -36,6 +36,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('shows a route title in the header when given', (tester) async {
+    await tester.pumpWidget(
+      localizedApp(
+        localeCubit: LocaleCubit(MemoryPreferencesStore()),
+        home: const AppShell(title: 'Settings', child: Text('body')),
+      ),
+    );
+
+    expect(find.text('Settings'), findsOneWidget);
+  });
+
   testWidgets('shows the header and body, and opens the drawer slot', (
     tester,
   ) async {

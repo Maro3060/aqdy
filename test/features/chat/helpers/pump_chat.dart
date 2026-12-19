@@ -17,11 +17,13 @@ Future<ChatCubit> pumpChat(
   String language = 'en',
   EdgeInsets viewInsets = EdgeInsets.zero,
   FakeAttachmentPicker? attachmentPicker,
+  FakePdfFileSaver? pdfFileSaver,
   VoidCallback? onHistory,
   VoidCallback? onRemindMe,
   VoidCallback? onSettings,
 }) async {
   final picker = attachmentPicker ?? FakeAttachmentPicker();
+  final saver = pdfFileSaver ?? FakePdfFileSaver();
   final localeCubit = LocaleCubit(
     MemoryPreferencesStore(),
     fallback: Locale(language),
@@ -29,6 +31,7 @@ Future<ChatCubit> pumpChat(
   addTearDown(localeCubit.close);
   final cubit = ChatCubit(
     repository,
+    saver,
     now: () => DateTime(2026, 12, 18, 10, 42),
   );
   addTearDown(cubit.close);

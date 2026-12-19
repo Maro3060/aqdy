@@ -8,6 +8,7 @@ import 'package:aqdy/core/network/sse_reader.dart';
 import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
 import 'package:aqdy/core/services/storage/secure_store.dart';
+import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,7 @@ void main() {
     expect(getIt.isRegistered<PreferencesStore>(), isTrue);
     expect(getIt.isRegistered<SecureStore>(), isTrue);
     expect(getIt.isRegistered<LocaleCubit>(), isTrue);
+    expect(getIt.isRegistered<ThemeModeCubit>(), isTrue);
     expect(getIt<SecureStore>(), same(getIt<SecureStore>()));
 
     // Reaching this point without BASE_URL proves Dio was not created.

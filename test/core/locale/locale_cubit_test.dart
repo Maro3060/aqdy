@@ -47,6 +47,31 @@ void main() {
     expect(prefs.values[LocaleCubit.storageKey], 'ar');
   });
 
+  test('setLocale switches to a supported locale and saves it', () async {
+    final cubit = LocaleCubit(prefs);
+    addTearDown(cubit.close);
+
+    await cubit.setLocale(const Locale('ar'));
+
+    expect(cubit.state, const Locale('ar'));
+    expect(prefs.values[LocaleCubit.storageKey], 'ar');
+
+    await cubit.setLocale(const Locale('en'));
+
+    expect(cubit.state, const Locale('en'));
+    expect(prefs.values[LocaleCubit.storageKey], 'en');
+  });
+
+  test('setLocale ignores unsupported locales', () async {
+    final cubit = LocaleCubit(prefs);
+    addTearDown(cubit.close);
+
+    await cubit.setLocale(const Locale('fr'));
+
+    expect(cubit.state, const Locale('en'));
+    expect(prefs.values[LocaleCubit.storageKey], isNull);
+  });
+
   test('toggle switches Arabic back to English', () async {
     final cubit = LocaleCubit(prefs, fallback: const Locale('ar'));
 

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:aqdy/core/error/exceptions.dart';
 import 'package:aqdy/features/chat/data/datasources/fake_chat_data_source.dart';
 import 'package:aqdy/features/chat/domain/attachment_rules.dart';
@@ -152,6 +154,36 @@ void main() {
     expect(events, hasLength(1));
     expect(events.single.name, 'error');
     expect(events.single.data['code'], 'not_found');
+  });
+
+  test('exports a flattened read-only PDF for a created analysis', () async {
+    final response = await source.sendMessage(
+      chatId: null,
+      text: 'Review this',
+      attachments: const [pdfAttachment],
+    );
+    final events = await source
+        .jobEvents(response['job_id'] as String)
+        .toList();
+    final analysisId = events.last.data['analysis_id'] as String;
+
+    final bytes = await source.exportAnalysisPdf(analysisId);
+    final text = latin1.decode(bytes);
+
+    expect(text.startsWith('%PDF-'), isTrue);
+    expect(text, contains('%%EOF'));
+    expect(text, isNot(contains('/AcroForm')));
+    expect(text, isNot(contains('/Annots')));
+    expect(text, isNot(contains('/Widget')));
+  });
+
+  test('exporting an unknown analysis fails with not_found', () async {
+    expect(
+      () => source.exportAnalysisPdf('missing'),
+      throwsA(
+        isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+      ),
+    );
   });
 
   test('rejects too many files', () async {

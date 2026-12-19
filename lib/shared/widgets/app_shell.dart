@@ -11,6 +11,7 @@ class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
     required this.child,
+    this.title,
     this.actions = const [],
     this.history,
     this.profileFooter,
@@ -23,6 +24,9 @@ class AppShell extends StatelessWidget {
 
   /// The screen for the current route.
   final Widget child;
+
+  /// Optional inner-screen header title set by the route; null shows the brand.
+  final String? title;
 
   /// Extra header buttons after the drawer opener.
   final List<Widget> actions;
@@ -46,6 +50,7 @@ class AppShell extends StatelessWidget {
     return Scaffold(
       appBar: AppHeader(
         showLanguageSwitch: false,
+        title: title,
         avatar: avatar,
         actions: actions,
       ),
