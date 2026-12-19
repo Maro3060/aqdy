@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aqdy/core/error/exceptions.dart';
 import 'package:aqdy/core/error/failures.dart';
 import 'package:aqdy/core/error/result.dart';
@@ -33,16 +35,24 @@ const sampleProfile = SettingsProfile(
 );
 
 class FakeSettingsDataSource implements SettingsDataSource {
-  SettingsProfile? profile = sampleProfile;
+  FakeSettingsDataSource({SettingsProfile? initialProfile})
+    : profile = initialProfile ?? sampleProfile;
+
+  SettingsProfile? profile;
 
   Object? getError;
   Object? updateError;
   Object? deleteError;
+
+  /// When set, `getMe` waits for this gate before answering.
+  Completer<void>? getGate;
   final calls = <String>[];
 
   @override
   Future<SettingsProfile> getMe() async {
     calls.add('getMe');
+    final gate = getGate;
+    if (gate != null) await gate.future;
     if (getError != null) throw getError!;
     final current = profile;
     if (current == null) {

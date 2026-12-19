@@ -7,6 +7,7 @@ import 'package:aqdy/features/settings/data/datasources/firebase_account_auth.da
 import 'package:aqdy/features/settings/data/datasources/settings_data_source.dart';
 import 'package:aqdy/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:aqdy/features/settings/domain/repositories/settings_repository.dart';
+import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 
@@ -26,5 +27,6 @@ void registerSettingsDependencies(GetIt getIt) {
     )
     ..registerLazySingleton<SettingsRepository>(
       () => SettingsRepositoryImpl(getIt(), getIt(), const FailureMapper()),
-    );
+    )
+    ..registerLazySingleton<SettingsCubit>(() => SettingsCubit(getIt()));
 }

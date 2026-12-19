@@ -5,6 +5,7 @@ import 'package:aqdy/features/settings/data/datasources/api_settings_data_source
 import 'package:aqdy/features/settings/data/datasources/fake_settings_data_source.dart';
 import 'package:aqdy/features/settings/data/datasources/settings_data_source.dart';
 import 'package:aqdy/features/settings/domain/repositories/settings_repository.dart';
+import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:aqdy/features/settings/settings_injection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -27,6 +28,7 @@ void main() {
     expect(getIt<SettingsDataSource>(), isA<FakeSettingsDataSource>());
     expect(getIt.isRegistered<AccountAuth>(), isTrue);
     expect(getIt.isRegistered<SettingsRepository>(), isTrue);
+    expect(getIt.isRegistered<SettingsCubit>(), isTrue);
   });
 
   test('uses the real /v1/me source when BASE_URL is set', () {

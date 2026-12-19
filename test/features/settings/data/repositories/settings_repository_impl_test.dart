@@ -16,11 +16,7 @@ void main() {
   setUp(() {
     source = FakeSettingsDataSource();
     account = FakeAccountAuth();
-    repository = SettingsRepositoryImpl(
-      source,
-      account,
-      const FailureMapper(),
-    );
+    repository = SettingsRepositoryImpl(source, account, const FailureMapper());
   });
 
   test('getProfile returns the source profile', () async {
@@ -35,10 +31,7 @@ void main() {
 
     final result = await repository.getProfile();
 
-    expect(
-      failureOf(result),
-      const SettingsFailure(SettingsErrorCode.network),
-    );
+    expect(failureOf(result), const SettingsFailure(SettingsErrorCode.network));
   });
 
   test('updateLocale calls the source and returns the update', () async {
@@ -61,10 +54,7 @@ void main() {
 
     final result = await repository.deleteAccount();
 
-    expect(
-      failureOf(result),
-      const SettingsFailure(SettingsErrorCode.network),
-    );
+    expect(failureOf(result), const SettingsFailure(SettingsErrorCode.network));
     expect(account.calls, isEmpty);
   });
 
@@ -87,10 +77,7 @@ void main() {
 
     final result = await repository.deleteAccount();
 
-    expect(
-      failureOf(result),
-      const SettingsFailure(SettingsErrorCode.unknown),
-    );
+    expect(failureOf(result), const SettingsFailure(SettingsErrorCode.unknown));
   });
 
   test('signOut calls the account auth', () async {
@@ -105,9 +92,6 @@ void main() {
 
     final result = await repository.signOut();
 
-    expect(
-      failureOf(result),
-      const SettingsFailure(SettingsErrorCode.network),
-    );
+    expect(failureOf(result), const SettingsFailure(SettingsErrorCode.network));
   });
 }

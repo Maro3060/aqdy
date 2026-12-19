@@ -36,7 +36,9 @@ class SettingsRepositoryImpl implements SettingsRepository {
         ),
       );
     } catch (e) {
-      return Result.failure(SettingsFailure(settingsErrorCodeOf(_mapper.map(e))));
+      return Result.failure(
+        SettingsFailure(settingsErrorCodeOf(_mapper.map(e))),
+      );
     }
   }
 
@@ -46,7 +48,9 @@ class SettingsRepositoryImpl implements SettingsRepository {
       await _account.signOut();
       return const Result.success(null);
     } catch (e) {
-      return Result.failure(SettingsFailure(settingsErrorCodeOf(_mapper.map(e))));
+      return Result.failure(
+        SettingsFailure(settingsErrorCodeOf(_mapper.map(e))),
+      );
     }
   }
 
@@ -54,7 +58,9 @@ class SettingsRepositoryImpl implements SettingsRepository {
     try {
       return Result.success(await call());
     } catch (e) {
-      return Result.failure(SettingsFailure(settingsErrorCodeOf(_mapper.map(e))));
+      return Result.failure(
+        SettingsFailure(settingsErrorCodeOf(_mapper.map(e))),
+      );
     }
   }
 }

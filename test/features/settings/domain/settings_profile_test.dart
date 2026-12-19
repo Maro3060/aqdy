@@ -6,7 +6,10 @@ import '../helpers/fakes.dart';
 void main() {
   test('displayName uses the trimmed full name, else the email', () {
     expect(sampleProfile.displayName, 'Sarah Al-Mansoor');
-    expect(sampleProfile.copyWith(fullName: '  ').displayName, sampleProfile.email);
+    expect(
+      sampleProfile.copyWith(fullName: '  ').displayName,
+      sampleProfile.email,
+    );
     expect(
       const SettingsProfile(
         uid: 'uid-1',
@@ -40,11 +43,7 @@ void main() {
   });
 
   test('usage exposes unlimited when the limit is null', () {
-    const unlimited = Usage(
-      period: '2026-12',
-      scans: 4,
-      exports: 2,
-    );
+    const unlimited = Usage(period: '2026-12', scans: 4, exports: 2);
 
     expect(unlimited.scansLimit, isNull);
     expect(unlimited.exportsLimit, isNull);

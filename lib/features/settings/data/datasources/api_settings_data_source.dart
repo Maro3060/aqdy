@@ -16,9 +16,8 @@ class ApiSettingsDataSource implements SettingsDataSource {
   Future<SettingsProfile> getMe() async => _toProfile(await _api.get(_path));
 
   @override
-  Future<SettingsProfile> updateLocale(String locale) async => _toProfile(
-    await _api.put(_path, data: {'locale': locale}),
-  );
+  Future<SettingsProfile> updateLocale(String locale) async =>
+      _toProfile(await _api.put(_path, data: {'locale': locale}));
 
   @override
   Future<void> deleteMe() async {
