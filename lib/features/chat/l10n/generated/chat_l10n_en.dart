@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'chat_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -13,8 +12,7 @@ class ChatL10nEn extends ChatL10n {
   String get emptyGreeting => 'Hello.';
 
   @override
-  String get emptySubtitle =>
-      'Let\'s safeguard your contracts against asymmetric liability and unfair clauses.';
+  String get emptySubtitle => 'Let\'s safeguard your contracts against asymmetric liability and unfair clauses.';
 
   @override
   String get suggestionHiddenClauses => 'Check for hidden exploitation';
@@ -137,8 +135,7 @@ class ChatL10nEn extends ChatL10n {
   String get keyDateEnd => 'End';
 
   @override
-  String get disclaimer =>
-      'Aqdy reviews contracts for risks and is not a substitute for licensed legal advice.';
+  String get disclaimer => 'Aqdy reviews contracts for risks and is not a substitute for licensed legal advice.';
 
   @override
   String get errorTitle => 'Couldn\'t finish';
@@ -159,8 +156,7 @@ class ChatL10nEn extends ChatL10n {
   String get errorFileTooLarge => 'The files are too large for one message';
 
   @override
-  String get errorInvalidFileType =>
-      'Only JPG, PNG, HEIC and PDF files are accepted';
+  String get errorInvalidFileType => 'Only JPG, PNG, HEIC and PDF files are accepted';
 
   @override
   String get errorRateLimited => 'Too many requests. Try again shortly';
@@ -178,8 +174,7 @@ class ChatL10nEn extends ChatL10n {
   String get errorUnknown => 'Something went wrong. Try again';
 
   @override
-  String get attachmentUnsupported =>
-      'Only JPG, PNG, HEIC and PDF files are accepted.';
+  String get attachmentUnsupported => 'Only JPG, PNG, HEIC and PDF files are accepted.';
 
   @override
   String attachmentTooMany(int count) {
@@ -190,6 +185,9 @@ class ChatL10nEn extends ChatL10n {
   String attachmentTooLarge(int size) {
     return 'Attachments can total up to $size MB.';
   }
+
+  @override
+  String get contractRequired => 'Attach a contract (PDF or photo) to start';
 
   @override
   String get removeAttachmentTooltip => 'Remove file';

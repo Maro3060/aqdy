@@ -9,11 +9,10 @@ import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 /// In-memory stand-in for the chat endpoints, used until the real data source
 /// lands (F5).
 ///
-/// Every accepted message starts a job, and the job stream replays schema-shaped
+/// It behaves like the contract: the first message must carry files, every
+/// accepted message starts a job, and the job stream replays schema-shaped
 /// `risk`, `clause`, `key_dates`, `explanation` / `answer`, `done` events.
-/// A message with files starts an analysis job; a text-only message gets a
-/// follow-up answer job. The analysis content is a made-up lease used only for
-/// development.
+/// The analysis content is a made-up lease used only for development.
 class FakeChatDataSource implements ChatDataSource {
   FakeChatDataSource({this.eventDelay = const Duration(milliseconds: 120)});
 
@@ -34,6 +33,12 @@ class FakeChatDataSource implements ChatDataSource {
     final hasText = text != null && text.trim().isNotEmpty;
     if (!hasText && attachments.isEmpty) {
       throw const ServerException('Text or files required.', statusCode: 400);
+    }
+    if (chatId == null && attachments.isEmpty) {
+      throw const ServerException(
+        'A new chat must start with files.',
+        statusCode: 400,
+      );
     }
     if (attachments.any((file) => !isAllowedAttachment(file))) {
       throw const ServerException('Unsupported file type.', statusCode: 415);

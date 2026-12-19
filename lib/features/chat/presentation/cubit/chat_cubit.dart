@@ -67,6 +67,11 @@ class ChatCubit extends Cubit<ChatState> {
     );
     if (trimmed.isEmpty && attachments.isEmpty) return;
 
+    if (state.chatId == null && attachments.isEmpty) {
+      emit(state.copyWith(composerIssue: ComposerIssue.contractRequired));
+      return;
+    }
+
     final userMessage = UserMessage(
       id: _nextLocalId(),
       createdAt: _now(),

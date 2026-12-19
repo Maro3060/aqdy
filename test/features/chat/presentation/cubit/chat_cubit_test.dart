@@ -107,24 +107,13 @@ void main() {
       expect(cubit.state.isBusy, isFalse);
     });
 
-    test('a new chat can send text without a file', () async {
-      repository.sendResults.add(const Result.success(followUpJob));
-      repository.streams[followUpJob.jobId] = Stream.fromIterable(const [
-        ChatDoneEvent(messageId: 'assistant-2'),
-      ]);
+    test('a new chat needs a contract file', () async {
+      await cubit.send(text: 'Check this');
 
-      await cubit.send(text: ' Check this ');
-
-      expect(repository.calls.single['chatId'], isNull);
-      expect(repository.calls.single['text'], 'Check this');
-      expect(repository.calls.single['attachments'], const []);
-      expect(cubit.state.chatId, 'chat-1');
-      expect(cubit.state.composerIssue, isNull);
+      expect(repository.calls, isEmpty);
+      expect(cubit.state.messages, isEmpty);
+      expect(cubit.state.composerIssue, ComposerIssue.contractRequired);
       expect(cubit.state.isBusy, isFalse);
-      final user = cubit.state.messages.first as UserMessage;
-      expect(user.text, 'Check this');
-      expect(user.attachments, const []);
-      expect(cubit.state.messages.last, isA<FollowUpMessage>());
     });
 
     test('a failed send keeps the user message and sets the code', () async {

@@ -337,10 +337,6 @@ description.
   Google Drive root when the Drive app is installed and signed in with a registered
   DocumentsProvider. The test emulator has Drive installed but not registered, so only local
   roots appear there.
-- Text-only new chats are now allowed by the app at dev request (2026-12-19), but the backend
-  route `backend/app/features/chat/routes.py` and `docs/api-contract.md` still reject a new chat
-  without files (`validation_failed`). Those are out of the chat lane; the backend/contract
-  need the matching change before the real API accepts a text-only first message.
 - `AppRouter` falls back to the blank placeholder for `/chat/:id`; reopening a saved chat
   (`GET /v1/chats/{chat_id}` + `GET /v1/analyses/{analysis_id}`) is a later task.
 
@@ -405,12 +401,3 @@ description.
   "Open from" roots show only local storage (no Google Drive root) because the Drive app is not
   signed in / has no DocumentsProvider registered there; it appears on a device with Drive set
   up. Not pushed.
-- 2026-12-19: dev asked to allow sending text without an attachment. Removed the new-chat
-  contract requirement from `ChatCubit.send`, `ChatPage._send` (no longer keeps text blocked),
-  `FakeChatDataSource` (a text-only message starts a follow-up answer job), and dropped the
-  now-unused `ComposerIssue.contractRequired` + `contractRequired` ARB key (EN/AR + regenerated
-  l10n). Updated cubit/data-source/widget tests. Checks: `flutter analyze` clean,
-  `flutter test test/features/chat` 64 passed, full `flutter test` 332 passed. Emulator preview:
-  typed "Review lease" in a new chat with no attachment, tapped send, the user bubble and the
-  answer rendered and the composer cleared. Backend route and `docs/api-contract.md` still
-  require files for a new chat (noted under Observed issues). Not pushed.
