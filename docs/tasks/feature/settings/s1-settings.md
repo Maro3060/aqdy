@@ -64,8 +64,8 @@ processing, device-token cleanup on sign out (G5), backend changes, docs contrac
 
 Each step ends with: analyze + tests, tick here, commit, push.
 
-- [ ] 1. Task file and scope declaration
-- [ ] 2. Core support: `ThemeModeCubit`, `LocaleCubit.setLocale`, `AppShell.title` (tests first)
+- [x] 1. Task file and scope declaration
+- [x] 2. Core support: `ThemeModeCubit`, `LocaleCubit.setLocale`, `AppShell.title` (tests first)
 - [ ] 3. Settings domain/data/repository + DI + tests (fake and real `/v1/me` sources, account auth)
 - [ ] 4. Settings l10n (EN/AR) and generation
 - [ ] 5. Settings cubit + widgets + page + payment/account modals + tests
@@ -83,3 +83,4 @@ None (all touched paths are in the hh11909 lane: settings, core, shared widgets,
 ## Progress log
 
 - 2026-12-19: Branch created from `develop` (after pulling `origin/develop`), plan written.
+- 2026-12-19: Added `ThemeModeCubit` (core + DI + bootstrap load), `LocaleCubit.setLocale`, `AppShell.title`, with tests.

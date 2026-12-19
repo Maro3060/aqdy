@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:aqdy/core/di/injection.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/services/notifications/push_service.dart';
+import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:aqdy/features/auth/auth_injection.dart';
 
 Future<void> bootstrap(Widget Function() builder) async {
@@ -44,8 +45,9 @@ Future<void> bootstrap(Widget Function() builder) async {
   registerAuthDependencies(getIt);
   await getIt<PushService>().start();
 
-  // 5. Saved app language, so the first frame is already in it.
+  // 5. Saved app language and theme, so the first frame is already in them.
   await getIt<LocaleCubit>().load();
+  await getIt<ThemeModeCubit>().load();
 
   runApp(builder());
 }

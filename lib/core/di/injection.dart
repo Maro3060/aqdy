@@ -20,6 +20,7 @@ import 'package:aqdy/core/services/storage/flutter_secure_store.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
 import 'package:aqdy/core/services/storage/secure_store.dart';
 import 'package:aqdy/core/services/storage/shared_preferences_store.dart';
+import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -91,6 +92,9 @@ Future<void> configureCoreDependencies() async {
           ? const Locale('ar')
           : const Locale('en'),
     ),
+  );
+  getIt.registerLazySingleton<ThemeModeCubit>(
+    () => ThemeModeCubit(getIt<PreferencesStore>()),
   );
   // Register storage, logging, notification, and preference services here
   // after their implementations are added.

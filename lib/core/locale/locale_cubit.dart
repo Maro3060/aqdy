@@ -26,11 +26,14 @@ class LocaleCubit extends Cubit<Locale> {
   }
 
   /// Switches between English and Arabic and saves the choice.
-  Future<void> toggle() async {
-    final next = state.languageCode == 'ar'
-        ? const Locale('en')
-        : const Locale('ar');
-    emit(next);
-    await _preferences.setString(storageKey, next.languageCode);
+  Future<void> toggle() => setLocale(
+    state.languageCode == 'ar' ? const Locale('en') : const Locale('ar'),
+  );
+
+  /// Switches to a supported locale and saves the choice.
+  Future<void> setLocale(Locale locale) async {
+    if (!supportedLocales.contains(locale)) return;
+    emit(locale);
+    await _preferences.setString(storageKey, locale.languageCode);
   }
 }
