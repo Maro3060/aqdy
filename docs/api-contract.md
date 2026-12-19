@@ -222,7 +222,10 @@ builds the visible text from `type` with l10n.
 ### Push (FCM)
 
 - `POST /v1/devices` body `{"token": "fcm-token", "platform": "android | ios"}` -> `204`. Call after login
-  and whenever FCM gives a new token. `DELETE /v1/devices/{token}` on logout -> `204`.
+  and whenever FCM gives a new token. If the token is already registered to another user (someone else
+  logged in on that phone), it moves to the caller: the other user stops getting pushes there.
+  `DELETE /v1/devices/{token}` on logout -> `204`. It deletes the token only if it is the caller's; an
+  unknown token or another user's token also gets `204` and nothing changes.
 - Push payload: a visible notification (text in the user's `locale`) plus data
   `{"type": "analysis_done", "chat_id": "uuid", "notification_id": "uuid"}`. Tapping it opens that chat.
   Reminder pushes: see Reminders.
