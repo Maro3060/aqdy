@@ -24,7 +24,7 @@ None.
 
 ## Tests to write first
 
-- [ ] Labels: every enum value has an EN and AR label (never the raw value); enum values match the schema.
+- [x] Labels: every enum value has an EN and AR label (never the raw value); enum values match the schema.
 - [ ] Markdown: headings, lists, paragraphs; bold kept, other markup stripped; `--` / `__` stay literal.
 - [ ] Render: valid PDF; Arabic title and AR labels; EN labels; EN labels over an AR contract; empty lists;
   party balance by index and out of range; long content breaks pages; footer disclaimer; bad `lang` raises.
@@ -34,7 +34,7 @@ None.
 
 Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 
-- [ ] 1. EN/AR labels (`labels.py`)
+- [x] 1. EN/AR labels (`labels.py`)
 - [ ] 2. Markdown to blocks (`markdown.py`) and the new requirements lines
 - [ ] 3. Renderer content (`render.py`, fonts, samples)
 - [ ] 4. Encrypted, read-only output
