@@ -70,7 +70,12 @@ class _AppState extends State<App> {
       );
     },
     standaloneRoutes: authRoutes,
-    shellRoutes: settingsRoutes,
+    shellRoutes: widget.settingsCubit != null && widget.themeModeCubit != null
+        ? settingsRoutes(
+            settingsCubit: widget.settingsCubit!,
+            themeModeCubit: widget.themeModeCubit!,
+          )
+        : const [],
     redirect: widget.authSession.redirect,
     refreshListenable: widget.authSession,
     unknownRouteBuilder: (context, state) => const _UnknownRouteScreen(),
@@ -100,7 +105,7 @@ class _AppState extends State<App> {
     final settings = widget.settingsCubit;
     if (settings == null) return;
     if (widget.authSession.isSignedIn) {
-      settings.loadIfNeeded();
+      settings.load();
     } else {
       settings.reset();
     }

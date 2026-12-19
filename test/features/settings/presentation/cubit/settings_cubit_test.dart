@@ -114,7 +114,7 @@ void main() {
 
     expect(ok, isTrue);
     expect(source.calls, ['getMe', 'deleteMe']);
-    expect(account.calls, ['deleteAccount']);
+    expect(account.calls, ['isSignedInRecently', 'deleteAccount']);
     expect(cubit.state.profile, isNull);
     expect(cubit.state.actionError, isNull);
   });
@@ -141,7 +141,7 @@ void main() {
 
     expect(ok, isFalse);
     expect(cubit.state.actionError, SettingsErrorCode.network);
-    expect(account.calls, isEmpty);
+    expect(account.calls, ['isSignedInRecently']);
   });
 
   test('signOut signs the account out and clears the profile', () async {

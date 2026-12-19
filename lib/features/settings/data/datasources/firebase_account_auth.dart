@@ -12,6 +12,15 @@ class FirebaseAccountAuth implements AccountAuth {
   Future<void> signOut() => _auth.signOut();
 
   @override
+  Future<bool> isSignedInRecently({Duration within = const Duration(minutes: 5)}) async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    final lastSignIn = user.metadata.lastSignInTime;
+    if (lastSignIn == null) return false;
+    return DateTime.now().difference(lastSignIn) <= within;
+  }
+
+  @override
   Future<void> deleteAccount() async {
     final user = _auth.currentUser;
     if (user == null) {

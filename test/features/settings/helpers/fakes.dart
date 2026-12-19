@@ -80,12 +80,19 @@ class FakeSettingsDataSource implements SettingsDataSource {
 class FakeAccountAuth implements AccountAuth {
   Object? signOutError;
   Object? deleteError;
+  bool signedInRecently = true;
   final calls = <String>[];
 
   @override
   Future<void> signOut() async {
     calls.add('signOut');
     if (signOutError != null) throw signOutError!;
+  }
+
+  @override
+  Future<bool> isSignedInRecently({Duration within = const Duration(minutes: 5)}) async {
+    calls.add('isSignedInRecently');
+    return signedInRecently;
   }
 
   @override

@@ -205,7 +205,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(harness.source.calls, ['getMe', 'deleteMe']);
-    expect(harness.account.calls, ['deleteAccount']);
+    expect(harness.account.calls, ['isSignedInRecently', 'deleteAccount']);
     expect(find.text('Delete account?'), findsNothing);
   });
 

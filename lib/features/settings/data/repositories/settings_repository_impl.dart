@@ -24,6 +24,12 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<Result<void>> deleteAccount() async {
     try {
+      final recent = await _account.isSignedInRecently();
+      if (!recent) {
+        return const Result.failure(
+          SettingsFailure(SettingsErrorCode.reauthRequired),
+        );
+      }
       await _source.deleteMe();
       await _account.deleteAccount();
       return const Result.success(null);

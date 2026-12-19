@@ -33,7 +33,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
-    context.read<SettingsCubit>().loadIfNeeded();
+    context.read<SettingsCubit>().load();
   }
 
   Future<void> _switchAccount(SettingsProfile profile) async {
@@ -46,10 +46,12 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _setLocale(String code) async {
-    final localeCubit = context.read<LocaleCubit>();
     final settingsCubit = context.read<SettingsCubit>();
-    await localeCubit.setLocale(Locale(code));
-    await settingsCubit.updateLocale(code);
+    final ok = await settingsCubit.updateLocale(code);
+    if (ok && mounted) {
+      final localeCubit = context.read<LocaleCubit>();
+      await localeCubit.setLocale(Locale(code));
+    }
   }
 
   Future<void> _confirmDeleteAccount() async {

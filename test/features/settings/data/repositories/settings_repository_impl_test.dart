@@ -46,7 +46,7 @@ void main() {
 
     expect(result, isA<Success<void>>());
     expect(source.calls, ['deleteMe']);
-    expect(account.calls, ['deleteAccount']);
+    expect(account.calls, ['isSignedInRecently', 'deleteAccount']);
   });
 
   test('deleteAccount stops if deleting backend data fails', () async {
@@ -55,7 +55,7 @@ void main() {
     final result = await repository.deleteAccount();
 
     expect(failureOf(result), const SettingsFailure(SettingsErrorCode.network));
-    expect(account.calls, isEmpty);
+    expect(account.calls, ['isSignedInRecently']);
   });
 
   test('deleteAccount reports reauthentication required', () async {
