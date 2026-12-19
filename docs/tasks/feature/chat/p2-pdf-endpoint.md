@@ -25,19 +25,19 @@ None.
 
 ## Tests to write first
 
-- [ ] No token: 401.
-- [ ] Unknown id, malformed id, another user's analysis: 404, and no export counted.
-- [ ] Own analysis: 200, `application/pdf`, starts with `%PDF-`, `Content-Disposition: attachment`,
+- [x] No token: 401.
+- [x] Unknown id, malformed id, another user's analysis: 404, and no export counted.
+- [x] Own analysis: 200, `application/pdf`, starts with `%PDF-`, `Content-Disposition: attachment`,
   `Cache-Control: no-store`; one export counted.
-- [ ] `Accept-Language: ar` gives Arabic labels; `en` and a missing header give English labels.
-- [ ] Export limit used up: 403 `plan_limit_reached`, count unchanged.
-- [ ] Renderer fails: 500 `internal`, no export counted.
+- [x] `Accept-Language: ar` gives Arabic labels; `en` and a missing header give English labels.
+- [x] Export limit used up: 403 `plan_limit_reached`, count unchanged.
+- [x] Renderer fails: 500 `internal`, no export counted.
 
 ## Steps / TODO
 
 Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 
-- [ ] 1. Route tests (failing first)
+- [x] 1. Route tests (failing first)
 - [ ] 2. Blueprint, route and export service
 - [ ] Final: definition of done (AGENTS.md section 11)
 
