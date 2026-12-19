@@ -510,7 +510,7 @@ def test_get_chat_missing_404(client, mock_session, fake_firebase, auth_header):
     mock_session.get.side_effect = lambda cls, ident: None
     response = client.get(f"/v1/chats/{chat_id}", headers=auth_header)
     assert response.status_code == 404
-    assert response.get_json()["code"] == "not_found"
+    assert response.get_json()["error"]["code"] == "not_found"
 
 
 def test_get_chat_other_user_404(client, mock_session, fake_firebase, auth_header):
@@ -519,7 +519,7 @@ def test_get_chat_other_user_404(client, mock_session, fake_firebase, auth_heade
     mock_session.get.side_effect = lambda cls, ident: mock_chat if cls is Chat else None
     response = client.get(f"/v1/chats/{chat_id}", headers=auth_header)
     assert response.status_code == 404
-    assert response.get_json()["code"] == "not_found"
+    assert response.get_json()["error"]["code"] == "not_found"
 
 
 def test_get_chat_no_token_401(client, fake_firebase):
@@ -535,7 +535,7 @@ def test_get_analysis_own_200(client, mock_session, fake_firebase, auth_header):
     mock_analysis = Analysis(
         id=analysis_id, chat_id=chat_id, message_id=uuid.uuid4(),
         schema_version="1", prompt_version="v1",
-        data={"risk_level": "caution", "contract_title": "T"},
+        data={"schema_version": 1, "prompt_version": "analysis-1", "risk_level": "caution", "contract_title": "T"},
         risk_level="caution", contract_type="employment",
         created_at=datetime(2026, 12, 18, 9, 0, 0),
     )
@@ -555,11 +555,12 @@ def test_get_analysis_own_200(client, mock_session, fake_firebase, auth_header):
     data = response.get_json()
     assert data["analysis_id"] == str(analysis_id)
     assert data["chat_id"] == str(chat_id)
-    assert data["schema_version"] == "1"
-    assert data["prompt_version"] == "v1"
-    assert data["data"] == {"risk_level": "caution", "contract_title": "T"}
+    # The stored analysis JSON comes back flat, next to its ids.
+    assert data["schema_version"] == 1
+    assert data["prompt_version"] == "analysis-1"
     assert data["risk_level"] == "caution"
-    assert data["contract_type"] == "employment"
+    assert data["contract_title"] == "T"
+    assert "data" not in data
 
 
 def test_get_analysis_missing_404(client, mock_session, fake_firebase, auth_header):
@@ -567,7 +568,7 @@ def test_get_analysis_missing_404(client, mock_session, fake_firebase, auth_head
     mock_session.get.side_effect = lambda cls, ident: None
     response = client.get(f"/v1/analyses/{analysis_id}", headers=auth_header)
     assert response.status_code == 404
-    assert response.get_json()["code"] == "not_found"
+    assert response.get_json()["error"]["code"] == "not_found"
 
 
 def test_get_analysis_other_user_404(client, mock_session, fake_firebase, auth_header):
@@ -589,7 +590,7 @@ def test_get_analysis_other_user_404(client, mock_session, fake_firebase, auth_h
     mock_session.get.side_effect = mock_get
     response = client.get(f"/v1/analyses/{analysis_id}", headers=auth_header)
     assert response.status_code == 404
-    assert response.get_json()["code"] == "not_found"
+    assert response.get_json()["error"]["code"] == "not_found"
 
 
 def test_get_analysis_no_token_401(client, fake_firebase):

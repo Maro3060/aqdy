@@ -193,7 +193,7 @@ def get_chat(chat_id):
     user_id = g.user_id
     chat = session.get(Chat, chat_id)
     if not chat or chat.user_id != user_id:
-        return jsonify({"code": "not_found", "message": "Chat not found"}), 404
+        raise ApiError(404, "not_found", "Chat not found")
 
     messages = session.execute(
         select(Message)
@@ -246,18 +246,15 @@ def get_analysis(analysis_id):
     user_id = g.user_id
     analysis = session.get(Analysis, analysis_id)
     if not analysis:
-        return jsonify({"code": "not_found", "message": "Analysis not found"}), 404
+        raise ApiError(404, "not_found", "Analysis not found")
     chat = session.get(Chat, analysis.chat_id)
     if not chat or chat.user_id != user_id:
-        return jsonify({"code": "not_found", "message": "Analysis not found"}), 404
+        raise ApiError(404, "not_found", "Analysis not found")
 
+    # The stored analysis JSON (analysis-schema.md) plus its ids, per the API contract.
     return jsonify({
+        **analysis.data,
         "analysis_id": str(analysis.id),
         "chat_id": str(analysis.chat_id),
         "created_at": analysis.created_at.isoformat(),
-        "schema_version": analysis.schema_version,
-        "prompt_version": analysis.prompt_version,
-        "data": analysis.data,
-        "risk_level": analysis.risk_level,
-        "contract_type": analysis.contract_type,
     }), 200
