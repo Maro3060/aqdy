@@ -1,14 +1,5 @@
 """EN/AR copy for the exported PDF. Enum values are never printed raw: always through enum_label."""
 
-ENUMS: dict[str, tuple[str, ...]] = {
-    "contract_type": ("employment", "rental", "sale", "service", "loan", "partnership", "nda", "other"),
-    "risk_level": ("safe", "caution", "danger"),
-    "severity": ("low", "medium", "high"),
-    "category": ("payment", "termination", "penalty", "liability", "renewal", "confidentiality",
-                 "non_compete", "jurisdiction", "hidden_fee", "other"),
-    "kind": ("renewal", "notice", "payment", "end"),
-}
-
 _TEXT: dict[str, dict[str, str]] = {
     "en": {
         "report_title": "Contract review",
