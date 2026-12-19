@@ -45,9 +45,9 @@ Review follow-up (P1 + P2 code review, 2026-12-19):
 
 - [x] 3. Tests first: characters the font lacks (emoji) are dropped; `**` is stripped from headings (a bold
   heading would print un-bold: fpdf2's `**` toggles bold); list items carry their prefix
-- [ ] 4. Fixes and simplification: drop missing glyphs in `write_text`; one loop for the risk line; remove
-  `ENUMS` (tests read the label table), the extra lang check, `_align`, the bool check in `_favors`, the `_`
-  split in `_label_language`; list items as one block kind with their prefix; drop three overlapping tests
+- [x] 4. Fixes and simplification: drop missing glyphs in `write_text`; one loop for the risk line; remove
+  `ENUMS` (tests read the label table), the extra lang check, `_align`, the bool check in `_favors`; list
+  items as one block kind with their prefix; drop three overlapping tests
 - [ ] Final: definition of done, PR into `develop`
 
 ## Shared-code proposals
@@ -67,3 +67,6 @@ _None yet._
 - Note for F4 (Maro3060): saving on the phone needs no storage permission if "Download PDF" opens the system
   "Save as" dialog (Android Storage Access Framework, iOS Files) and sharing uses the share sheet. It needs
   packages, so a pubspec proposal.
+- 2026-12-19: review follow-up. Kept the `_` split in `_label_language`: Dart's `Locale.toString()` gives
+  `ar_EG`. The risk-line rewrite draws byte-identical pages (old vs new content streams compared for both
+  samples, both label languages, all three risk levels). 178 backend tests pass.

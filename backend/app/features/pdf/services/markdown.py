@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 
 class Block(NamedTuple):
-    kind: str  # "heading" (level 1-3), "bullet", "number" (level = item number), "para"
+    kind: str  # "heading" (level 1-3), "item" (text starts with "•" or "3."), "para"
     text: str
     level: int
 
@@ -48,13 +48,14 @@ def md_to_blocks(md: str) -> list[Block]:
             continue
         if m := _HEADING.match(line):
             flush()
-            blocks.append(Block("heading", _inline(m.group(2)), len(m.group(1))))
+            # Headings print bold already, and fpdf2's ** would toggle bold off.
+            blocks.append(Block("heading", _inline(m.group(2).replace("**", "")), len(m.group(1))))
         elif m := _BULLET.match(line):
             flush()
-            blocks.append(Block("bullet", _inline(m.group(1)), 0))
+            blocks.append(Block("item", f"•  {_inline(m.group(1))}", 0))
         elif m := _NUMBER.match(line):
             flush()
-            blocks.append(Block("number", _inline(m.group(2)), int(m.group(1))))
+            blocks.append(Block("item", f"{m.group(1)}. {_inline(m.group(2))}", 0))
         else:
             para.append(line)
     flush()

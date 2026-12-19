@@ -15,7 +15,6 @@ from .markdown import md_to_blocks
 
 _FONTS = Path(__file__).resolve().parent.parent / "fonts"
 _FAMILY = "Tajawal"
-_LANGS = ("en", "ar")
 
 _TEXT = (25, 28, 30)
 _MUTED = (67, 70, 84)
@@ -34,10 +33,6 @@ _LINE = 6.5
 _LTR_NUMBER_RUN = re.compile(r"[0-9]+(?:[-+][0-9]+)+")
 
 
-def _align(lang: str) -> str:
-    return "R" if lang == "ar" else "L"
-
-
 def _direction(lang: str) -> str:
     return "rtl" if lang == "ar" else "ltr"
 
@@ -53,12 +48,16 @@ class _Report(FPDF):
 
     def write_text(self, text: str, lang: str, *, size: float = 11, bold: bool = False,
                    color: tuple[int, int, int] = _TEXT, markdown: bool = False, h: float = _LINE) -> None:
-        if lang == "ar":
-            text = _LTR_NUMBER_RUN.sub(lambda m: f"\u2066{m.group(0)}\u2069", text)
         self.set_text_shaping(True, direction=_direction(lang))
         self.set_font(_FAMILY, "B" if bold else "", size)
+        # Drop characters the font lacks (e.g. emoji): they would print as empty boxes.
+        cmap = self.current_font.cmap
+        text = "".join(c for c in text if c == "\n" or ord(c) in cmap)
+        if lang == "ar":
+            text = _LTR_NUMBER_RUN.sub(lambda m: f"\u2066{m.group(0)}\u2069", text)
         self.set_text_color(*color)
-        self.multi_cell(0, h, text, align=_align(lang), markdown=markdown, new_x="LMARGIN", new_y="NEXT")
+        self.multi_cell(0, h, text, align="R" if lang == "ar" else "L", markdown=markdown,
+                        new_x="LMARGIN", new_y="NEXT")
 
     def footer(self) -> None:
         self.set_y(-18)
@@ -76,35 +75,27 @@ def _field(pdf: _Report, key: str, value: str) -> None:
 
 
 def _risk_badge(pdf: _Report, level: str) -> None:
+    """"Risk level:" then a colored badge, in reading order (right to left in Arabic)."""
     fg, bg = _RISK[level]
-    label = enum_label(pdf.lang, "risk_level", level)
-    field_label = f"{t(pdf.lang, 'risk_level')}:"
     pdf.set_text_shaping(True, direction=_direction(pdf.lang))
-    pdf.set_font(_FAMILY, "", 11)
-    pdf.set_text_color(*_TEXT)
-    label_w = pdf.get_string_width(field_label) + 2
-    pdf.set_font(_FAMILY, "B", 11)
-    badge_w = pdf.get_string_width(label) + 8
+    cells = [(f"{t(pdf.lang, 'risk_level')}:", "", _TEXT, None, 2),
+             (enum_label(pdf.lang, "risk_level", level), "B", fg, bg, 8)]
     if pdf.lang == "ar":
-        pdf.set_x(pdf.w - pdf.r_margin - label_w - badge_w - 2)
-        _badge(pdf, label, badge_w, fg, bg)
+        cells.reverse()
+    widths = []
+    for text, style, _, _, pad in cells:
+        pdf.set_font(_FAMILY, style, 11)
+        widths.append(pdf.get_string_width(text) + pad)
+    if pdf.lang == "ar":
+        pdf.set_x(pdf.w - pdf.r_margin - sum(widths) - 2)
+    for (text, style, color, fill, _), w in zip(cells, widths):
+        pdf.set_font(_FAMILY, style, 11)
+        pdf.set_text_color(*color)
+        if fill:
+            pdf.set_fill_color(*fill)
+        pdf.cell(w, 8, text, align="C" if fill else ("R" if pdf.lang == "ar" else "L"), fill=bool(fill))
         pdf.set_x(pdf.get_x() + 2)
-        pdf.set_font(_FAMILY, "", 11)
-        pdf.set_text_color(*_TEXT)
-        pdf.cell(label_w, 8, field_label, align="R")
-    else:
-        pdf.set_font(_FAMILY, "", 11)
-        pdf.cell(label_w, 8, field_label)
-        pdf.set_x(pdf.get_x() + 2)
-        _badge(pdf, label, badge_w, fg, bg)
     pdf.ln(10)
-
-
-def _badge(pdf: _Report, label: str, w: float, fg, bg) -> None:
-    pdf.set_font(_FAMILY, "B", 11)
-    pdf.set_fill_color(*bg)
-    pdf.set_text_color(*fg)
-    pdf.cell(w, 8, label, align="C", fill=True)
 
 
 def _favors(pdf: _Report, analysis: dict) -> str | None:
@@ -112,14 +103,12 @@ def _favors(pdf: _Report, analysis: dict) -> str | None:
     if favors == "balanced":
         return t(pdf.lang, "balanced")
     parties = analysis["parties"]
-    if isinstance(favors, int) and not isinstance(favors, bool) and 0 <= favors < len(parties):
+    if isinstance(favors, int) and 0 <= favors < len(parties):
         return parties[favors]["role"]
     return None  # unknown index: print the reason only
 
 
 def render_analysis_pdf(analysis: dict, lang: str) -> bytes:
-    if lang not in _LANGS:
-        raise ValueError("unsupported lang")
     content = analysis["contract_language"]
     pdf = _Report(lang)
     pdf.add_page()
@@ -172,10 +161,8 @@ def render_analysis_pdf(analysis: dict, lang: str) -> bytes:
         if block.kind == "heading":
             pdf.ln(1)
             pdf.write_text(block.text, content, bold=True, size={1: 14, 2: 13, 3: 12}[block.level], markdown=True)
-        elif block.kind == "bullet":
-            pdf.write_text(f"•  {block.text}", content, markdown=True)
-        elif block.kind == "number":
-            pdf.write_text(f"{block.level}. {block.text}", content, markdown=True)
+        elif block.kind == "item":
+            pdf.write_text(block.text, content, markdown=True)
         else:
             pdf.write_text(block.text, content, markdown=True)
             pdf.ln(1)

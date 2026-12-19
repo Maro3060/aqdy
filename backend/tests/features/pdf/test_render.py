@@ -1,7 +1,6 @@
 import unicodedata
 from io import BytesIO
 
-import pytest
 from pypdf import PdfReader
 from pypdf.constants import UserAccessPermissions as P
 
