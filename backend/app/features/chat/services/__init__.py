@@ -155,8 +155,9 @@ class JobRunner:
             text=markdown,
         )
         db.add(assistant)
+        db.flush()
+        job.result_message_id = assistant.id
         db.commit()
-        db.refresh(assistant)
 
         cls.update_job_status(str(job.id), "completed")
 
@@ -181,6 +182,7 @@ class JobRunner:
         assistant = Message(chat_id=chat.id, role="assistant", kind="analysis")
         db.add(assistant)
         db.flush()
+        job.result_message_id = assistant.id
         analysis = Analysis(
             chat_id=chat.id,
             message_id=assistant.id,

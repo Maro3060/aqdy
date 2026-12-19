@@ -130,15 +130,6 @@ def _chunks(text):
         yield text[i:i + _CHUNK]
 
 
-def _job_result(job, model, *where):
-    """The first row the job produced: rows of its chat created after the job, oldest first."""
-    return session.execute(
-        select(model)
-        .where(model.chat_id == job.chat_id, model.created_at >= job.created_at, *where)
-        .order_by(model.created_at.asc())
-    ).scalars().first()
-
-
 def _ended_job_events(job):
     """Contract events for a job that ended (docs/api-contract.md, job stream)."""
     if job.status == "failed":
@@ -146,7 +137,9 @@ def _ended_job_events(job):
         return
 
     if job.kind == "analysis":
-        analysis = _job_result(job, Analysis)
+        analysis = session.execute(
+            select(Analysis).where(Analysis.message_id == job.result_message_id)
+        ).scalars().first() if job.result_message_id else None
         if not analysis:
             yield _sse("error", {"code": "internal", "message": "Analysis not found"})
             return
@@ -160,7 +153,7 @@ def _ended_job_events(job):
         yield _sse("done", {"analysis_id": str(analysis.id), "message_id": str(analysis.message_id)})
         return
 
-    assistant = _job_result(job, Message, Message.role == "assistant", Message.kind == "follow_up")
+    assistant = session.get(Message, job.result_message_id) if job.result_message_id else None
     if not assistant:
         yield _sse("error", {"code": "internal", "message": "Answer not found"})
         return

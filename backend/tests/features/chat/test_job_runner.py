@@ -324,6 +324,7 @@ def test_run_job_analysis_saves_assistant_message_linked_to_analysis():
     analysis = next(o for o in added if isinstance(o, Analysis))
     assert (assistant.role, assistant.kind) == ("assistant", "analysis")
     assert analysis.message_id == assistant.id
+    assert job.result_message_id == assistant.id
 
 
 def test_fail_if_stale():

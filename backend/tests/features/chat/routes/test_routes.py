@@ -384,7 +384,7 @@ def _sse_events(body):
 
 
 def _stream(client, mock_session, auth_header, job, result):
-    mock_session.get.side_effect = lambda cls, ident: job if cls is Job else None
+    mock_session.get.side_effect = lambda cls, ident: {Job: job, Message: result}.get(cls)
     mock_session.execute.return_value.scalars.return_value.first.return_value = result
     response = client.get(f"/v1/jobs/{job.id}/events", headers=auth_header)
     assert response.status_code == 200
@@ -403,6 +403,7 @@ def test_stream_follow_up_answer_then_done(client, mock_session, fake_firebase, 
     job = _ended_job("follow_up")
     assistant = Message(id=uuid.uuid4(), chat_id=job.chat_id, role="assistant", kind="follow_up",
                         text="x" * 250)
+    job.result_message_id = assistant.id
     events = _stream(client, mock_session, auth_header, job, assistant)
     assert events == [
         ("answer", {"md": "x" * 200}),
@@ -422,6 +423,7 @@ def test_stream_analysis_contract_events(client, mock_session, fake_firebase, au
         "explanation_md": "e" * 201,
     }
     analysis = Analysis(id=uuid.uuid4(), chat_id=job.chat_id, message_id=uuid.uuid4(), data=data)
+    job.result_message_id = analysis.message_id
     events = _stream(client, mock_session, auth_header, job, analysis)
 
     assert [e for e, _ in events] == ["risk", "clause", "clause", "key_dates", "explanation", "explanation", "done"]

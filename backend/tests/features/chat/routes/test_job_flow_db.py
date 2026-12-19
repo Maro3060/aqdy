@@ -69,3 +69,26 @@ def test_analysis_then_follow_up_streams_contract_events(client, db, fake_fireba
     with patch("app.features.chat.routes.gemini_service") as gs:
         JobRunner.run_job(created["job_id"], gs)
         gs.analyze_contract.assert_not_called()
+
+
+def test_two_follow_ups_in_one_chat_each_stream_their_own_answer(client, db, fake_firebase, auth_header,
+                                                                 inline_jobs):
+    db.add(User(id="user-1"))
+    db.commit()
+
+    with patch("app.features.chat.routes.gemini_service") as gs:
+        gs.analyze_contract.return_value = dict(ANALYSIS)
+        chat_id = client.post("/v1/chats", headers=auth_header, content_type="multipart/form-data",
+                              data={"files": (io.BytesIO(b"%PDF-1.4 test"), "a.pdf")}).get_json()["chat_id"]
+        gs.follow_up.side_effect = ["First answer.", "Second answer."]
+        job_ids = [
+            client.post(f"/v1/chats/{chat_id}/messages", headers=auth_header, content_type="multipart/form-data",
+                        data={"text": q}).get_json()["job_id"]
+            for q in ("One?", "Two?")
+        ]
+
+    answers = [
+        _events(client.get(f"/v1/jobs/{j}/events", headers=auth_header).get_data(as_text=True))[0][1]["md"]
+        for j in job_ids
+    ]
+    assert answers == ["First answer.", "Second answer."]
