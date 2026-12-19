@@ -51,6 +51,8 @@ dependencies:
   go_router: ^18.2.1
   file_picker: ^13.6.3
   image_picker: ^1.2.4
+  flutter_local_notifications: ^23.2.0
+  flutter_markdown_plus: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -104,3 +106,57 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+  fonts:
+    - family: IBM Plex Serif
+      fonts:
+        - asset: lib/core/fonts/IBMPlexSerif-Thin.ttf
+          weight: 100
+        - asset: lib/core/fonts/IBMPlexSerif-ExtraLight.ttf
+          weight: 200
+        - asset: lib/core/fonts/IBMPlexSerif-Light.ttf
+          weight: 300
+        - asset: lib/core/fonts/IBMPlexSerif-Regular.ttf
+          weight: 400
+        - asset: lib/core/fonts/IBMPlexSerif-Medium.ttf
+          weight: 500
+        - asset: lib/core/fonts/IBMPlexSerif-SemiBold.ttf
+          weight: 600
+        - asset: lib/core/fonts/IBMPlexSerif-Bold.ttf
+          weight: 700
+    - family: Fira Sans
+      fonts:
+        - asset: lib/core/fonts/FiraSans-Thin.ttf
+          weight: 100
+        - asset: lib/core/fonts/FiraSans-ExtraLight.ttf
+          weight: 200
+        - asset: lib/core/fonts/FiraSans-Light.ttf
+          weight: 300
+        - asset: lib/core/fonts/FiraSans-Regular.ttf
+          weight: 400
+        - asset: lib/core/fonts/FiraSans-Medium.ttf
+          weight: 500
+        - asset: lib/core/fonts/FiraSans-SemiBold.ttf
+          weight: 600
+        - asset: lib/core/fonts/FiraSans-Bold.ttf
+          weight: 700
+        - asset: lib/core/fonts/FiraSans-ExtraBold.ttf
+          weight: 800
+        - asset: lib/core/fonts/FiraSans-Black.ttf
+          weight: 900
+    - family: Tajawal
+      fonts:
+        - asset: lib/core/fonts/Tajawal-ExtraLight.ttf
+          weight: 200
+        - asset: lib/core/fonts/Tajawal-Light.ttf
+          weight: 300
+        - asset: lib/core/fonts/Tajawal-Regular.ttf
+          weight: 400
+        - asset: lib/core/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: lib/core/fonts/Tajawal-Bold.ttf
+          weight: 700
+        - asset: lib/core/fonts/Tajawal-ExtraBold.ttf
+          weight: 800
+        - asset: lib/core/fonts/Tajawal-Black.ttf
+          weight: 900

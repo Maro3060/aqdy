@@ -1,11 +1,13 @@
 import os
 import uuid
 import tempfile
+from sqlalchemy import select
 from werkzeug.datastructures import FileStorage
 
 from app.core.db import session as db
-from app.features.chat.models import Job
+from app.features.chat.models import Chat, Job, Message, Analysis
 from app.features.chat.services.notification_service import add_notification, send_to_user
+from app.features.chat.gemini_service import GeminiService
 
 class JobRunner:
     # In-memory fallback
@@ -37,6 +39,66 @@ class JobRunner:
             job = cls._jobs[job_id]
             job.status = status
             job.error_code = error_code
+
+    @classmethod
+    def run_job(cls, job_id: str, gemini_service=None) -> None:
+        """Execute a queued job. Synchronous for now; C4 moves this to a background worker."""
+        job = db.get(Job, job_id)
+        if not job:
+            return
+        if job.kind == "follow_up":
+            cls._run_follow_up(job, gemini_service)
+        # analysis kind: executed by the analysis worker (C2/C4), not here.
+
+    @classmethod
+    def _run_follow_up(cls, job, gemini_service) -> None:
+        chat = db.get(Chat, job.chat_id)
+        if not chat:
+            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            return
+
+        user_message = db.get(Message, job.message_id)
+        if not user_message:
+            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            return
+
+        # Latest stored analysis for this chat.
+        analysis = db.execute(
+            select(Analysis)
+            .where(Analysis.chat_id == chat.id)
+            .order_by(Analysis.created_at.desc())
+        ).scalars().first()
+        if not analysis:
+            cls.update_job_status(str(job.id), "failed", "no_analysis")
+            return
+
+        # Recent chat history up to and including this user message.
+        history = db.execute(
+            select(Message)
+            .where(Message.chat_id == chat.id, Message.created_at <= user_message.created_at)
+            .order_by(Message.created_at.asc())
+        ).scalars().all()
+        chat_history = [{"role": m.role, "content": m.text or ""} for m in history]
+
+        try:
+            markdown = gemini_service.follow_up(
+                analysis.data, chat_history, user_message.text or ""
+            )
+        except Exception:
+            cls.update_job_status(str(job.id), "failed", "ai_failed")
+            return
+
+        assistant = Message(
+            chat_id=chat.id,
+            role="assistant",
+            kind="follow_up",
+            text=markdown,
+        )
+        db.add(assistant)
+        db.commit()
+        db.refresh(assistant)
+
+        cls.update_job_status(str(job.id), "completed")
 
 class FileValidationError(ValueError):
     pass
