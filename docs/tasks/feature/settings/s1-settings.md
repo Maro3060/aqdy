@@ -66,7 +66,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Task file and scope declaration
 - [x] 2. Core support: `ThemeModeCubit`, `LocaleCubit.setLocale`, `AppShell.title` (tests first)
-- [ ] 3. Settings domain/data/repository + DI + tests (fake and real `/v1/me` sources, account auth)
+- [x] 3. Settings domain/data/repository + DI + tests (fake and real `/v1/me` sources, account auth)
 - [ ] 4. Settings l10n (EN/AR) and generation
 - [ ] 5. Settings cubit + widgets + page + payment/account modals + tests
 - [ ] 6. Wire `App`, `bootstrap`, `main` (settings route, drawer footer, avatar, theme mode)
@@ -84,3 +84,4 @@ None (all touched paths are in the hh11909 lane: settings, core, shared widgets,
 
 - 2026-12-19: Branch created from `develop` (after pulling `origin/develop`), plan written.
 - 2026-12-19: Added `ThemeModeCubit` (core + DI + bootstrap load), `LocaleCubit.setLocale`, `AppShell.title`, with tests.
+- 2026-12-19: Added settings profile entity, failure mapping, `/v1/me` and fake data sources, Firebase account auth, repository, DI registration and tests.
