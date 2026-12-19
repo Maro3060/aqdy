@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'chat_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -137,7 +138,8 @@ class ChatL10nAr extends ChatL10n {
   String get keyDateEnd => 'انتهاء';
 
   @override
-  String get disclaimer => 'يراجع عقدي العقود لتحديد المخاطر، وليس بديلًا عن استشارة قانونية مرخّصة.';
+  String get disclaimer =>
+      'يراجع عقدي العقود لتحديد المخاطر، وليس بديلًا عن استشارة قانونية مرخّصة.';
 
   @override
   String get errorTitle => 'تعذّر الإكمال';
@@ -187,9 +189,6 @@ class ChatL10nAr extends ChatL10n {
   String attachmentTooLarge(int size) {
     return 'يمكن أن يصل إجمالي المرفقات إلى $size ميجابايت.';
   }
-
-  @override
-  String get contractRequired => 'أرفق عقدًا (PDF أو صورة) للبدء';
 
   @override
   String get removeAttachmentTooltip => 'إزالة الملف';

@@ -235,10 +235,6 @@
       }
     }
   },
-  "contractRequired": "Attach a contract (PDF or photo) to start",
-  "@contractRequired": {
-    "description": "Message shown when the user tries to start a new chat with text only."
-  },
   "removeAttachmentTooltip": "Remove file",
   "@removeAttachmentTooltip": {
     "description": "Tooltip of the remove button on a pending attachment chip."

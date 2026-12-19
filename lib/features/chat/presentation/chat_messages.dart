@@ -53,7 +53,6 @@ extension ChatMessagesText on ChatL10n {
   };
 
   String composerIssueText(ComposerIssue issue) => switch (issue) {
-    ComposerIssue.contractRequired => contractRequired,
     ComposerIssue.unsupportedAttachment => attachmentUnsupported,
     ComposerIssue.tooManyAttachments => attachmentTooMany(
       maxAttachmentsPerMessage,

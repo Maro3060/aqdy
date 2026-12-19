@@ -5,7 +5,6 @@ import 'package:equatable/equatable.dart';
 
 /// Composer-level validation messages, shown above the input bar.
 enum ComposerIssue {
-  contractRequired,
   unsupportedAttachment,
   tooManyAttachments,
   tooLargeAttachment,

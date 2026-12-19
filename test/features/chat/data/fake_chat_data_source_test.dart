@@ -13,17 +13,20 @@ void main() {
     source = FakeChatDataSource(eventDelay: Duration.zero);
   });
 
-  test('a new chat must start with files', () async {
-    expect(
-      () => source.sendMessage(
-        chatId: null,
-        text: 'hello',
-        attachments: const [],
-      ),
-      throwsA(
-        isA<ServerException>().having((e) => e.statusCode, 'status', 400),
-      ),
+  test('a new chat accepts a text-only message', () async {
+    final response = await source.sendMessage(
+      chatId: null,
+      text: 'hello',
+      attachments: const [],
     );
+
+    expect(response['chat_id'], isA<String>());
+    expect(response['kind'], 'follow_up');
+    final events = await source
+        .jobEvents(response['job_id'] as String)
+        .toList();
+    expect(events.map((event) => event.name), contains('answer'));
+    expect(events.last.name, 'done');
   });
 
   test('a message needs text or files', () async {

@@ -110,25 +110,29 @@ void main() {
       expect(find.byType(ChatErrorCard), findsNothing);
     });
 
-    testWidgets('text-only new chat shows the contract-required message', (
+    testWidgets('text-only new chat sends without an attachment', (
       tester,
     ) async {
       final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(followUpJob));
+      repository.streams[followUpJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(messageId: 'assistant-2'),
+      ]);
       await pumpChat(tester, repository);
 
       await tester.enterText(find.byType(TextField), 'Review this lease');
       await tester.pump();
       await tester.tap(find.byIcon(Icons.arrow_upward));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(repository.calls, isEmpty);
-      expect(
-        find.text('Attach a contract (PDF or photo) to start'),
-        findsOneWidget,
-      );
-      // The text is kept so the user can attach a file and send it.
+      expect(repository.calls, hasLength(1));
+      expect(repository.calls.single['chatId'], isNull);
+      expect(repository.calls.single['text'], 'Review this lease');
+      expect(repository.calls.single['attachments'], const []);
       final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller!.text, 'Review this lease');
+      expect(field.controller!.text, isEmpty);
+      expect(find.text('Review this lease'), findsOneWidget);
+      expect(find.byType(ChatErrorCard), findsNothing);
     });
 
     testWidgets('unsupported file shows validation and adds nothing', (
