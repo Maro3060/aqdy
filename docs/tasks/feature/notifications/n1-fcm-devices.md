@@ -30,23 +30,23 @@ None. N1 is backend FCM service and device endpoints only.
 
 ## Tests to write first
 
-- [ ] Device auth: unauthenticated `POST /v1/devices` and `DELETE /v1/devices/{token}` return `401
+- [x] Device auth: unauthenticated `POST /v1/devices` and `DELETE /v1/devices/{token}` return `401
       unauthorized`.
-- [ ] Device validation: malformed body, unknown fields, missing/null/empty/whitespace/non-string/too-long
+- [x] Device validation: malformed body, unknown fields, missing/null/empty/whitespace/non-string/too-long
       token, and missing/invalid platform return `400 validation_failed` and write nothing.
-- [ ] `POST /v1/devices` creates the missing user row, stores the token/platform for the caller, returns
+- [x] `POST /v1/devices` creates the missing user row, stores the token/platform for the caller, returns
       `204` with an empty body, and is idempotent/updates platform for the same token.
-- [ ] `POST /v1/devices` moves an existing token from another user to the caller (the other user's
+- [x] `POST /v1/devices` moves an existing token from another user to the caller (the other user's
       remaining devices stay unchanged).
-- [ ] `DELETE /v1/devices/{token}` deletes only the caller's token; unknown tokens and another user's token
+- [x] `DELETE /v1/devices/{token}` deletes only the caller's token; unknown tokens and another user's token
       return `204` and change nothing; percent-encoded tokens (including `/` and space) work.
-- [ ] `add_notification` inserts and commits a notification with a UUID id for the user/chat (and optional
+- [x] `add_notification` inserts and commits a notification with a UUID id for the user/chat (and optional
       reminder), sets `read` false, and returns the UUID string.
-- [ ] `send_to_user` sends one multicast push to every device token of that user with the caller's data
+- [x] `send_to_user` sends one multicast push to every device token of that user with the caller's data
       and optional visible `{title, body}` notification, using the shared Firebase app.
-- [ ] `send_to_user` sends nothing (and does not touch Firebase) when the user has no devices; handles
+- [x] `send_to_user` sends nothing (and does not touch Firebase) when the user has no devices; handles
       data-only pushes (`notification=None`) and chunks over 500 tokens.
-- [ ] `pytest` in `backend/` passes (the DB tests run against `TEST_DATABASE_URL`; the known PGlite
+- [x] `pytest` in `backend/` passes (the DB tests run against `TEST_DATABASE_URL`; the known PGlite
       concurrency-only failure in `tests/features/me/test_me_limits.py` is documented below).
 
 ## Steps / TODO
@@ -54,7 +54,7 @@ None. N1 is backend FCM service and device endpoints only.
 Each step ends with: backend tests, tick here, commit, push.
 
 - [x] 1. Draft this plan and add failing tests for the FCM service and device endpoints.
-- [ ] 2. Implement the notifications Blueprint, device service/routes and FCM service; pass tests.
+- [x] 2. Implement the notifications Blueprint, device service/routes and FCM service; pass tests.
 - [ ] 3. Final: definition of done (AGENTS.md section 11), update progress log, commit and push.
 
 ## Shared-code proposals
@@ -81,3 +81,6 @@ _None expected._ N1 uses the public `app.core.auth.firebase_app()` helper from D
 - 2026-12-19: Added failing tests covering device auth/validation/registration/reassignment/deletion and
   the FCM shared functions; confirmed the FCM import failure and 21 device-route failures before
   implementation.
+- 2026-12-19: Implemented the notifications Blueprint, `/v1/devices` routes, device service and shared
+  `fcm.py` (`send_to_user`, `add_notification`). Focused tests: 28 passed. Full backend suite: 236 passed,
+  1 failed (the known PGlite-only concurrency test in `tests/features/me/test_me_limits.py`).

@@ -18,6 +18,7 @@ REMINDER_ID = uuid.UUID("22222222-2222-4222-8222-222222222222")
 
 def _seed_chat(db):
     db.add(User(id=UID, email="u1@example.com"))
+    db.flush()
     db.add(Chat(id=CHAT_ID, user_id=UID, title="Made-up rental contract"))
     db.commit()
 

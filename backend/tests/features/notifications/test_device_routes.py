@@ -69,7 +69,7 @@ def test_post_rejects_invalid_bodies(api, db, body):
     assert db.scalar(select(func.count()).select_from(Device)) == 0
 
 
-def test_post_rejects_missing_or_non_object_json(client, auth_header, db):
+def test_post_rejects_missing_or_non_object_json(client, auth_header, fake_firebase, db):
     for kwargs in (
         {},
         {"data": "not-json", "content_type": "application/json"},
