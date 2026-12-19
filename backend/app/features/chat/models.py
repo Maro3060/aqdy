@@ -69,6 +69,10 @@ class Job(Base):
     error_code: Mapped[str | None] = mapped_column(String(40))
     # Comma-separated temp file paths for analysis jobs; worker cleans them up after the job ends.
     file_paths: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # The assistant message the job produced (analysis or follow-up answer); set when it completes.
+    result_message_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

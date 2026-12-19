@@ -7,6 +7,7 @@ from unittest.mock import patch
 from firebase_admin import auth as fb_auth
 
 from app.features.chat.models import Chat, Message, Job, Analysis
+from app.features.chat.services import JobRunner
 
 
 @pytest.fixture(autouse=True)
@@ -15,10 +16,18 @@ def mock_gemini_service():
         yield mock
 
 
+@pytest.fixture(autouse=True)
+def run_jobs_inline():
+    """Jobs run in a background thread in production; run them inline here so tests are deterministic."""
+    with patch.object(JobRunner, "start", side_effect=lambda job_id, gs=None: JobRunner.run_job(job_id, gs)) as mock:
+        yield mock
+
+
 @pytest.fixture
 def mock_session():
     with patch("app.features.chat.routes.session") as mock:
         with patch("app.features.chat.services.db", mock):
+            mock.execute.return_value.rowcount = 1  # the job claim (queued -> running) succeeds
             yield mock
 
 
@@ -26,6 +35,7 @@ def mock_session():
 def mock_files_service():
     with patch("app.features.chat.routes.FilesService") as mock:
         mock.validate_and_save_file.return_value = "/tmp/fake_path"
+        mock.MAX_FILES_COUNT = 10
         yield mock
 
 
@@ -169,7 +179,7 @@ def test_create_chat_no_files(client, fake_firebase, auth_header):
     response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
                            headers=auth_header)
     assert response.status_code == 400
-    assert response.get_json()["code"] == "validation_failed"
+    assert response.get_json()["error"]["code"] == "validation_failed"
 
 
 def test_post_message_no_token_401(client, fake_firebase):
@@ -261,14 +271,15 @@ def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_se
     mock_gemini_service.follow_up.assert_not_called()
 
 
-def test_post_message_analysis(client, mock_session, mock_files_service, fake_firebase, auth_header):
+def test_post_message_analysis(client, mock_session, mock_files_service, mock_gemini_service, fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     message_id = uuid.uuid4()
     job_id = uuid.uuid4()
 
     mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
     mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text=None)
-    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="analysis")
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="analysis",
+                   file_paths="/tmp/fake_path")
 
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
@@ -276,19 +287,66 @@ def test_post_message_analysis(client, mock_session, mock_files_service, fake_fi
 
     mock_session.add.side_effect = mock_add
     _mock_get(mock_session, mock_job, mock_chat, mock_user_message)
+    mock_gemini_service.analyze_contract.return_value = {"risk_level": "safe", "contract_type": "other"}
 
     data = {
         "text": "Please analyze",
         "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
     }
-    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
-                           headers=auth_header)
+    with patch("app.features.chat.services.FilesService.cleanup_file") as cleanup:
+        response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                               headers=auth_header)
 
     assert response.status_code == 202
     json_data = response.get_json()
     assert json_data["kind"] == "analysis"
-    # analysis kind is not executed inline (run_job only handles follow_up).
-    mock_files_service.validate_and_save_file.called
+    # The analysis job gets the saved file paths and runs (it used to stay queued forever).
+    added_jobs = [c.args[0] for c in mock_session.add.call_args_list if isinstance(c.args[0], Job)]
+    assert added_jobs[0].file_paths == "/tmp/fake_path"
+    mock_gemini_service.analyze_contract.assert_called_once_with(["/tmp/fake_path"], "")
+    assert mock_job.status == "completed"
+    cleanup.assert_called_once_with("/tmp/fake_path")
+
+
+def test_create_chat_too_many_files_400(client, mock_session, mock_files_service, fake_firebase, auth_header):
+    data = {"files": [(io.BytesIO(b"%PDF-1.4"), f"c{i}.pdf") for i in range(11)]}
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data", headers=auth_header)
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "validation_failed"
+    mock_files_service.validate_and_save_file.assert_not_called()
+
+
+def test_create_chat_invalid_file_type_415(client, mock_session, fake_firebase, auth_header):
+    data = {"files": (io.BytesIO(b"PK\x03\x04 not a contract"), "contract.docx")}
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data", headers=auth_header)
+    assert response.status_code == 415
+    assert response.get_json()["error"]["code"] == "invalid_file_type"
+    mock_session.add.assert_not_called()
+
+
+def test_create_chat_bad_file_cleans_up_saved_ones(client, mock_session, mock_files_service, fake_firebase, auth_header):
+    from app.features.chat.services import FileValidationError
+
+    mock_files_service.validate_and_save_file.side_effect = [
+        "/tmp/first", FileValidationError("too big", 413, "file_too_large"),
+    ]
+    data = {"files": [(io.BytesIO(b"%PDF-1.4"), "a.pdf"), (io.BytesIO(b"%PDF-1.4"), "b.pdf")]}
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data", headers=auth_header)
+    assert response.status_code == 413
+    assert response.get_json()["error"]["code"] == "file_too_large"
+    mock_files_service.cleanup_file.assert_called_once_with("/tmp/first")
+
+
+def test_create_chat_starts_job_after_commit(client, mock_session, mock_files_service, run_jobs_inline,
+                                             fake_firebase, auth_header):
+    order = []
+    mock_session.commit.side_effect = lambda: order.append("commit")
+    run_jobs_inline.side_effect = lambda job_id, gs=None: order.append("start")
+    mock_session.add.side_effect = lambda obj: setattr(obj, "id", obj.id or uuid.uuid4())
+    data = {"files": (io.BytesIO(b"%PDF-1.4"), "contract.pdf")}
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data", headers=auth_header)
+    assert response.status_code == 202
+    assert order[-1] == "start" and "commit" in order
 
 
 def test_stream_job_events_no_token_401(client, fake_firebase):
@@ -303,7 +361,7 @@ def test_stream_job_events_unknown_job_404(client, mock_session, fake_firebase, 
     mock_session.get.side_effect = lambda cls, ident: None
     response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)
     assert response.status_code == 404
-    assert response.get_json()["code"] == "not_found"
+    assert response.get_json()["error"]["code"] == "not_found"
 
 
 def test_stream_job_events_other_user_job_404(client, mock_session, fake_firebase, auth_header):
@@ -312,31 +370,82 @@ def test_stream_job_events_other_user_job_404(client, mock_session, fake_firebas
     mock_session.get.side_effect = lambda cls, ident: mock_job if cls is Job else None
     response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)
     assert response.status_code == 404
-    assert response.get_json()["code"] == "not_found"
+    assert response.get_json()["error"]["code"] == "not_found"
 
 
-def test_stream_job_events_own_job_200(client, mock_session, mock_gemini_service, fake_firebase, auth_header):
-    chat_id = uuid.uuid4()
-    job_id = uuid.uuid4()
-    assistant_id = uuid.uuid4()
+def _sse_events(body):
+    """[(event, data)] from an SSE body."""
+    import json
+    events = []
+    for block in body.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        events.append((lines["event"], json.loads(lines["data"])))
+    return events
 
-    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=job_id, kind="follow_up")
-    mock_job.status = "completed"
 
-    mock_assistant = Message(id=assistant_id, chat_id=chat_id, role="assistant", kind="follow_up", text="part one part two")
-
-    def mock_add(obj):
-        if not hasattr(obj, "id") or obj.id is None:
-            obj.id = uuid.uuid4()
-
-    mock_session.add.side_effect = mock_add
-    mock_session.get.side_effect = lambda cls, ident: mock_job if cls is Job else None
-    mock_session.execute.return_value.scalars.return_value.first.return_value = mock_assistant
-
-    response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)
+def _stream(client, mock_session, auth_header, job, result):
+    mock_session.get.side_effect = lambda cls, ident: {Job: job, Message: result}.get(cls)
+    mock_session.execute.return_value.scalars.return_value.first.return_value = result
+    response = client.get(f"/v1/jobs/{job.id}/events", headers=auth_header)
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
-    assert "event: answer" in body
-    assert "part one" in body
-    assert "event: done" in body
-    assert str(assistant_id) in body
+    return _sse_events(response.get_data(as_text=True))
+
+
+def _ended_job(kind, status="completed", error_code=None):
+    job = Job(id=uuid.uuid4(), user_id="user-1", chat_id=uuid.uuid4(), message_id=uuid.uuid4(), kind=kind,
+              created_at=datetime(2026, 12, 18, 10, 0, 0))
+    job.status = status
+    job.error_code = error_code
+    return job
+
+
+def test_stream_follow_up_answer_then_done(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("follow_up")
+    assistant = Message(id=uuid.uuid4(), chat_id=job.chat_id, role="assistant", kind="follow_up",
+                        text="x" * 250)
+    job.result_message_id = assistant.id
+    events = _stream(client, mock_session, auth_header, job, assistant)
+    assert events == [
+        ("answer", {"md": "x" * 200}),
+        ("answer", {"md": "x" * 50}),
+        ("done", {"message_id": str(assistant.id)}),
+    ]
+
+
+def test_stream_analysis_contract_events(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("analysis")
+    clause = {"title": "t", "quote": "q", "issue": "i", "suggestion": "s", "severity": "high", "category": "penalty"}
+    data = {
+        "schema_version": 1, "prompt_version": "analysis-1", "contract_title": "عقد إيجار",
+        "contract_type": "rental", "contract_language": "ar", "user_side": None, "risk_level": "danger",
+        "summary": "s", "parties": [], "party_balance": {"favors": "balanced", "reason": "r"},
+        "flagged_clauses": [clause, clause], "key_dates": [{"label": "l", "date": "2027-01-01", "kind": "end"}],
+        "explanation_md": "e" * 201,
+    }
+    analysis = Analysis(id=uuid.uuid4(), chat_id=job.chat_id, message_id=uuid.uuid4(), data=data)
+    job.result_message_id = analysis.message_id
+    events = _stream(client, mock_session, auth_header, job, analysis)
+
+    assert [e for e, _ in events] == ["risk", "clause", "clause", "key_dates", "explanation", "explanation", "done"]
+    assert events[0][1] == {k: data[k] for k in (
+        "contract_title", "contract_type", "contract_language", "user_side",
+        "risk_level", "summary", "parties", "party_balance")}
+    assert events[1][1] == clause
+    assert events[3][1] == {"key_dates": data["key_dates"]}
+    assert events[4][1]["md"] + events[5][1]["md"] == "e" * 201
+    assert events[6][1] == {"analysis_id": str(analysis.id), "message_id": str(analysis.message_id)}
+
+
+def test_stream_failed_job_sends_error(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("analysis", status="failed", error_code="ai_failed")
+    events = _stream(client, mock_session, auth_header, job, None)
+    assert events == [("error", {"code": "ai_failed", "message": "Job failed"})]
+
+
+def test_stream_stale_job_fails_with_internal(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("analysis", status="running")
+    job.updated_at = datetime(2026, 1, 1, 0, 0, 0)  # long ago: its process died
+    with patch("app.features.chat.services.db", mock_session):
+        events = _stream(client, mock_session, auth_header, job, None)
+    assert job.status == "failed"
+    assert events == [("error", {"code": "internal", "message": "Job failed"})]
