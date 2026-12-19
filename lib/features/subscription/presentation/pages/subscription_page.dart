@@ -1,3 +1,4 @@
+import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:aqdy/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:aqdy/features/subscription/domain/subscription_failure.dart';
 import 'package:aqdy/features/subscription/l10n/generated/subscription_l10n.dart';
@@ -27,7 +28,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   Future<void> _upgradePlan(PlanTier plan) async {
     final cubit = context.read<SubscriptionCubit>();
     final ok = await cubit.upgradePlan(plan == PlanTier.pro ? 'pro' : 'standard');
-    if (!ok && mounted) {
+    if (ok && mounted) {
+      // The settings profile holds the same plan; refresh it so the settings
+      // screen shows the newly activated plan immediately.
+      context.read<SettingsCubit>().load();
+    } else if (!ok && mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
