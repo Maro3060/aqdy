@@ -9,8 +9,8 @@
 
 Files I expect to create/edit (must all be inside `backend/app/features/reminders/`, `backend/tests/features/reminders/`, or this file):
 
-- `backend/app/features/reminders/__init__.py` (expose `bp = Blueprint("reminders", __name__, url_prefix="/v1/reminders")` and import routes)
-- `backend/app/features/reminders/routes.py` (thin route handlers with `@require_auth`)
+- `backend/app/features/reminders/__init__.py` (import `bp` from `routes.py`; `create_app()` auto-registers the blueprint)
+- `backend/app/features/reminders/routes.py` (thin route handlers with `@require_auth`; defines `bp = Blueprint("reminders", __name__, url_prefix="/v1/reminders")`)
 - `backend/app/features/reminders/services/__init__.py`
 - `backend/app/features/reminders/services/reminders.py` (validation, cursor pagination, UTC formatting, CRUD queries using `app.core.db.session`)
 - `backend/tests/features/reminders/test_reminders_routes.py` (endpoint/auth/validation/pagination/CRUD tests)
@@ -59,7 +59,7 @@ Each step ends with: checks (`pytest` inside `backend/`), tick here, commit, pus
 
 - [x] 1. Confirm `backend/.env` is ignored, create `feature/reminders/r1-crud` from latest `origin/develop`, check/set up `backend/.venv`, and create this task doc.
 - [x] 2. Write failing tests first in `backend/tests/features/reminders/test_reminders_routes.py` and confirm they fail for the right reason.
-- [x] 3. Implement `services/reminders.py` (validation, serialization, cursor pagination, CRUD operations) and Blueprint + thin routes in `__init__.py` and `routes.py`.
+- [x] 3. Implement `services/reminders.py` (validation, serialization, cursor pagination, CRUD operations), the Blueprint (`url_prefix="/v1/reminders"`) and thin routes in `routes.py`, and re-export `bp` from `__init__.py`.
 - [x] 4. Run `pytest` in `backend/` (verify unit/validation tests pass and `db`-fixture tests pass if `TEST_DATABASE_URL` is configured, otherwise note skipped), tick items, commit, and push.
 - [x] Final: definition of done (`AGENTS.md` section 11).
 
@@ -67,7 +67,7 @@ Each step ends with: checks (`pytest` inside `backend/`), tick here, commit, pus
 
 - [x] All changes are inside the reminders lane (`backend/app/features/reminders/**`, `backend/tests/features/reminders/**`, `docs/tasks/feature/reminders/r1-crud.md`).
 - [x] Tests written first; all four endpoints, auth, validation, pagination and CRUD paths covered.
-- [x] Backend: reminders `pytest` passes (`64 passed` with a Postgres `TEST_DATABASE_URL`; `8 passed, 56 skipped` without it). The full `backend/` suite still has 5 unrelated `chat` failures, noted under Observed issues.
+- [x] Backend: reminders `pytest` passes (`65 passed` for `test_reminders_routes.py` with a temporary Postgres `TEST_DATABASE_URL`; `8 passed, 57 skipped` without it). The full `backend/` suite still has 5 unrelated `chat` failures, noted under Observed issues.
 - [x] Endpoints match `docs/api-contract.md` (paths, fields, error codes, pagination).
 - [x] EN/AR strings and UI checks: not applicable (backend-only task).
 - [x] TODO checklist fully ticked; all steps committed and pushed to `feature/reminders/r1-crud`.
@@ -84,7 +84,7 @@ _None yet._
 
 Problems noticed outside the task scope. Reported, not touched.
 
-- `TEST_DATABASE_URL` is not set yet, so the 56 `db`-fixture tests in `test_reminders_routes.py` are skipped locally (per `backend/tests/conftest.py` and `docs/agents/backend.md`). The `64 passed` run used a temporary local Postgres test database, dropped afterwards.
+- `TEST_DATABASE_URL` is not set yet, so the 57 `db`-fixture tests in `test_reminders_routes.py` are skipped locally (per `backend/tests/conftest.py` and `docs/agents/backend.md`). The `65 passed` run for this file used a temporary local Postgres test database, dropped afterwards.
 - Full `backend/` suite: 5 pre-existing failures in `backend/tests/features/chat/test_job_runner.py` (`app.features.chat.services` has no `GeminiService`), outside the reminders lane and not touched by this task.
 - Earlier untracked `backend/app/env` was moved by the dev to `backend/.env` (now ignored via `backend/.gitignore:4:.env`).
 - Previously reported dirty files (`.metadata`, `analysis_options.yaml`, `lib/app.dart`, `pubspec.lock`, `devtools_options.yaml`, `web/`, `lib/features/reminders/preview_reminders_main.dart`) were no longer present in `git status` at the start of Step 1.
@@ -97,3 +97,4 @@ Problems noticed outside the task scope. Reported, not touched.
 - 2026-12-19: Added missing limit tests `test_get_defaults_to_limit_20` and `test_get_accepts_max_limit_50` to `backend/tests/features/reminders/test_reminders_routes.py`; ticked the no-logging checklist item. Ran `.\.venv\Scripts\python.exe -m pytest tests/features/reminders/ -q` from `backend/`: `8 passed, 56 skipped in 1.15s` (8 auth tests passed; 56 `db`-fixture tests skipped because `TEST_DATABASE_URL` is not set). Not committed or pushed yet.
 - 2026-12-19: Hardened cursor pagination with explicit `(remind_at, id)` predicates and updated tests to seed plain UUIDs, URL-encode cursor query parameters, and assert stored rows through a fresh session. Ran `pytest tests/features/reminders/ -q` from `backend/`: `64 passed` on a temporary local Postgres test database (dropped afterwards); `8 passed, 56 skipped` when `TEST_DATABASE_URL` is unset. Full `backend/` suite: 5 unrelated failures in `tests/features/chat/test_job_runner.py` (missing `GeminiService`), outside the reminders lane.
 - 2026-12-19: Step 4 and definition of done completed; staged only the six R1 files, committed with Conventional Commits, and pushed `feature/reminders/r1-crud` without merging.
+- 2026-12-19: Review fix (pending commit on `feature/reminders/r1-crud`) — added `test_reminders_do_not_log_names_or_chat_titles` to `backend/tests/features/reminders/test_reminders_routes.py` (captures DEBUG+ logs across POST/GET/PATCH/DELETE and asserts reminder name/chat title do not appear), and corrected this doc's Blueprint path and file scope. Verification: reminders `pytest` with temporary local Postgres `83 passed` (`test_reminders_routes.py`: 65; R2 dispatch file: 18; DB dropped afterwards); without `TEST_DATABASE_URL`, this file `8 passed, 57 skipped` and whole reminders suite `13 passed, 70 skipped`. Not committed or pushed yet.

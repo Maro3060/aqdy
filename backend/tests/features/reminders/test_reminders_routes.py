@@ -1,6 +1,7 @@
 """/v1/reminders CRUD routes against docs/api-contract.md ("Reminders")."""
 
 from datetime import datetime, timedelta, timezone
+import logging
 import uuid
 from urllib.parse import urlencode
 
@@ -577,3 +578,27 @@ def test_deleting_chat_cascades_reminders(api, db):
 
     stored = db.execute(select(Reminder).where(Reminder.id == reminder_id)).scalar_one_or_none()
     assert stored is None
+
+
+# --- logging -----------------------------------------------------------------------------------------
+
+
+def test_reminders_do_not_log_names_or_chat_titles(api, db, caplog):
+    _seed_user(db)
+    chat_title = "Confidential lease title"
+    chat_id = _seed_chat(db, title=chat_title)
+    reminder_name = "Confidential reminder name"
+
+    with caplog.at_level(logging.DEBUG):
+        created = api.post(
+            json={"name": reminder_name, "chat_id": str(chat_id), "remind_at": _utc(_future(5))}
+        )
+        assert created.status_code == 201
+        reminder_id = created.get_json()["reminder_id"]
+        assert api.get().status_code == 200
+        patched = api.patch(f"/v1/reminders/{reminder_id}", json={"name": f"{reminder_name} updated"})
+        assert patched.status_code == 200
+        assert api.delete(f"/v1/reminders/{reminder_id}").status_code == 204
+
+    assert reminder_name not in caplog.text
+    assert chat_title not in caplog.text
