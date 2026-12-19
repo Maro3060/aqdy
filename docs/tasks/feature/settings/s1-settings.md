@@ -70,7 +70,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 4. Settings l10n (EN/AR) and generation
 - [x] 5. Settings cubit + widgets + page + payment/account modals + tests
 - [x] 6. Wire `App`, `bootstrap`, `main` (settings route, drawer footer, avatar, theme mode)
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -92,3 +92,6 @@ None (all touched paths are in the hh11909 lane: settings, core, shared widgets,
 - 2026-12-19: Wired settings route, theme mode and shared `SettingsCubit` into `App`/`bootstrap`/`main`
   (loads profile on sign-in, resets on sign-out, guards stale responses; drawer footer gear and header avatar
   open settings) with app wiring tests.
+- 2026-12-19: Final checks: `tool/gen_l10n.sh settings` validated and regenerated identical files; `flutter analyze`
+  clean; `flutter test` 471 passed; `git diff --stat develop...HEAD` touches only hh11909 lane paths and this
+  task file. `devtools_options.yaml` remains untracked and uncommitted.
