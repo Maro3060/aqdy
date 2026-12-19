@@ -1,0 +1,211 @@
+{
+  "@@locale": "en",
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the settings screen and its header."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Dismiss action of dialogs and sheets."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Tooltip of the close button on modals."
+  },
+  "retry": "Try again",
+  "@retry": {
+    "description": "Button that retries loading the profile after an error."
+  },
+  "loadProfileError": "Could not load your profile",
+  "@loadProfileError": {
+    "description": "Error shown when GET /v1/me fails."
+  },
+  "errorNetwork": "No connection. Check your internet and try again",
+  "@errorNetwork": {
+    "description": "Error shown when a settings request fails offline."
+  },
+  "errorReauthRequired": "Please sign in again before deleting your account",
+  "@errorReauthRequired": {
+    "description": "Error shown when Firebase requires a recent login to delete the account."
+  },
+  "errorUnknown": "Something went wrong. Try again",
+  "@errorUnknown": {
+    "description": "Generic error shown when a settings action fails."
+  },
+  "switchAccountTooltip": "Switch account",
+  "@switchAccountTooltip": {
+    "description": "Accessibility label of the switch-account button on the profile card."
+  },
+  "switchAccountTitle": "Switch account",
+  "@switchAccountTitle": {
+    "description": "Title of the account switcher sheet."
+  },
+  "switchAccountCurrent": "Current account",
+  "@switchAccountCurrent": {
+    "description": "Label above the currently signed-in account in the switcher sheet."
+  },
+  "switchAccountBody": "To use another account, sign out first and sign in again.",
+  "@switchAccountBody": {
+    "description": "Explanation in the account switcher sheet."
+  },
+  "switchAccountAction": "Sign out and switch",
+  "@switchAccountAction": {
+    "description": "Button that signs out so the user can sign in with another account."
+  },
+  "appearanceTitle": "Appearance",
+  "@appearanceTitle": {
+    "description": "Title of the appearance section card."
+  },
+  "themeSystem": "System",
+  "@themeSystem": {
+    "description": "Theme option that follows the device setting."
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Light theme option."
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "Dark theme option."
+  },
+  "languageTitle": "Language",
+  "@languageTitle": {
+    "description": "Title of the language section card."
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Language option for English, written in English in both locales."
+  },
+  "languageArabic": "العربية",
+  "@languageArabic": {
+    "description": "Language option for Arabic, written in Arabic in both locales."
+  },
+  "planTitle": "Plan",
+  "@planTitle": {
+    "description": "Title of the plan section card."
+  },
+  "planStandard": "Standard",
+  "@planStandard": {
+    "description": "Name of the Standard subscription plan."
+  },
+  "planPro": "Pro",
+  "@planPro": {
+    "description": "Name of the Pro subscription plan."
+  },
+  "planActive": "Active",
+  "@planActive": {
+    "description": "Status pill on the current plan card."
+  },
+  "usageScans": "Scans",
+  "@usageScans": {
+    "description": "Label of the monthly scans usage bar."
+  },
+  "usageExports": "Exports",
+  "@usageExports": {
+    "description": "Label of the monthly PDF exports usage bar."
+  },
+  "usageUnlimited": "Unlimited",
+  "@usageUnlimited": {
+    "description": "Shown instead of a limit when the plan has no monthly cap."
+  },
+  "usageRatio": "{used} / {limit}",
+  "@usageRatio": {
+    "description": "Usage count shown at the end of a usage bar.",
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "managePlan": "Manage plan",
+  "@managePlan": {
+    "description": "Button on the plan card that opens the subscription screen."
+  },
+  "billingTitle": "Billing",
+  "@billingTitle": {
+    "description": "Title of the billing section card."
+  },
+  "addPaymentMethod": "Add payment method",
+  "@addPaymentMethod": {
+    "description": "Row that opens the payment method modal."
+  },
+  "paymentModalTitle": "Add payment method",
+  "@paymentModalTitle": {
+    "description": "Title of the payment method modal."
+  },
+  "paymentPayPal": "PayPal",
+  "@paymentPayPal": {
+    "description": "Wallet button for PayPal in the payment modal."
+  },
+  "paymentGooglePay": "Google Pay",
+  "@paymentGooglePay": {
+    "description": "Wallet button for Google Pay in the payment modal."
+  },
+  "paymentOrPayWithCard": "Or pay with card",
+  "@paymentOrPayWithCard": {
+    "description": "Divider text between the wallet buttons and the card form."
+  },
+  "paymentCardholderLabel": "Cardholder name",
+  "@paymentCardholderLabel": {
+    "description": "Label above the cardholder name field."
+  },
+  "paymentCardholderHint": "Name on card",
+  "@paymentCardholderHint": {
+    "description": "Placeholder inside the cardholder name field."
+  },
+  "paymentCardNumberLabel": "Card number",
+  "@paymentCardNumberLabel": {
+    "description": "Label above the card number field."
+  },
+  "paymentCardNumberHint": "1234 5678 9012 3456",
+  "@paymentCardNumberHint": {
+    "description": "Placeholder inside the card number field."
+  },
+  "paymentExpiryLabel": "Expiry",
+  "@paymentExpiryLabel": {
+    "description": "Label above the card expiry field."
+  },
+  "paymentExpiryHint": "MM/YY",
+  "@paymentExpiryHint": {
+    "description": "Placeholder inside the expiry field."
+  },
+  "paymentCvvLabel": "CVV",
+  "@paymentCvvLabel": {
+    "description": "Label above the card CVV field."
+  },
+  "paymentCvvHint": "123",
+  "@paymentCvvHint": {
+    "description": "Placeholder inside the CVV field."
+  },
+  "paymentSave": "Save",
+  "@paymentSave": {
+    "description": "Primary button of the payment method modal."
+  },
+  "deleteAccount": "Delete account",
+  "@deleteAccount": {
+    "description": "Destructive button that starts account deletion."
+  },
+  "deleteAccountTitle": "Delete account?",
+  "@deleteAccountTitle": {
+    "description": "Title of the delete-account confirmation dialog."
+  },
+  "deleteAccountBody": "This permanently deletes your chats, analyses, reminders and account. This cannot be undone.",
+  "@deleteAccountBody": {
+    "description": "Warning inside the delete-account confirmation dialog."
+  },
+  "deleteAccountConfirm": "Delete",
+  "@deleteAccountConfirm": {
+    "description": "Confirmation button that deletes the account."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button that signs out of the app."
+  },
+  "versionLabel": "Version 1.0.0",
+  "@versionLabel": {
+    "description": "App version shown in the settings footer."
+  }
+}
