@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 # Per-call limit so a hung Gemini request fails the job (ai_failed) instead of hanging it forever.
 GEMINI_TIMEOUT_MS = 90_000
+GEMINI_MODEL = "gemini-flash-latest"
 
 
 class GeminiService:
@@ -131,12 +132,19 @@ class GeminiService:
 
         return True
 
+    @staticmethod
+    def _favors_to_int(result) -> None:
+        balance = result.get("party_balance") if isinstance(result, dict) else None
+        favors = balance.get("favors") if isinstance(balance, dict) else None
+        if isinstance(favors, str) and favors.isdigit():
+            balance["favors"] = int(favors)
+
     def _call_gemini_with_retry(self, contents: list, system_instruction: str, schema: dict) -> dict:
         """Call Gemini with response schema and retry on validation failure."""
         for attempt in range(2):
             try:
                 response = self.client.models.generate_content(
-                    model="gemini-3.1-flash",
+                    model=GEMINI_MODEL,
                     contents=contents,
                     config=types.GenerateContentConfig(
                         system_instruction=system_instruction,
@@ -149,6 +157,7 @@ class GeminiService:
                     raise ValueError("Empty response")
 
                 result = json.loads(response.text)
+                self._favors_to_int(result)
                 if self._validate_analysis_response(result):
                     return result
 
@@ -182,11 +191,10 @@ class GeminiService:
                 "party_balance": {
                     "type": "object",
                     "properties": {
+                        # google-genai rejects anyOf, so ask for a string; digits become an int below.
                         "favors": {
-                            "anyOf": [
-                                {"type": "string", "enum": ["balanced"]},
-                                {"type": "integer"},
-                            ]
+                            "type": "string",
+                            "description": '"balanced", or the index of the favored party in parties as digits, e.g. "0"',
                         },
                         "reason": {"type": "string"},
                     },
@@ -218,7 +226,7 @@ class GeminiService:
         context += f"\nUser question: {user_message}"
 
         response = self.client.models.generate_content(
-            model="gemini-3.1-flash",
+            model=GEMINI_MODEL,
             contents=context,
             config=types.GenerateContentConfig(system_instruction=self.chat_prompt)
         )
