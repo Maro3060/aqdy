@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:aqdy/core/error/exceptions.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
 import 'package:aqdy/core/error/result.dart';
@@ -19,6 +21,9 @@ class _StubSource implements ChatDataSource {
   Stream<SseEvent> events = const Stream<SseEvent>.empty();
   Map<String, Object?>? lastSend;
   String? lastJobId;
+  Uint8List? exportResponse;
+  Object? exportError;
+  String? lastExportAnalysisId;
 
   @override
   Future<Map<String, dynamic>> sendMessage({
@@ -35,6 +40,13 @@ class _StubSource implements ChatDataSource {
   Stream<SseEvent> jobEvents(String jobId) {
     lastJobId = jobId;
     return events;
+  }
+
+  @override
+  Future<Uint8List> exportAnalysisPdf(String analysisId) async {
+    lastExportAnalysisId = analysisId;
+    if (exportError != null) throw exportError!;
+    return exportResponse!;
   }
 }
 
@@ -309,6 +321,40 @@ void main() {
       expect(await repository.jobEvents('job-1').toList(), const [
         ChatErrorEvent(ChatErrorCode.network),
       ]);
+    });
+  });
+
+  group('exportPdf', () {
+    test('returns the downloaded bytes and passes the analysis id', () async {
+      final bytes = Uint8List.fromList([37, 80, 68, 70]);
+      source.exportResponse = bytes;
+
+      final result = await repository.exportPdf('analysis-1');
+
+      expect(source.lastExportAnalysisId, 'analysis-1');
+      expect(result, Result.success(bytes));
+    });
+
+    test('maps HTTP and network failures to chat codes', () async {
+      final cases = <(Object, ChatErrorCode)>[
+        (
+          ServerException('limit', statusCode: 403),
+          ChatErrorCode.planLimitReached,
+        ),
+        (ServerException('missing', statusCode: 404), ChatErrorCode.notFound),
+        (NetworkException('offline'), ChatErrorCode.network),
+        (StateError('unexpected'), ChatErrorCode.unknown),
+      ];
+
+      for (final (error, expectedCode) in cases) {
+        source.exportError = error;
+        final result = await repository.exportPdf('analysis-1');
+        expect(
+          result,
+          Result<Uint8List>.failure(ChatFailure(expectedCode)),
+          reason: '$error',
+        );
+      }
     });
   });
 }

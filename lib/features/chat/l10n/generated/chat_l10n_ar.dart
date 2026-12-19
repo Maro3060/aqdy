@@ -221,4 +221,10 @@ class ChatL10nAr extends ChatL10n {
 
   @override
   String get navChatLabel => 'المحادثة';
+
+  @override
+  String get exportPdf => 'تصدير PDF';
+
+  @override
+  String get exportPdfSaved => 'تم حفظ ملف PDF';
 }

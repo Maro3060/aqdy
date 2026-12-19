@@ -16,8 +16,9 @@ import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chat screen (F1-F3): empty state, streaming analysis card and follow-up
-/// answers. Rendered inside the app shell; needs a [ChatCubit] above it.
+/// Chat screen (F1-F4): empty state, streaming analysis card with Export PDF,
+/// and follow-up answers. Rendered inside the app shell; needs a [ChatCubit]
+/// above it.
 class ChatPage extends StatefulWidget {
   const ChatPage({
     super.key,
@@ -95,11 +96,26 @@ class _ChatPageState extends State<ChatPage> {
     });
   }
 
-  Widget _messageView(ChatMessage message) => switch (message) {
-    UserMessage() => UserMessageView(message),
-    AnalysisMessage() => AnalysisMessageView(message),
-    FollowUpMessage() => FollowUpMessageView(message),
-  };
+  Future<void> _exportPdf(String analysisId) async {
+    final saved = await context.read<ChatCubit>().exportPdf(analysisId);
+    if (!mounted || !saved) return;
+    final confirmation = context.chatL10n.exportPdfSaved;
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(confirmation)));
+  }
+
+  Widget _messageView(ChatMessage message, ChatState state) =>
+      switch (message) {
+        UserMessage() => UserMessageView(message),
+        AnalysisMessage() => AnalysisMessageView(
+          message,
+          isExporting: state.isExportingPdf,
+          onExportPdf: message.analysisId == null
+              ? null
+              : () => _exportPdf(message.analysisId!),
+        ),
+        FollowUpMessage() => FollowUpMessageView(message),
+      };
 
   void _onNavTap(int index) {
     switch (index) {
@@ -167,7 +183,7 @@ class _ChatPageState extends State<ChatPage> {
                         children: [
                           for (var i = 0; i < state.messages.length; i++) ...[
                             if (i > 0) const SizedBox(height: 16),
-                            _messageView(state.messages[i]),
+                            _messageView(state.messages[i], state),
                           ],
                           if (state.errorCode != null) ...[
                             if (state.messages.isNotEmpty)

@@ -219,4 +219,10 @@ class ChatL10nEn extends ChatL10n {
 
   @override
   String get navChatLabel => 'Chat';
+
+  @override
+  String get exportPdf => 'Export PDF';
+
+  @override
+  String get exportPdfSaved => 'PDF saved';
 }

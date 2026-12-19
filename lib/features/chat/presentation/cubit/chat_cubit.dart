@@ -6,17 +6,19 @@ import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
+import 'package:aqdy/features/chat/domain/repositories/pdf_file_saver.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Owns one chat conversation: pending files, optimistic messages and the
 /// streaming analysis/follow-up answer.
 class ChatCubit extends Cubit<ChatState> {
-  ChatCubit(this._repository, {DateTime Function()? now})
+  ChatCubit(this._repository, this._pdfSaver, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
       super(const ChatConversationState());
 
   final ChatRepository _repository;
+  final PdfFileSaver _pdfSaver;
   final DateTime Function() _now;
   int _localCounter = 0;
 
@@ -172,6 +174,50 @@ class ChatCubit extends Cubit<ChatState> {
     }
 
     if (!isClosed) _failJob(assistantId, ChatErrorCode.unknown);
+  }
+
+  /// Downloads the stored analysis report and saves it through the platform
+  /// save dialog. Returns true when saved; false on cancel or failure.
+  Future<bool> exportPdf(String analysisId) async {
+    if (state.isExportingPdf) return false;
+    emit(state.copyWith(isExportingPdf: true, errorCode: null));
+
+    final result = await _repository.exportPdf(analysisId);
+    if (isClosed) return false;
+    switch (result) {
+      case Success(:final value):
+        try {
+          final saved = await _pdfSaver.savePdf(
+            fileName: _pdfFileName(analysisId),
+            bytes: value,
+          );
+          if (isClosed) return false;
+          emit(state.copyWith(isExportingPdf: false));
+          return saved;
+        } catch (_) {
+          if (isClosed) return false;
+          emit(
+            state.copyWith(
+              isExportingPdf: false,
+              errorCode: ChatErrorCode.unknown,
+            ),
+          );
+          return false;
+        }
+      case ResultFailure(:final failure):
+        emit(
+          state.copyWith(
+            isExportingPdf: false,
+            errorCode: chatErrorCodeOf(failure),
+          ),
+        );
+        return false;
+    }
+  }
+
+  static String _pdfFileName(String analysisId) {
+    final safe = analysisId.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '-');
+    return 'aqdy-report-$safe.pdf';
   }
 
   void _updateAnalysis(
