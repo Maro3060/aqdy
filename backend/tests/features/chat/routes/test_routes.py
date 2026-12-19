@@ -237,6 +237,7 @@ def test_create_chat_scan_limit_reached_403(client, mock_session, mock_files_ser
     assert response.status_code == 403
     assert response.get_json()["error"]["code"] == "plan_limit_reached"
     mock_scan_count.assert_called_once_with("user-1", "scan")
+    mock_files_service.validate_and_save_file.assert_not_called()
     # No job was queued: analyze_contract was never called.
     mock_gemini_service.analyze_contract.assert_not_called()
 
@@ -405,21 +406,8 @@ def test_post_message_analysis_scan_limit_reached_403(client, mock_session, mock
                                                        mock_gemini_service, mock_scan_count,
                                                        fake_firebase, auth_header):
     """When the scan limit is reached on a message with files, no job is created."""
-    def mock_add(obj):
-        if not hasattr(obj, "id") or obj.id is None:
-            obj.id = uuid.uuid4()
-
-    mock_session.add.side_effect = mock_add
-    mock_gemini_service.analyze_contract.return_value = {"risk_level": "safe", "contract_type": "other"}
-
     chat_id = uuid.uuid4()
-    message_id = uuid.uuid4()
-    job_id = uuid.uuid4()
-
     mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
-    mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text=None,
-                                created_at=datetime(2026, 12, 18, 10, 0, 0))
-
     mock_session.get.return_value = mock_chat
 
     data = {
@@ -433,6 +421,7 @@ def test_post_message_analysis_scan_limit_reached_403(client, mock_session, mock
     assert response.status_code == 403
     assert response.get_json()["error"]["code"] == "plan_limit_reached"
     mock_scan_count.assert_called_once_with("user-1", "scan")
+    mock_files_service.validate_and_save_file.assert_not_called()
     # No job was queued: analyze_contract was never called.
     mock_gemini_service.analyze_contract.assert_not_called()
 
