@@ -28,7 +28,7 @@ None.
 - [x] Markdown: headings, lists, paragraphs; bold kept, other markup stripped; `--` / `__` stay literal.
 - [x] Render: valid PDF; Arabic title and AR labels; EN labels; EN labels over an AR contract; empty lists;
   party balance by index and out of range; long content breaks pages; footer disclaimer; bad `lang` raises.
-- [ ] Read-only: no form fields; encrypted, opens without password, print + copy only; random owner password.
+- [x] Read-only: no form fields; encrypted, opens without password, print + copy only; random owner password.
 
 ## Steps / TODO
 
@@ -37,7 +37,7 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 - [x] 1. EN/AR labels (`labels.py`)
 - [x] 2. Markdown to blocks (`markdown.py`) and the new requirements lines
 - [x] 3. Renderer content (`render.py`, fonts, samples)
-- [ ] 4. Encrypted, read-only output
+- [x] 4. Encrypted, read-only output
 - [ ] 5. Eyeball check of sample PDFs (dev checks the Arabic)
 - [ ] Final: definition of done (AGENTS.md section 11)
 

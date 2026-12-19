@@ -4,9 +4,11 @@ Labels follow `lang`; free text follows the analysis's `contract_language`. Neve
 """
 
 import re
+import secrets
 from pathlib import Path
 
 from fpdf import FPDF
+from fpdf.enums import AccessPermission, EncryptionMethod
 
 from .labels import enum_label, t
 from .markdown import md_to_blocks
@@ -178,4 +180,11 @@ def render_analysis_pdf(analysis: dict, lang: str) -> bytes:
             pdf.write_text(block.text, content, markdown=True)
             pdf.ln(1)
 
+    # Read-only: no form fields, and only print + copy allowed. Empty user password: opens without one.
+    pdf.set_encryption(
+        owner_password=secrets.token_urlsafe(24),
+        user_password="",
+        encryption_method=EncryptionMethod.AES_128,
+        permissions=AccessPermission.PRINT_LOW_RES | AccessPermission.PRINT_HIGH_RES | AccessPermission.COPY,
+    )
     return bytes(pdf.output())

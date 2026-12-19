@@ -3,13 +3,17 @@ from io import BytesIO
 
 import pytest
 from pypdf import PdfReader
+from pypdf.constants import UserAccessPermissions as P
 
 from app.features.pdf.services.labels import enum_label, t
 from app.features.pdf.services.render import render_analysis_pdf
 
 
 def _reader(pdf: bytes) -> PdfReader:
-    return PdfReader(BytesIO(pdf))
+    r = PdfReader(BytesIO(pdf))
+    if r.is_encrypted:
+        r.decrypt("")
+    return r
 
 
 def _norm(s: str) -> str:
@@ -110,3 +114,28 @@ def test_dates_keep_logical_order_in_rtl_lines(rental_ar):
     text = _text(render_analysis_pdf(rental_ar, "ar"))
     assert "31-01-2027" not in text
     assert text.count("2027-01-31") >= 2
+
+
+def test_no_form_fields(rental_ar):
+    r = _reader(render_analysis_pdf(rental_ar, "ar"))
+    assert "/AcroForm" not in r.trailer["/Root"]
+    for page in r.pages:
+        for annot in page.get("/Annots") or []:
+            assert annot.get_object().get("/Subtype") != "/Widget"
+
+
+def test_encrypted_print_copy_only(rental_ar):
+    r = PdfReader(BytesIO(render_analysis_pdf(rental_ar, "ar")))
+    assert r.is_encrypted
+    assert r.decrypt("")  # opens without a password
+    perms = r.user_access_permissions
+    for allowed in (P.PRINT, P.EXTRACT, P.PRINT_TO_REPRESENTATION):
+        assert allowed in perms
+    for denied in (P.MODIFY, P.ADD_OR_MODIFY, P.FILL_FORM_FIELDS, P.ASSEMBLE_DOC):
+        assert denied not in perms
+
+
+def test_owner_password_random(service_en):
+    a = PdfReader(BytesIO(render_analysis_pdf(service_en, "en")))
+    b = PdfReader(BytesIO(render_analysis_pdf(service_en, "en")))
+    assert a.trailer["/Encrypt"]["/O"] != b.trailer["/Encrypt"]["/O"]
