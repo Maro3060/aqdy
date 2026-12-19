@@ -8,6 +8,9 @@ from google.genai import types
 
 logger = logging.getLogger(__name__)
 
+# Per-call limit so a hung Gemini request fails the job (ai_failed) instead of hanging it forever.
+GEMINI_TIMEOUT_MS = 90_000
+
 
 class GeminiService:
     def __init__(self):
@@ -21,7 +24,9 @@ class GeminiService:
             api_key = os.environ.get("GEMINI_API_KEY")
             if not api_key:
                 raise ValueError("GEMINI_API_KEY environment variable not set")
-            self._client = genai.Client(api_key=api_key)
+            self._client = genai.Client(
+                api_key=api_key, http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS)
+            )
         return self._client
 
     @staticmethod

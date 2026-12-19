@@ -216,3 +216,78 @@ def test_run_job_analysis_gemini_fails():
     mock_gs.analyze_contract.assert_called_once_with(["/tmp/file.pdf"], "Analyze this contract")
     assert job.status == "failed"
     assert job.error_code == "ai_failed"
+
+
+def _analysis_job_and_message(file_paths="/tmp/a.pdf"):
+    job = _make_job(str(uuid.uuid4()), kind="analysis", file_paths=file_paths)
+    user_message = MagicMock()
+    user_message.text = "ctx"
+    return job, user_message
+
+
+def test_run_job_analysis_save_fails_marks_failed_and_cleans_files():
+    job, user_message = _analysis_job_and_message()
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.return_value = {"risk_level": "safe", "contract_type": "other"}
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.FilesService.cleanup_file") as cleanup:
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
+        # First commit (the Analysis row) fails, e.g. a DataError; later commits succeed.
+        mock_db.commit.side_effect = [Exception("DataError"), None]
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    mock_db.rollback.assert_called_once()
+    assert job.status == "failed"
+    assert job.error_code == "internal"
+    cleanup.assert_called_once_with("/tmp/a.pdf")
+
+
+def test_run_job_analysis_missing_prompt_version_saved_as_unknown():
+    job, user_message = _analysis_job_and_message()
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.return_value = {"prompt_version": None, "risk_level": "safe"}
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.FilesService.cleanup_file"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    saved = [c.args[0] for c in mock_db.add.call_args_list if isinstance(c.args[0], Analysis)]
+    assert saved[0].prompt_version == "unknown"
+    assert job.status == "completed"
+
+
+def test_notification_failure_keeps_completed_status():
+    job, user_message = _analysis_job_and_message()
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.return_value = {"prompt_version": "analysis-1"}
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.FilesService.cleanup_file"), \
+         patch("app.features.chat.services.send_to_user", side_effect=RuntimeError("fcm down")):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    assert job.status == "completed"
+    mock_db.rollback.assert_not_called()
+
+
+def test_start_runs_job_in_background_thread_with_app_context(app):
+    import threading
+    from flask import has_app_context
+
+    ran = threading.Event()
+    seen = {}
+
+    def fake_run_job(job_id, gs=None):
+        seen["job_id"] = job_id
+        seen["thread"] = threading.current_thread().name
+        seen["app_context"] = has_app_context()
+        ran.set()
+
+    with app.app_context(), patch.object(JobRunner, "run_job", side_effect=fake_run_job):
+        JobRunner.start("job-9", None)
+        assert ran.wait(5)
+
+    assert seen == {"job_id": "job-9", "thread": "job-job-9", "app_context": True}
