@@ -110,7 +110,7 @@ void main() {
       expect(find.byType(ChatErrorCard), findsNothing);
     });
 
-    testWidgets('text-only new chat shows the contract-required message', (
+    testWidgets('text-only new chat cannot send and shows the hint', (
       tester,
     ) async {
       final repository = FakeChatRepository();
@@ -118,17 +118,61 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'Review this lease');
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_upward));
-      await tester.pump();
 
-      expect(repository.calls, isEmpty);
       expect(
         find.text('Attach a contract (PDF or photo) to start'),
         findsOneWidget,
       );
+
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+
+      expect(repository.calls, isEmpty);
+      expect(find.byType(ChatErrorCard), findsNothing);
       // The text is kept so the user can attach a file and send it.
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.controller!.text, 'Review this lease');
+    });
+
+    testWidgets('attaching a file clears the hint and sends the typed text', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
+
+      await tester.enterText(find.byType(TextField), 'Review this lease');
+      await tester.pump();
+      expect(
+        find.text('Attach a contract (PDF or photo) to start'),
+        findsOneWidget,
+      );
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.pump();
+      expect(
+        find.text('Attach a contract (PDF or photo) to start'),
+        findsNothing,
+      );
+
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      expect(repository.calls, hasLength(1));
+      expect(repository.calls.single['text'], 'Review this lease');
+      final attachments =
+          repository.calls.single['attachments'] as List<ChatAttachment>;
+      expect(attachments.single.name, 'lease_agreement.pdf');
+
+      controller.add(
+        const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      );
+      await tester.pumpAndSettle();
     });
 
     testWidgets('unsupported file shows validation and adds nothing', (
