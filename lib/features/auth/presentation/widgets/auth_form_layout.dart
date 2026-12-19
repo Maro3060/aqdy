@@ -299,6 +299,7 @@ class SwitchAuthLink extends StatelessWidget {
           TextButton(
             onPressed: onTap,
             style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.primary,
               textStyle: Theme.of(context).textTheme.labelLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
