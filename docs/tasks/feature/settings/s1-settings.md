@@ -74,11 +74,49 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 ## Shared-code proposals
 
-None (all touched paths are in the hh11909 lane: settings, core, shared widgets, app/bootstrap/main).
+### Android build config for `flutter_local_notifications` 23.2.0 (blocked emulator run)
+
+`flutter build apk --debug` fails in `:app:checkDebugAarMetadata` with:
+
+- `flutter_local_notifications` and `androidx.core:core{,-ktx}:1.19.0` require `compileSdk` 37 (app uses
+  `flutter.compileSdkVersion`, currently 36).
+- `flutter_local_notifications` requires core library desugaring enabled for `:app`.
+
+This file is in the protected `android/` runner folder, so it is proposed here and not edited.
+
+`android/app/build.gradle.kts`:
+
+```diff
+ android {
+     namespace = "com.noteam.aqdy"
+-    compileSdk = flutter.compileSdkVersion
++    compileSdk = 37
+     ndkVersion = flutter.ndkVersion
+ 
+     compileOptions {
++        isCoreLibraryDesugaringEnabled = true
+         sourceCompatibility = JavaVersion.VERSION_17
+         targetCompatibility = JavaVersion.VERSION_17
+     }
+@@
+ flutter {
+     source = "../.."
+ }
++
++dependencies {
++    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
++}
+```
+
+(Other paths touched in this task are in the hh11909 lane: settings, core, shared widgets,
+app/bootstrap/main.)
 
 ## Observed issues (not fixed)
 
 - Untracked `devtools_options.yaml` was already present before this task; left untouched and not committed.
+- Android debug build fails before install because `android/app/build.gradle.kts` still compiles against
+  SDK 36 and lacks core library desugaring while `flutter_local_notifications` 23.2.0 requires SDK 37 +
+  desugaring. Kotlin 2.4.10 warning is non-fatal for now. See "Shared-code proposals".
 
 ## Progress log
 
