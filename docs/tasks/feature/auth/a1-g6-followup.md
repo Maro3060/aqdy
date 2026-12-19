@@ -40,7 +40,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Tests run under `AppTheme.light`; link color tests (failing)
 - [x] 2. Links use `primary` (forgot password, `SwitchAuthLink`)
-- [ ] 3. `GoogleButton` and `AuthCard` drop what the G6 theme now sets
+- [x] 3. `GoogleButton` and `AuthCard` drop what the G6 theme now sets
 - [ ] 4. Header proposal written here and in the PR description
 - [ ] Final: definition of done (AGENTS.md section 11)
 

@@ -140,13 +140,9 @@ class AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.outlineVariant),
-      ),
+    // Shape and border come from the theme's cardTheme.
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
       child: Padding(
         padding: const EdgeInsetsDirectional.all(20),
         child: child,
@@ -248,27 +244,22 @@ class GoogleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return SizedBox(
-      height: 52,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: ExcludeSemantics(
-          child: Text(
-            'G',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: colors.primary,
-            ),
+    // Shape, height, border and text color come from outlinedButtonTheme.
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: ExcludeSemantics(
+        child: Text(
+          'G',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: colors.primary,
           ),
         ),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          shape: const StadiumBorder(),
-          foregroundColor: colors.onSurface,
-          backgroundColor: colors.surfaceContainerLowest,
-          side: BorderSide(color: colors.outlineVariant),
-          textStyle: theme.textTheme.titleSmall,
-        ),
+      ),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: colors.surfaceContainerLowest,
+        textStyle: theme.textTheme.titleSmall,
       ),
     );
   }

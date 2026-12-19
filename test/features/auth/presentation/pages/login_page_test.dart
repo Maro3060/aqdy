@@ -66,6 +66,21 @@ void main() {
     expect(textColor(tester, 'Sign up'), primary);
   });
 
+  testWidgets('the Google button is a 52 px stadium from the theme', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final button = find.widgetWithText(OutlinedButton, 'Continue with Google');
+    expect(tester.getSize(button).height, 52);
+    final shape = tester
+        .widget<Material>(
+          find.descendant(of: button, matching: find.byType(Material)),
+        )
+        .shape;
+    expect(shape, isA<StadiumBorder>());
+  });
+
   testWidgets('empty fields show required errors', (tester) async {
     await pump(tester);
 
