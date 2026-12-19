@@ -27,6 +27,7 @@ def run_jobs_inline():
 def mock_session():
     with patch("app.features.chat.routes.session") as mock:
         with patch("app.features.chat.services.db", mock):
+            mock.execute.return_value.rowcount = 1  # the job claim (queued -> running) succeeds
             yield mock
 
 
@@ -372,28 +373,77 @@ def test_stream_job_events_other_user_job_404(client, mock_session, fake_firebas
     assert response.get_json()["error"]["code"] == "not_found"
 
 
-def test_stream_job_events_own_job_200(client, mock_session, mock_gemini_service, fake_firebase, auth_header):
-    chat_id = uuid.uuid4()
-    job_id = uuid.uuid4()
-    assistant_id = uuid.uuid4()
+def _sse_events(body):
+    """[(event, data)] from an SSE body."""
+    import json
+    events = []
+    for block in body.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        events.append((lines["event"], json.loads(lines["data"])))
+    return events
 
-    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=job_id, kind="follow_up")
-    mock_job.status = "completed"
 
-    mock_assistant = Message(id=assistant_id, chat_id=chat_id, role="assistant", kind="follow_up", text="part one part two")
-
-    def mock_add(obj):
-        if not hasattr(obj, "id") or obj.id is None:
-            obj.id = uuid.uuid4()
-
-    mock_session.add.side_effect = mock_add
-    mock_session.get.side_effect = lambda cls, ident: mock_job if cls is Job else None
-    mock_session.execute.return_value.scalars.return_value.first.return_value = mock_assistant
-
-    response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)
+def _stream(client, mock_session, auth_header, job, result):
+    mock_session.get.side_effect = lambda cls, ident: job if cls is Job else None
+    mock_session.execute.return_value.scalars.return_value.first.return_value = result
+    response = client.get(f"/v1/jobs/{job.id}/events", headers=auth_header)
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
-    assert "event: answer" in body
-    assert "part one" in body
-    assert "event: done" in body
-    assert str(assistant_id) in body
+    return _sse_events(response.get_data(as_text=True))
+
+
+def _ended_job(kind, status="completed", error_code=None):
+    job = Job(id=uuid.uuid4(), user_id="user-1", chat_id=uuid.uuid4(), message_id=uuid.uuid4(), kind=kind,
+              created_at=datetime(2026, 12, 18, 10, 0, 0))
+    job.status = status
+    job.error_code = error_code
+    return job
+
+
+def test_stream_follow_up_answer_then_done(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("follow_up")
+    assistant = Message(id=uuid.uuid4(), chat_id=job.chat_id, role="assistant", kind="follow_up",
+                        text="x" * 250)
+    events = _stream(client, mock_session, auth_header, job, assistant)
+    assert events == [
+        ("answer", {"md": "x" * 200}),
+        ("answer", {"md": "x" * 50}),
+        ("done", {"message_id": str(assistant.id)}),
+    ]
+
+
+def test_stream_analysis_contract_events(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("analysis")
+    clause = {"title": "t", "quote": "q", "issue": "i", "suggestion": "s", "severity": "high", "category": "penalty"}
+    data = {
+        "schema_version": 1, "prompt_version": "analysis-1", "contract_title": "عقد إيجار",
+        "contract_type": "rental", "contract_language": "ar", "user_side": None, "risk_level": "danger",
+        "summary": "s", "parties": [], "party_balance": {"favors": "balanced", "reason": "r"},
+        "flagged_clauses": [clause, clause], "key_dates": [{"label": "l", "date": "2027-01-01", "kind": "end"}],
+        "explanation_md": "e" * 201,
+    }
+    analysis = Analysis(id=uuid.uuid4(), chat_id=job.chat_id, message_id=uuid.uuid4(), data=data)
+    events = _stream(client, mock_session, auth_header, job, analysis)
+
+    assert [e for e, _ in events] == ["risk", "clause", "clause", "key_dates", "explanation", "explanation", "done"]
+    assert events[0][1] == {k: data[k] for k in (
+        "contract_title", "contract_type", "contract_language", "user_side",
+        "risk_level", "summary", "parties", "party_balance")}
+    assert events[1][1] == clause
+    assert events[3][1] == {"key_dates": data["key_dates"]}
+    assert events[4][1]["md"] + events[5][1]["md"] == "e" * 201
+    assert events[6][1] == {"analysis_id": str(analysis.id), "message_id": str(analysis.message_id)}
+
+
+def test_stream_failed_job_sends_error(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("analysis", status="failed", error_code="ai_failed")
+    events = _stream(client, mock_session, auth_header, job, None)
+    assert events == [("error", {"code": "ai_failed", "message": "Job failed"})]
+
+
+def test_stream_stale_job_fails_with_internal(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("analysis", status="running")
+    job.updated_at = datetime(2026, 1, 1, 0, 0, 0)  # long ago: its process died
+    with patch("app.features.chat.services.db", mock_session):
+        events = _stream(client, mock_session, auth_header, job, None)
+    assert job.status == "failed"
+    assert events == [("error", {"code": "internal", "message": "Job failed"})]

@@ -36,6 +36,7 @@ def _mock_db(mock_db, job, chat=None, user_message=None, analysis=None, history=
     scalars.first.return_value = analysis
     scalars.all.return_value = history or []
     mock_db.execute.return_value.scalars.return_value = scalars
+    mock_db.execute.return_value.rowcount = 1  # the job claim (queued -> running) succeeds
 
     return mock_db
 
@@ -233,8 +234,8 @@ def test_run_job_analysis_save_fails_marks_failed_and_cleans_files():
     with patch("app.features.chat.services.db") as mock_db, \
          patch("app.features.chat.services.FilesService.cleanup_file") as cleanup:
         _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
-        # First commit (the Analysis row) fails, e.g. a DataError; later commits succeed.
-        mock_db.commit.side_effect = [Exception("DataError"), None]
+        # Commit 1 is the claim; commit 2 (the Analysis row) fails, e.g. a DataError.
+        mock_db.commit.side_effect = [None, Exception("DataError"), None]
         JobRunner.run_job(str(job.id), mock_gs)
 
     mock_db.rollback.assert_called_once()
@@ -291,3 +292,61 @@ def test_start_runs_job_in_background_thread_with_app_context(app):
         assert ran.wait(5)
 
     assert seen == {"job_id": "job-9", "thread": "job-job-9", "app_context": True}
+
+
+def test_run_job_not_claimed_does_nothing():
+    """Another runner has the job (or it ended): no Gemini call, no file cleanup."""
+    job, user_message = _analysis_job_and_message()
+    mock_gs = MagicMock()
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.FilesService.cleanup_file") as cleanup:
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
+        mock_db.execute.return_value.rowcount = 0
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    mock_gs.analyze_contract.assert_not_called()
+    cleanup.assert_not_called()
+
+
+def test_run_job_analysis_saves_assistant_message_linked_to_analysis():
+    job, user_message = _analysis_job_and_message()
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.return_value = {"prompt_version": "analysis-1"}
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.FilesService.cleanup_file"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
+        mock_db.add.side_effect = lambda obj: setattr(obj, "id", obj.id or uuid.uuid4())
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    added = [c.args[0] for c in mock_db.add.call_args_list]
+    assistant = next(o for o in added if isinstance(o, Message))
+    analysis = next(o for o in added if isinstance(o, Analysis))
+    assert (assistant.role, assistant.kind) == ("assistant", "analysis")
+    assert analysis.message_id == assistant.id
+
+
+def test_fail_if_stale():
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    fresh = _make_job()
+    fresh.updated_at = now - timedelta(minutes=1)
+    old = _make_job()
+    old.status = "running"
+    old.updated_at = now - JobRunner.STALE_AFTER - timedelta(seconds=1)
+    done = _make_job()
+    done.status = "completed"
+    done.updated_at = now - timedelta(days=1)
+
+    with patch.object(JobRunner, "update_job_status") as update_status:
+        assert JobRunner.fail_if_stale(fresh) is False
+        assert JobRunner.fail_if_stale(done) is False
+        assert JobRunner.fail_if_stale(old) is True
+    update_status.assert_called_once_with(str(old.id), "failed", "internal")
+
+
+def test_worker_imports_job():
+    import worker
+
+    assert worker.Job is Job

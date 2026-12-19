@@ -3,8 +3,9 @@ import uuid
 import logging
 import tempfile
 import threading
+from datetime import datetime, timedelta, timezone
 from flask import current_app
-from sqlalchemy import select
+from sqlalchemy import select, update
 from werkzeug.datastructures import FileStorage
 
 from app.core.db import session as db
@@ -18,6 +19,10 @@ logger = logging.getLogger(__name__)
 class JobRunner:
     # In-memory fallback
     _jobs = {}
+
+    # A queued/running job untouched this long died with its process (restart, Render sleep).
+    # The longest run is about 2 Gemini calls x 90 s.
+    STALE_AFTER = timedelta(minutes=10)
 
     @classmethod
     def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str, file_paths: str = None) -> Job:
@@ -50,6 +55,20 @@ class JobRunner:
             job.error_code = error_code
 
     @classmethod
+    def fail_if_stale(cls, job) -> bool:
+        """Mark a job that can no longer finish as failed (internal). Its temp files are gone with
+        the process, so it cannot be re-run. Returns True if it was marked."""
+        if job.status not in ("queued", "running") or job.updated_at is None:
+            return False
+        updated_at = job.updated_at
+        if updated_at.tzinfo is None:
+            updated_at = updated_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - updated_at <= cls.STALE_AFTER:
+            return False
+        cls.update_job_status(str(job.id), "failed", "internal")
+        return True
+
+    @classmethod
     def start(cls, job_id: str, gemini_service=None) -> None:
         """Run the job in a background thread so the request answers 202 at once.
         Call it after the job row is committed."""
@@ -69,6 +88,13 @@ class JobRunner:
         """Execute a queued job. Any error marks it failed; its temp files are always deleted."""
         job = db.get(Job, job_id)
         if not job:
+            return
+        # Claim it atomically: if another runner (thread or worker.py) has it, or it already ended, stop.
+        claimed = db.execute(
+            update(Job).where(Job.id == job.id, Job.status == "queued").values(status="running")
+        ).rowcount
+        db.commit()
+        if claimed != 1:
             return
         file_paths = job.file_paths.split(",") if job.file_paths else []
         try:
@@ -151,9 +177,13 @@ class JobRunner:
             cls.update_job_status(str(job.id), "failed", "ai_failed")
             return
 
+        # The assistant's analysis message: GET /v1/chats/{id} lists it with its analysis_id.
+        assistant = Message(chat_id=chat.id, role="assistant", kind="analysis")
+        db.add(assistant)
+        db.flush()
         analysis = Analysis(
             chat_id=chat.id,
-            message_id=user_message.id,
+            message_id=assistant.id,
             schema_version=str(data.get("schema_version", 1)),
             prompt_version=data.get("prompt_version") or "unknown",  # column is NOT NULL
             data=data,

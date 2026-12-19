@@ -1,5 +1,5 @@
 import uuid
-from flask import Blueprint, request, Response, jsonify, g
+from flask import Blueprint, request, Response, jsonify, g, stream_with_context
 import json
 import time
 
@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.core.auth import require_auth
 from app.core.db import session
 from app.core.errors import ApiError
-from app.features.chat.models import Chat, Message, Job
+from app.features.chat.models import Analysis, Chat, Message, Job
 from app.features.chat.services import FilesService, FileValidationError, JobRunner
 from app.features.chat.gemini_service import GeminiService
 
@@ -114,17 +114,59 @@ def post_message(chat_id):
         "kind": kind
     }), 202
 
-def _follow_up_result(chat_id):
-    """Find the latest assistant follow-up message produced for a chat."""
+_RISK_FIELDS = (
+    "contract_title", "contract_type", "contract_language", "user_side",
+    "risk_level", "summary", "parties", "party_balance",
+)
+_CHUNK = 200
+
+
+def _sse(event, data):
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def _chunks(text):
+    for i in range(0, len(text), _CHUNK):
+        yield text[i:i + _CHUNK]
+
+
+def _job_result(job, model, *where):
+    """The first row the job produced: rows of its chat created after the job, oldest first."""
     return session.execute(
-        select(Message)
-        .where(
-            Message.chat_id == chat_id,
-            Message.role == "assistant",
-            Message.kind == "follow_up",
-        )
-        .order_by(Message.created_at.desc())
+        select(model)
+        .where(model.chat_id == job.chat_id, model.created_at >= job.created_at, *where)
+        .order_by(model.created_at.asc())
     ).scalars().first()
+
+
+def _ended_job_events(job):
+    """Contract events for a job that ended (docs/api-contract.md, job stream)."""
+    if job.status == "failed":
+        yield _sse("error", {"code": job.error_code or "internal", "message": "Job failed"})
+        return
+
+    if job.kind == "analysis":
+        analysis = _job_result(job, Analysis)
+        if not analysis:
+            yield _sse("error", {"code": "internal", "message": "Analysis not found"})
+            return
+        data = analysis.data or {}
+        yield _sse("risk", {k: data.get(k) for k in _RISK_FIELDS})
+        for clause in data.get("flagged_clauses") or []:
+            yield _sse("clause", clause)
+        yield _sse("key_dates", {"key_dates": data.get("key_dates") or []})
+        for chunk in _chunks(data.get("explanation_md") or ""):
+            yield _sse("explanation", {"md": chunk})
+        yield _sse("done", {"analysis_id": str(analysis.id), "message_id": str(analysis.message_id)})
+        return
+
+    assistant = _job_result(job, Message, Message.role == "assistant", Message.kind == "follow_up")
+    if not assistant:
+        yield _sse("error", {"code": "internal", "message": "Answer not found"})
+        return
+    for chunk in _chunks(assistant.text or ""):
+        yield _sse("answer", {"md": chunk})
+    yield _sse("done", {"message_id": str(assistant.id)})
 
 
 @bp.route("/v1/jobs/<uuid:job_id>/events", methods=["GET"])
@@ -136,30 +178,17 @@ def stream_job_events(job_id):
         raise ApiError(404, "not_found", "Job not found")
 
     def event_stream():
-        last_status = None
         while True:
+            session.expire_all()  # the job runs in another thread: reload, do not reuse cached rows
             job = session.get(Job, job_id)
             if not job:
-                yield f"data: {json.dumps({'status': 'not_found'})}\n\n"
-                break
-            status = job.status
-
-            if status != last_status:
-                yield f"data: {json.dumps({'status': status})}\n\n"
-                last_status = status
-
-            if status == "completed" and job.kind == "follow_up":
-                assistant = _follow_up_result(job.chat_id)
-                if assistant:
-                    text = assistant.text or ""
-                    for i in range(0, len(text), 200):
-                        chunk = text[i:i + 200]
-                        yield f"event: answer\ndata: {json.dumps({'md': chunk})}\n\n"
-                    yield f"event: done\ndata: {json.dumps({'message_id': str(assistant.id)})}\n\n"
-                break
-
-            if status in ["completed", "failed"]:
-                break
+                yield _sse("error", {"code": "not_found", "message": "Job not found"})
+                return
+            JobRunner.fail_if_stale(job)
+            if job.status in ("completed", "failed"):
+                yield from _ended_job_events(job)
+                return
             time.sleep(1)
 
-    return Response(event_stream(), mimetype="text/event-stream")
+    # stream_with_context keeps the app context (and its DB session teardown) until the stream ends.
+    return Response(stream_with_context(event_stream()), mimetype="text/event-stream")

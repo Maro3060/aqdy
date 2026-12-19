@@ -8,6 +8,7 @@ from sqlalchemy import select as sa_select
 from app import create_app
 from app.core.config import Settings
 from app.core.db import session as db_session
+from app.features.chat.models import Job
 from app.features.chat.services import JobRunner
 from app.features.chat.gemini_service import GeminiService
 
