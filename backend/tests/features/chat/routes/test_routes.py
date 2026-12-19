@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from firebase_admin import auth as fb_auth
 
+from app.core.errors import ApiError
 from app.features.chat.models import Chat, Message, Job, Analysis
 from app.features.chat.services import JobRunner
 
@@ -39,6 +40,12 @@ def mock_files_service():
         yield mock
 
 
+@pytest.fixture
+def mock_scan_count():
+    with patch("app.features.chat.routes.check_and_count") as mock:
+        yield mock
+
+
 def _mock_get(mock_session, job, chat, user_message):
     """db.get returns a different object depending on the model class."""
 
@@ -62,7 +69,8 @@ def _mock_execute(mock_session, analysis, history, assistant=None):
     return scalars
 
 
-def test_create_chat_success(client, mock_session, mock_files_service, mock_gemini_service, fake_firebase, auth_header):
+def test_create_chat_success(client, mock_session, mock_files_service, mock_gemini_service, mock_scan_count,
+                             fake_firebase, auth_header):
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
             obj.id = uuid.uuid4()
@@ -116,7 +124,8 @@ def test_create_chat_success(client, mock_session, mock_files_service, mock_gemi
     mock_gemini_service.analyze_contract.assert_called_once()
 
 
-def test_create_chat_analysis_ai_failed(client, mock_session, mock_files_service, mock_gemini_service, fake_firebase, auth_header):
+def test_create_chat_analysis_ai_failed(client, mock_session, mock_files_service, mock_gemini_service,
+                                        mock_scan_count, fake_firebase, auth_header):
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
             obj.id = uuid.uuid4()
@@ -180,6 +189,94 @@ def test_create_chat_no_files(client, fake_firebase, auth_header):
                            headers=auth_header)
     assert response.status_code == 400
     assert response.get_json()["error"]["code"] == "validation_failed"
+
+
+def test_create_chat_counts_scan(client, mock_session, mock_files_service, mock_gemini_service,
+                                 fake_firebase, auth_header):
+    """check_and_count is called with "scan" when files are attached."""
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+
+    mock_session.add.side_effect = mock_add
+    mock_gemini_service.analyze_contract.return_value = {
+        "schema_version": 1, "prompt_version": "v1", "contract_title": "T",
+        "contract_type": "employment", "contract_language": "en",
+        "user_side": None, "risk_level": "safe", "summary": "s",
+        "parties": [], "party_balance": {"favors": "balanced", "reason": "r"},
+        "flagged_clauses": [], "key_dates": [], "explanation_md": "e",
+    }
+
+    data = {
+        "text": "Please analyze",
+        "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
+    }
+    with patch("app.features.chat.routes.check_and_count") as mock_count:
+        response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                               headers=auth_header)
+
+    assert response.status_code == 202
+    mock_count.assert_called_once_with("user-1", "scan")
+
+
+def test_create_chat_scan_limit_reached_403(client, mock_session, mock_files_service, mock_gemini_service,
+                                            fake_firebase, auth_header):
+    """When the scan limit is reached, no job is created and temp files are cleaned up."""
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+
+    mock_session.add.side_effect = mock_add
+    data = {
+        "text": "Please analyze",
+        "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
+    }
+    with patch("app.features.chat.routes.check_and_count") as mock_count, \
+         patch("app.features.chat.routes.FilesService.cleanup_file") as mock_cleanup:
+        mock_count.side_effect = ApiError(403, "plan_limit_reached", "Monthly scan limit is used up")
+        response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                               headers=auth_header)
+
+    assert response.status_code == 403
+    assert response.get_json()["error"]["code"] == "plan_limit_reached"
+    mock_count.assert_called_once_with("user-1", "scan")
+    mock_cleanup.assert_called_once_with("/tmp/fake_path")
+    # No job was queued: analyze_contract was never called.
+    mock_gemini_service.analyze_contract.assert_not_called()
+
+
+def test_post_message_follow_up_does_not_count_scan(client, mock_session, mock_gemini_service,
+                                                    mock_files_service, fake_firebase, auth_header):
+    """A follow-up without files does not call check_and_count."""
+    chat_id = uuid.uuid4()
+    message_id = uuid.uuid4()
+    job_id = uuid.uuid4()
+
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
+    mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text="What does section 5 mean?", created_at=datetime(2026, 12, 18, 10, 0, 0))
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="follow_up")
+
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+
+    mock_session.add.side_effect = mock_add
+    _mock_get(mock_session, mock_job, mock_chat, mock_user_message)
+    mock_analysis = type("Analysis", (), {"data": {"schema_version": 1, "contract_title": "test"}})()
+    _mock_execute(mock_session, mock_analysis, [mock_user_message])
+    mock_gemini_service.follow_up.return_value = "markdown answer"
+
+    data = {
+        "text": "What does section 5 mean?"
+    }
+    with patch("app.features.chat.routes.check_and_count") as mock_count:
+        response = client.post(f"/v1/chats/{chat_id}/messages", data=data,
+                               content_type="multipart/form-data", headers=auth_header)
+
+    assert response.status_code == 202
+    json_data = response.get_json()
+    assert json_data["kind"] == "follow_up"
+    mock_count.assert_not_called()
 
 
 def test_post_message_no_token_401(client, fake_firebase):
@@ -271,7 +368,8 @@ def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_se
     mock_gemini_service.follow_up.assert_not_called()
 
 
-def test_post_message_analysis(client, mock_session, mock_files_service, mock_gemini_service, fake_firebase, auth_header):
+def test_post_message_analysis(client, mock_session, mock_files_service, mock_gemini_service, mock_scan_count,
+                               fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     message_id = uuid.uuid4()
     job_id = uuid.uuid4()
@@ -338,7 +436,7 @@ def test_create_chat_bad_file_cleans_up_saved_ones(client, mock_session, mock_fi
 
 
 def test_create_chat_starts_job_after_commit(client, mock_session, mock_files_service, run_jobs_inline,
-                                             fake_firebase, auth_header):
+                                             mock_scan_count, fake_firebase, auth_header):
     order = []
     mock_session.commit.side_effect = lambda: order.append("commit")
     run_jobs_inline.side_effect = lambda job_id, gs=None: order.append("start")

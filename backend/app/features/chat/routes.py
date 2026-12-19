@@ -11,6 +11,7 @@ from app.core.errors import ApiError
 from app.features.chat.models import Analysis, Chat, Message, Job
 from app.features.chat.services import FilesService, FileValidationError, JobRunner
 from app.features.chat.gemini_service import GeminiService
+from app.features.me.services.limits import check_and_count
 
 bp = Blueprint("chat", __name__)
 gemini_service = GeminiService()
@@ -57,6 +58,15 @@ def create_chat():
     session.add(message)
     session.flush()
     
+    # Count a scan before queueing the analysis job. If the monthly limit is
+    # used up, no job is created and temp files are cleaned up.
+    try:
+        check_and_count(user_id, "scan")
+    except ApiError:
+        for path in file_paths:
+            FilesService.cleanup_file(path)
+        raise
+
     job = JobRunner.create_job(
         user_id, str(chat.id), str(message.id), "analysis",
         file_paths=",".join(file_paths),
@@ -99,6 +109,17 @@ def post_message(chat_id):
     session.add(message)
     session.flush()
     
+    # Count a scan before queueing an analysis job. Follow-ups (no files) do
+    # not count. If the monthly limit is used up, no job is created and temp
+    # files are cleaned up.
+    if kind == "analysis":
+        try:
+            check_and_count(user_id, "scan")
+        except ApiError:
+            for path in file_paths:
+                FilesService.cleanup_file(path)
+            raise
+
     job = JobRunner.create_job(
         user_id, str(chat.id), str(message.id), kind,
         file_paths=",".join(file_paths) or None,
