@@ -1,4 +1,9 @@
+import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/core/network/dio_exception_mapper.dart';
+import 'package:aqdy/core/network/sse_reader.dart';
+import 'package:aqdy/features/chat/data/datasources/api_chat_data_source.dart';
 import 'package:aqdy/features/chat/data/datasources/chat_data_source.dart';
 import 'package:aqdy/features/chat/data/datasources/fake_chat_data_source.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
@@ -8,13 +13,22 @@ import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
 import 'package:aqdy/features/chat/domain/repositories/pdf_file_saver.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
+import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
 /// Registers the chat feature. Called from bootstrap.dart after the core
 /// dependencies once the composition-root proposal is accepted.
 void registerChatDependencies(GetIt getIt) {
   getIt
-    ..registerLazySingleton<ChatDataSource>(() => FakeChatDataSource())
+    ..registerLazySingleton<ChatDataSource>(() {
+      if (!getIt<AppConfig>().hasBackend) return FakeChatDataSource();
+      return ApiChatDataSource(
+        getIt<Dio>(),
+        getIt<SseReader>(),
+        getIt<DioExceptionMapper>(),
+        languageCode: () => getIt<LocaleCubit>().state.languageCode,
+      );
+    })
     ..registerLazySingleton<ChatRepository>(
       () => ChatRepositoryImpl(getIt(), const FailureMapper()),
     )
