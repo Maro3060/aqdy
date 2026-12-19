@@ -2,7 +2,8 @@ import 'package:aqdy/core/error/exceptions.dart';
 import 'package:aqdy/features/auth/data/datasources/profile_data_source.dart';
 import 'package:aqdy/features/auth/domain/entities/profile.dart';
 
-/// In-memory stand-in for `/v1/me` until A2 wires the real endpoint.
+/// In-memory stand-in for `/v1/me`, used when the app has no BASE_URL
+/// (frontend-only work).
 ///
 /// Behaves like the server: the first call for a user creates an empty row,
 /// a put changes only the fields sent. Profiles are lost on restart.

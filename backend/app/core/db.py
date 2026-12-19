@@ -2,11 +2,12 @@
 
 import importlib
 import importlib.util
-import pkgutil
 
 from flask import Flask
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, scoped_session, sessionmaker
+
+from app.features import feature_names
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -45,10 +46,7 @@ def init_db(app: Flask) -> None:
 
 def load_all_models(package: str = "app.features") -> None:
     """Imports every <package>.<feature>.models so Base.metadata knows every table."""
-    pkg = importlib.import_module(package)
-    for info in pkgutil.iter_modules(pkg.__path__):
-        if not info.ispkg:
-            continue
-        name = f"{package}.{info.name}.models"
+    for feature in feature_names(package):
+        name = f"{package}.{feature}.models"
         if importlib.util.find_spec(name) is not None:
             importlib.import_module(name)

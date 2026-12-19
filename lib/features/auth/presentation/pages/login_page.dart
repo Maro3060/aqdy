@@ -4,10 +4,10 @@ import 'package:aqdy/features/auth/presentation/cubit/auth_form_state.dart';
 import 'package:aqdy/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:aqdy/features/auth/presentation/widgets/auth_messages.dart';
+import 'package:aqdy/features/auth/presentation/widgets/email_field.dart';
 import 'package:aqdy/features/auth/presentation/widgets/password_field.dart';
 import 'package:aqdy/features/auth/presentation/widgets/password_reset_sheet.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
-import 'package:aqdy/shared/widgets/app_text_field.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,19 +66,9 @@ class _LoginPageState extends State<LoginPage> {
           subtitle: l10n.loginSubtitle,
           busy: busy,
           children: [
-            LabeledField(
-              label: l10n.emailLabel,
-              child: AppTextField(
-                controller: _email,
-                hintText: l10n.emailHint,
-                leadingIcon: Icons.mail_outline,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                errorText: l10n.fieldErrorText(
-                  state.fieldError(AuthField.email),
-                ),
-              ),
+            EmailField(
+              controller: _email,
+              errorText: l10n.fieldErrorText(state.fieldError(AuthField.email)),
             ),
             const SizedBox(height: 16),
             PasswordField(
@@ -93,10 +83,13 @@ class _LoginPageState extends State<LoginPage> {
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
                 onPressed: busy ? null : _forgotPassword,
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                ),
                 child: Text(l10n.forgotPassword),
               ),
             ),
-            AuthErrorText(state: state),
+            AuthErrorText(l10n.errorText(state.formError)),
             const SizedBox(height: 24),
             AppPrimaryButton(
               label: l10n.loginButton,

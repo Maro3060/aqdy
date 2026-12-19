@@ -1,5 +1,4 @@
-import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
-import 'package:aqdy/shared/widgets/app_drawer.dart';
+﻿import 'package:aqdy/shared/widgets/app_drawer.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,9 +11,11 @@ class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
     required this.child,
+    this.title,
     this.actions = const [],
     this.history,
     this.profileFooter,
+    this.avatar,
     this.onNewChat,
     this.onNotifications,
     this.onRemindMe,
@@ -24,7 +25,10 @@ class AppShell extends StatelessWidget {
   /// The screen for the current route.
   final Widget child;
 
-  /// Extra header buttons after the drawer opener and the language switch.
+  /// Optional inner-screen header title set by the route; null shows the brand.
+  final String? title;
+
+  /// Extra header buttons after the drawer opener.
   final List<Widget> actions;
 
   /// History feature content, shown in the drawer.
@@ -33,6 +37,9 @@ class AppShell extends StatelessWidget {
   /// Account area at the bottom of the drawer.
   final Widget? profileFooter;
 
+  /// Avatar shown at the end of the inner-screen header; tap opens settings.
+  final Widget? avatar;
+
   final VoidCallback? onNewChat;
   final VoidCallback? onNotifications;
   final VoidCallback? onRemindMe;
@@ -40,20 +47,12 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.sharedL10n;
-
     return Scaffold(
       appBar: AppHeader(
-        actions: [
-          Builder(
-            builder: (context) => AppHeaderAction(
-              icon: Icons.menu,
-              tooltip: l10n.openMenuTooltip,
-              onPressed: () => Scaffold.of(context).openDrawer(),
-            ),
-          ),
-          ...actions,
-        ],
+        showLanguageSwitch: false,
+        title: title,
+        avatar: avatar,
+        actions: actions,
       ),
       drawer: AppDrawer(
         history: history,

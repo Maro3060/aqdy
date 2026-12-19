@@ -5,8 +5,10 @@ import 'package:aqdy/core/network/api_client.dart';
 import 'package:aqdy/core/network/dio_exception_mapper.dart';
 import 'package:aqdy/core/network/firebase_id_token_provider.dart';
 import 'package:aqdy/core/network/sse_reader.dart';
+import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/core/services/storage/preferences_store.dart';
 import 'package:aqdy/core/services/storage/secure_store.dart';
+import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,9 +32,12 @@ void main() {
     expect(getIt.isRegistered<Dio>(), isTrue);
     expect(getIt.isRegistered<ApiClient>(), isTrue);
     expect(getIt.isRegistered<SseReader>(), isTrue);
+    expect(getIt.isRegistered<PushClient>(), isTrue);
+    expect(getIt.isRegistered<PushService>(), isTrue);
     expect(getIt.isRegistered<PreferencesStore>(), isTrue);
     expect(getIt.isRegistered<SecureStore>(), isTrue);
     expect(getIt.isRegistered<LocaleCubit>(), isTrue);
+    expect(getIt.isRegistered<ThemeModeCubit>(), isTrue);
     expect(getIt<SecureStore>(), same(getIt<SecureStore>()));
 
     // Reaching this point without BASE_URL proves Dio was not created.

@@ -1,4 +1,5 @@
 import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/features/auth/domain/auth_failure.dart';
 import 'package:aqdy/features/auth/domain/entities/profile.dart';
 import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
@@ -67,6 +68,12 @@ void main() {
     expect(find.widgetWithText(AppPrimaryButton, 'Create account'), findsOne);
     expect(find.text('Sign up with Google'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
+  });
+
+  testWidgets('the log-in link is drawn in the primary color', (tester) async {
+    await pump(tester);
+
+    expect(textColor(tester, 'Log in'), AppTheme.light.colorScheme.primary);
   });
 
   testWidgets('age and gender sit side by side', (tester) async {

@@ -1,0 +1,296 @@
+{
+  "@@locale": "en",
+  "emptyGreeting": "Hello.",
+  "@emptyGreeting": {
+    "description": "Big gradient greeting shown while the chat has no messages."
+  },
+  "emptySubtitle": "Let's safeguard your contracts against asymmetric liability and unfair clauses.",
+  "@emptySubtitle": {
+    "description": "One-line subtitle under the empty-chat greeting."
+  },
+  "suggestionHiddenClauses": "Check for hidden exploitation",
+  "@suggestionHiddenClauses": {
+    "description": "Empty-chat suggestion chip; tapping puts this text in the composer."
+  },
+  "suggestionAuditLease": "Audit lease agreement",
+  "@suggestionAuditLease": {
+    "description": "Second empty-chat suggestion chip; tapping puts this text in the composer."
+  },
+  "inputHint": "Ask Aqdy about the terms",
+  "@inputHint": {
+    "description": "Placeholder inside the chat input bar."
+  },
+  "youLabel": "You",
+  "@youLabel": {
+    "description": "Sender label above the user's message bubble."
+  },
+  "assistantName": "Aqdy",
+  "@assistantName": {
+    "description": "Sender label above an answer from Aqdy."
+  },
+  "riskSafe": "Safe",
+  "@riskSafe": {
+    "description": "Risk level label: safe."
+  },
+  "riskCaution": "Caution",
+  "@riskCaution": {
+    "description": "Risk level label: caution."
+  },
+  "riskDanger": "Danger",
+  "@riskDanger": {
+    "description": "Risk level label: danger."
+  },
+  "riskLevelTile": "Risk level",
+  "@riskLevelTile": {
+    "description": "Label of the risk-level stat tile on the analysis card."
+  },
+  "balanceTile": "Balance",
+  "@balanceTile": {
+    "description": "Label of the party-balance stat tile on the analysis card."
+  },
+  "balanceBalanced": "Balanced",
+  "@balanceBalanced": {
+    "description": "Shown as the Balance tile value when party_balance.favors is balanced."
+  },
+  "summaryTitle": "Summary",
+  "@summaryTitle": {
+    "description": "Heading over the analysis summary paragraph."
+  },
+  "partiesTitle": "Parties",
+  "@partiesTitle": {
+    "description": "Heading over the list of parties in the analysis card."
+  },
+  "flaggedClausesTitle": "Flagged clauses",
+  "@flaggedClausesTitle": {
+    "description": "Heading over the flagged clause cards."
+  },
+  "flaggedCount": "{count, plural, =0{No flags} =1{1 flag} other{{count} flags}}",
+  "@flaggedCount": {
+    "description": "Count pill beside the Flagged clauses heading.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keyDatesTitle": "Key dates",
+  "@keyDatesTitle": {
+    "description": "Heading over the key dates list in the analysis card."
+  },
+  "clauseCurrentText": "Current text",
+  "@clauseCurrentText": {
+    "description": "Label over the quoted snippet of a flagged clause (the red box)."
+  },
+  "clauseSuggested": "Suggested",
+  "@clauseSuggested": {
+    "description": "Label over the suggested rewrite of a flagged clause (the blue box)."
+  },
+  "copySuggestion": "Copy suggestion",
+  "@copySuggestion": {
+    "description": "Button on a clause card that copies the suggested wording."
+  },
+  "suggestionCopied": "Suggestion copied",
+  "@suggestionCopied": {
+    "description": "Confirmation shown after copying a clause suggestion."
+  },
+  "severityLow": "Low",
+  "@severityLow": {
+    "description": "Clause severity label: low."
+  },
+  "severityMedium": "Medium",
+  "@severityMedium": {
+    "description": "Clause severity label: medium."
+  },
+  "severityHigh": "High",
+  "@severityHigh": {
+    "description": "Clause severity label: high."
+  },
+  "categoryPayment": "Payment",
+  "@categoryPayment": {
+    "description": "Clause category label: payment."
+  },
+  "categoryTermination": "Termination",
+  "@categoryTermination": {
+    "description": "Clause category label: termination."
+  },
+  "categoryPenalty": "Penalty",
+  "@categoryPenalty": {
+    "description": "Clause category label: penalty."
+  },
+  "categoryLiability": "Liability",
+  "@categoryLiability": {
+    "description": "Clause category label: liability."
+  },
+  "categoryRenewal": "Renewal",
+  "@categoryRenewal": {
+    "description": "Clause category label: renewal."
+  },
+  "categoryConfidentiality": "Confidentiality",
+  "@categoryConfidentiality": {
+    "description": "Clause category label: confidentiality."
+  },
+  "categoryNonCompete": "Non-compete",
+  "@categoryNonCompete": {
+    "description": "Clause category label: non_compete."
+  },
+  "categoryJurisdiction": "Jurisdiction",
+  "@categoryJurisdiction": {
+    "description": "Clause category label: jurisdiction."
+  },
+  "categoryHiddenFee": "Hidden fee",
+  "@categoryHiddenFee": {
+    "description": "Clause category label: hidden_fee."
+  },
+  "categoryOther": "Other",
+  "@categoryOther": {
+    "description": "Clause category label: other."
+  },
+  "keyDateRenewal": "Renewal",
+  "@keyDateRenewal": {
+    "description": "Key date kind label: renewal."
+  },
+  "keyDateNotice": "Notice",
+  "@keyDateNotice": {
+    "description": "Key date kind label: notice."
+  },
+  "keyDatePayment": "Payment",
+  "@keyDatePayment": {
+    "description": "Key date kind label: payment."
+  },
+  "keyDateEnd": "End",
+  "@keyDateEnd": {
+    "description": "Key date kind label: end."
+  },
+  "disclaimer": "Aqdy reviews contracts for risks and is not a substitute for licensed legal advice.",
+  "@disclaimer": {
+    "description": "One-line disclaimer under the analysis card."
+  },
+  "errorTitle": "Couldn't finish",
+  "@errorTitle": {
+    "description": "Title of the inline error card shown when a request or job fails."
+  },
+  "errorValidation": "Check the message and files, then try again",
+  "@errorValidation": {
+    "description": "Error card text for code validation_failed."
+  },
+  "errorUnauthorized": "Please sign in again",
+  "@errorUnauthorized": {
+    "description": "Error card text for code unauthorized."
+  },
+  "errorPlanLimit": "You reached your plan's monthly limit",
+  "@errorPlanLimit": {
+    "description": "Error card text for code plan_limit_reached."
+  },
+  "errorNotFound": "This chat no longer exists",
+  "@errorNotFound": {
+    "description": "Error card text for code not_found."
+  },
+  "errorFileTooLarge": "The files are too large for one message",
+  "@errorFileTooLarge": {
+    "description": "Error card text for code file_too_large."
+  },
+  "errorInvalidFileType": "Only JPG, PNG, HEIC and PDF files are accepted",
+  "@errorInvalidFileType": {
+    "description": "Error card text for code invalid_file_type."
+  },
+  "errorRateLimited": "Too many requests. Try again shortly",
+  "@errorRateLimited": {
+    "description": "Error card text for code rate_limited."
+  },
+  "errorInternal": "Something went wrong. Try again",
+  "@errorInternal": {
+    "description": "Error card text for code internal."
+  },
+  "errorAiFailed": "Aqdy could not finish this review. Try again",
+  "@errorAiFailed": {
+    "description": "Error card text for code ai_failed."
+  },
+  "errorNetwork": "No connection. Check your internet and try again",
+  "@errorNetwork": {
+    "description": "Error card text when the device is offline."
+  },
+  "errorUnknown": "Something went wrong. Try again",
+  "@errorUnknown": {
+    "description": "Generic error card text."
+  },
+  "attachmentUnsupported": "Only JPG, PNG, HEIC and PDF files are accepted.",
+  "@attachmentUnsupported": {
+    "description": "Validation message when a picked attachment is not an allowed type."
+  },
+  "attachmentTooMany": "You can attach up to {count} files.",
+  "@attachmentTooMany": {
+    "description": "Validation message when a message would hold more files than the limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attachmentTooLarge": "Attachments can total up to {size} MB.",
+  "@attachmentTooLarge": {
+    "description": "Validation message when the picked files exceed the total size limit.",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "contractRequired": "Attach a contract (PDF or photo) to start",
+  "@contractRequired": {
+    "description": "Message shown when the user tries to start a new chat with text only."
+  },
+  "removeAttachmentTooltip": "Remove file",
+  "@removeAttachmentTooltip": {
+    "description": "Tooltip of the remove button on a pending attachment chip."
+  },
+  "fileSizeKb": "{size} KB",
+  "@fileSizeKb": {
+    "description": "Attachment size under one megabyte, in kilobytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSizeMb": "{size} MB",
+  "@fileSizeMb": {
+    "description": "Attachment size in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "attachMenuTitle": "Add a file",
+  "@attachMenuTitle": {
+    "description": "Heading of the bottom sheet that asks where to attach a file from."
+  },
+  "attachFromCamera": "Take a photo",
+  "@attachFromCamera": {
+    "description": "Attach menu option: open the device camera and use the photo."
+  },
+  "attachFromDevice": "Choose from device",
+  "@attachFromDevice": {
+    "description": "Attach menu option: open the phone's file browser."
+  },
+  "attachFromDrive": "Google Drive",
+  "@attachFromDrive": {
+    "description": "Attach menu option: pick a file from Google Drive in the system document picker."
+  },
+  "attachMenuCancel": "Cancel",
+  "@attachMenuCancel": {
+    "description": "Button that closes the attach source menu without picking a source."
+  },
+  "navChatLabel": "Chat",
+  "@navChatLabel": {
+    "description": "Label of the chat item in the bottom navigation bar."
+  },
+  "exportPdf": "Export PDF",
+  "@exportPdf": {
+    "description": "Button on a finished analysis card that downloads and saves the report as a flattened PDF."
+  },
+  "exportPdfSaved": "PDF saved",
+  "@exportPdfSaved": {
+    "description": "Snackbar shown after the analysis PDF was saved to the device."
+  }
+}

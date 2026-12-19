@@ -25,9 +25,9 @@ username (`AGENTS.md` section 0.2).
 | GitHub | Flutter | Flask | Load |
 |---|---|---|---|
 | hh11909 | groundwork (router, themes, token interceptor, SSE reader, packages), `settings`, `subscription` | none | medium, front-loaded |
-| MazenGomaa | `auth` | backend groundwork, `me` (`/v1/me`, plan limits, usage), deploy | medium, front-loaded and blocking |
+| MazenGomaa | `auth` | backend groundwork, `me` (`/v1/me`, plan limits, usage), deploy, `pdf`: Arabic PDF export | medium, front-loaded and blocking |
 | amr0khaled | none | `chat`: uploads, Gemini, schema check, jobs + SSE, follow-ups | heavy |
-| Maro3060 | `chat` (whole screen) | `pdf`: Arabic PDF export | heavy |
+| Maro3060 | `chat` (whole screen) | none | heavy |
 | nesmaelsayed393 | `history`, `notifications` | `history`, `notifications` (FCM service, devices, feed) | medium |
 | 8asmalaHesham | `reminders` | `reminders` (CRUD, dispatch, scheduler) | medium |
 
@@ -108,7 +108,8 @@ Backend groundwork lead (`backend/app/core/`), like hh11909 for `lib/core/`.
 `backend/app/features/me/**`, `backend/requirements.txt` and `backend/.env.example` (their structure; others
 append lines, see "Every dev also owns"), `backend/alembic.ini`,
 `backend/migrations/env.py` and the first migration, `backend/tests/conftest.py`, `backend/tests/core/**`,
-`backend/tests/features/me/**`, `backend/README.md`, `lib/features/auth/**`, `test/features/auth/**`.
+`backend/tests/features/me/**`, `backend/README.md`, `lib/features/auth/**`, `test/features/auth/**`,
+`backend/app/features/pdf/**`, `backend/tests/features/pdf/**`.
 In B1 only: the first `models.py` of every backend feature (then each belongs to its feature's owner).
 
 ### Tasks (in order)
@@ -123,6 +124,10 @@ In B1 only: the first `models.py` of every backend feature (then each belongs to
    `firebase_auth`, with a fake profile data source, styled as in `ui-design.md`. `feature/auth/a1-screens`.
 4. A2 auth on the real `/v1/me`. `feature/auth/a2-real-me`.
 5. D1 deploy the shared test backend to Render. `backend/d1-render`.
+6. P1 Arabic PDF proof of concept from a sample analysis JSON (riskiest unknown). Branch
+   `feature/chat/p1-pdf-poc`.
+7. P2 `GET /v1/analyses/{analysis_id}/pdf`: flattened, read-only; calls
+   `check_and_count(user_id, "export")`. `feature/chat/p2-pdf-endpoint`.
 
 ### UI
 
@@ -134,7 +139,7 @@ B1. It blocks every backend dev's move into `backend/app/features/`, so it goes 
 
 ### Waits on
 
-A1 placing its screens in the app: G1 router (hh11909). Until then: widget tests.
+A1 placing its screens in the app: G1 router (hh11909). Until then: widget tests. P1 and P2: nothing.
 
 ## amr0khaled
 
@@ -173,25 +178,20 @@ B1 (tables, app), B2 (`check_and_count`), N1 (FCM functions). Until then: mocks 
 
 ## Maro3060
 
-The whole Flutter chat screen, plus the PDF export endpoint.
+The whole Flutter chat screen.
 
 ### Owns
 
-`lib/features/chat/**`, `test/features/chat/**`, `backend/app/features/pdf/**`,
-`backend/tests/features/pdf/**`.
+`lib/features/chat/**`, `test/features/chat/**`.
 
 ### Tasks (in order)
 
-1. P1 Arabic PDF proof of concept from a sample analysis JSON (riskiest unknown). Branch
-   `feature/chat/p1-pdf-poc`.
-2. F1 chat page, attachments, MIME check (JPG, PNG, HEIC, PDF only), on a fake data source that emits
+1. F1 chat page, attachments, MIME check (JPG, PNG, HEIC, PDF only), on a fake data source that emits
    schema-shaped events. `feature/chat/f1-page`.
-3. F2 streaming view: skeleton, risk card, clause cards, Markdown. `feature/chat/f2-stream-view`.
-4. F3 follow-up questions. `feature/chat/f3-follow-ups`.
-5. P2 `GET /v1/analyses/{analysis_id}/pdf`: flattened, read-only; calls
-   `check_and_count(user_id, "export")`. `feature/chat/p2-pdf-endpoint`.
-6. F4 export action in the chat screen. `feature/chat/f4-export`.
-7. F5 switch to the real chat endpoints and SSE. `feature/chat/f5-real`.
+2. F2 streaming view: skeleton, risk card, clause cards, Markdown. `feature/chat/f2-stream-view`.
+3. F3 follow-up questions. `feature/chat/f3-follow-ups`.
+4. F4 export action in the chat screen. `feature/chat/f4-export`.
+5. F5 switch to the real chat endpoints and SSE. `feature/chat/f5-real`.
 
 ### UI
 
@@ -200,13 +200,13 @@ The whole chat screen: empty state, messages, the analysis card, skeletons, inpu
 
 ### Day 1
 
-P1 (needs nothing), then F1.
+F1 (needs nothing).
 
 ### Waits on
 
-G4 SSE reader and G3 token (hh11909), C3/C4 (amr0khaled) for F5; B1, B2 for P2; G6 (hh11909) for the
-contract title and export button in the header. Until then: the fake data source; `check_and_count`
-mocked; export from the answer card's action row.
+G4 SSE reader and G3 token (hh11909), C3/C4 (amr0khaled) for F5; P2 (MazenGomaa) for F4; G6 (hh11909)
+for the contract title and export button in the header. Until then: the fake data source; export from
+the answer card's action row.
 
 ## nesmaelsayed393
 
@@ -333,6 +333,8 @@ SSE (Maro3060, F5), history and notifications (nesmaelsayed393), PDF (Maro3060).
 
 If one dev runs ahead or falls behind, D1 (Render deploy) and R4 (scheduler) can move between MazenGomaa
 and 8asmalaHesham. Moving a task means editing this file in a `docs/` PR.
+P1 and P2 (the `pdf` backend) moved from Maro3060 to MazenGomaa on 2026-12-18, agreed by Maro3060 and
+hh11909.
 
 ## Proposals to hh11909 (not done)
 

@@ -34,6 +34,40 @@ flask --app app:create_app run                  # http://localhost:5000/health
 flask --app app:create_app run --host 0.0.0.0   # reachable from a phone on the same network
 ```
 
+### Optional: setup and run scripts
+
+Branch `backend/d1-local-scripts` (not merged; written before the Render backend) has one-click scripts for
+the steps above: `setup.sh` / `setup.bat` (makes `.venv`, installs the packages, copies `.env.example` to
+`.env` if there is none) and `run.sh` / `run.bat` (starts Flask on port 5000; extra arguments go to
+`flask run`). Most devs do not need them: the app can use https://aqdy.onrender.com. To use them, from the
+repo root, copy them into your working tree (they stay untracked: do not commit them):
+
+```sh
+git fetch origin
+git restore --source origin/backend/d1-local-scripts -- backend/setup.sh backend/setup.bat backend/run.sh backend/run.bat
+sh backend/setup.sh            # Windows: backend\setup.bat
+sh backend/run.sh              # Windows: backend\run.bat
+```
+
+## Deploy (Render)
+
+The shared test backend is a Render web service (free plan) built from `develop`:
+https://aqdy.onrender.com. It sleeps after 15 minutes idle; the first request then takes 30-60 s.
+
+| Setting | Value |
+|---|---|
+| Root directory | `backend` |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `alembic upgrade head && gunicorn --bind 0.0.0.0:$PORT --timeout 120 --threads 8 "app:create_app()"` |
+| Environment | `PYTHON_VERSION`, `DATABASE_URL` (shared Supabase pooler), `FIREBASE_PROJECT_ID`, `GEMINI_API_KEY` |
+
+The start command applies new migrations on every deploy. `--threads 8` matters: each open job stream
+(`GET /v1/jobs/{id}/events`) holds a thread until the job ends, so a single-threaded worker would block
+every other request meanwhile. Jobs themselves run in a background thread of the web process
+(`JobRunner.start`). A restart or sleep kills running jobs and their temp files: the job stream reports
+such a job (no change for 10 minutes) as `error` `internal`, and the user uploads again. gunicorn does not run on Windows; use
+`flask run` locally. Only the backend lead changes the service settings; ask them for the values.
+
 ## Test
 
 ```sh

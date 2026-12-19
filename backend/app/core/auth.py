@@ -32,7 +32,8 @@ _TOKEN_ERRORS = (
 )
 
 
-def _firebase_app() -> firebase_admin.App:
+def firebase_app() -> firebase_admin.App:
+    """The shared Firebase Admin app (token check, FCM). Features use this; never initialize their own."""
     with _lock:
         try:
             return firebase_admin.get_app(_APP_NAME)
@@ -49,7 +50,7 @@ def _firebase_app() -> firebase_admin.App:
 
 
 def _verify(token: str) -> dict:
-    return fb_auth.verify_id_token(token, app=_firebase_app())
+    return fb_auth.verify_id_token(token, app=firebase_app())
 
 
 def _bearer_token() -> str | None:
@@ -68,7 +69,7 @@ def require_auth(view):
         token = _bearer_token()
         if token is None:
             raise ApiError(401, "unauthorized", "Invalid or missing token")
-        _firebase_app()  # outside the try: a bad credentials file is a 500, not a 401
+        firebase_app()  # outside the try: a bad credentials file is a 500, not a 401
         try:
             claims = _verify(token)
         except _TOKEN_ERRORS:
