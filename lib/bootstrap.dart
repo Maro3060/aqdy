@@ -14,6 +14,7 @@ import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:aqdy/features/auth/auth_injection.dart';
 import 'package:aqdy/features/settings/settings_injection.dart';
+import 'package:aqdy/features/subscription/subscription_injection.dart';
 
 Future<void> bootstrap(Widget Function() builder) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,6 +46,7 @@ Future<void> bootstrap(Widget Function() builder) async {
   await configureCoreDependencies();
   registerAuthDependencies(getIt);
   registerSettingsDependencies(getIt);
+  registerSubscriptionDependencies(getIt);
   await getIt<PushService>().start();
 
   // 5. Saved app language and theme, so the first frame is already in them.

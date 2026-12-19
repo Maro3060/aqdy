@@ -18,6 +18,9 @@ import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:aqdy/features/settings/presentation/widgets/settings_header_avatar.dart';
 import 'package:aqdy/features/settings/presentation/widgets/settings_profile_footer.dart';
 import 'package:aqdy/features/settings/settings_routes.dart';
+import 'package:aqdy/features/subscription/l10n/generated/subscription_l10n_extension.dart';
+import 'package:aqdy/features/subscription/presentation/cubit/subscription_cubit.dart';
+import 'package:aqdy/features/subscription/subscription_routes.dart';
 import 'package:aqdy/shared/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -30,6 +33,7 @@ class App extends StatefulWidget {
     required this.authSession,
     this.themeModeCubit,
     this.settingsCubit,
+    this.subscriptionCubit,
   });
 
   /// App-wide language; resolved from DI in main.dart.
@@ -43,6 +47,9 @@ class App extends StatefulWidget {
 
   /// Profile and settings actions shared by the shell and settings screen.
   final SettingsCubit? settingsCubit;
+
+  /// Subscription actions shared by the shell and subscription screen.
+  final SubscriptionCubit? subscriptionCubit;
 
   @override
   State<App> createState() => _AppState();
@@ -58,6 +65,8 @@ class _AppState extends State<App> {
       return AppShell(
         title: state.matchedLocation == AppRoutes.settings
             ? context.settingsL10n.settingsTitle
+            : state.matchedLocation == AppRoutes.subscription
+            ? context.subscriptionL10n.subscriptionTitle
             : null,
         avatar: widget.settingsCubit == null
             ? null
@@ -70,12 +79,17 @@ class _AppState extends State<App> {
       );
     },
     standaloneRoutes: authRoutes,
-    shellRoutes: widget.settingsCubit != null && widget.themeModeCubit != null
-        ? settingsRoutes(
-            settingsCubit: widget.settingsCubit!,
-            themeModeCubit: widget.themeModeCubit!,
-          )
-        : const [],
+    shellRoutes: [
+      if (widget.settingsCubit != null && widget.themeModeCubit != null)
+        ...settingsRoutes(
+          settingsCubit: widget.settingsCubit!,
+          themeModeCubit: widget.themeModeCubit!,
+        ),
+      if (widget.subscriptionCubit != null)
+        ...subscriptionRoutes(
+          subscriptionCubit: widget.subscriptionCubit!,
+        ),
+    ],
     redirect: widget.authSession.redirect,
     refreshListenable: widget.authSession,
     unknownRouteBuilder: (context, state) => const _UnknownRouteScreen(),
@@ -97,17 +111,28 @@ class _AppState extends State<App> {
       _onAuthChanged();
     } else if (oldWidget.settingsCubit != widget.settingsCubit) {
       _onAuthChanged();
+    } else if (oldWidget.subscriptionCubit != widget.subscriptionCubit) {
+      _onAuthChanged();
     }
   }
 
   /// Loads the profile on sign-in and clears it on sign-out.
   void _onAuthChanged() {
     final settings = widget.settingsCubit;
-    if (settings == null) return;
-    if (widget.authSession.isSignedIn) {
-      settings.load();
-    } else {
-      settings.reset();
+    if (settings != null) {
+      if (widget.authSession.isSignedIn) {
+        settings.load();
+      } else {
+        settings.reset();
+      }
+    }
+    final subscription = widget.subscriptionCubit;
+    if (subscription != null) {
+      if (widget.authSession.isSignedIn) {
+        subscription.load();
+      } else {
+        subscription.reset();
+      }
     }
   }
 
@@ -122,6 +147,7 @@ class _AppState extends State<App> {
   Widget build(BuildContext context) {
     final themeModeCubit = widget.themeModeCubit;
     final settingsCubit = widget.settingsCubit;
+    final subscriptionCubit = widget.subscriptionCubit;
 
     Widget appFor(Locale locale, ThemeMode mode) => MaterialApp.router(
       title: 'Aqdy AI',
@@ -142,6 +168,8 @@ class _AppState extends State<App> {
         BlocProvider.value(value: widget.localeCubit),
         if (themeModeCubit != null) BlocProvider.value(value: themeModeCubit),
         if (settingsCubit != null) BlocProvider.value(value: settingsCubit),
+        if (subscriptionCubit != null)
+          BlocProvider.value(value: subscriptionCubit),
       ],
       child: BlocBuilder<LocaleCubit, Locale>(
         builder: (context, locale) {

@@ -9,6 +9,7 @@ import 'package:aqdy/features/auth/l10n/generated/auth_l10n.dart';
 import 'package:aqdy/features/chat/l10n/generated/chat_l10n.dart';
 import 'package:aqdy/features/history/l10n/generated/history_l10n.dart';
 import 'package:aqdy/features/settings/l10n/generated/settings_l10n.dart';
+import 'package:aqdy/features/subscription/l10n/generated/subscription_l10n.dart';
 
 
 /// Localization delegates of every feature (sorted by feature name).
@@ -19,4 +20,5 @@ const List<LocalizationsDelegate<dynamic>> featureL10nDelegates = [
   ChatL10n.delegate,
   HistoryL10n.delegate,
   SettingsL10n.delegate,
+  SubscriptionL10n.delegate,
 ];

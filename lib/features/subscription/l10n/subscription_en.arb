@@ -1,0 +1,79 @@
+{
+  "@@locale": "en",
+  "subscriptionTitle": "Subscription",
+  "@subscriptionTitle": {
+    "description": "Title of the subscription screen and its header."
+  },
+  "heroTitle": "Your plan",
+  "@heroTitle": {
+    "description": "Hero card title on the subscription screen."
+  },
+  "heroSubtitle": "Choose the plan that fits your legal needs.",
+  "@heroSubtitle": {
+    "description": "Hero card subtitle on the subscription screen."
+  },
+  "planStandard": "Standard",
+  "@planStandard": {
+    "description": "Name of the Standard subscription plan."
+  },
+  "planPro": "Pro",
+  "@planPro": {
+    "description": "Name of the Pro subscription plan."
+  },
+  "planActive": "Active",
+  "@planActive": {
+    "description": "Status pill on the current plan card."
+  },
+  "planMostPopular": "Most popular",
+  "@planMostPopular": {
+    "description": "Badge on the Pro tier card."
+  },
+  "upgradeToPro": "Upgrade to Pro",
+  "@upgradeToPro": {
+    "description": "CTA button on the Standard tier card."
+  },
+  "switchToStandard": "Switch to Standard",
+  "@switchToStandard": {
+    "description": "CTA button on the Pro tier card."
+  },
+  "currentPlan": "Current plan",
+  "@currentPlan": {
+    "description": "Label on the user's current plan card."
+  },
+  "usageScans": "Scans",
+  "@usageScans": {
+    "description": "Label of the monthly scans usage bar."
+  },
+  "usageExports": "Exports",
+  "@usageExports": {
+    "description": "Label of the monthly PDF exports usage bar."
+  },
+  "usageUnlimited": "Unlimited",
+  "@usageUnlimited": {
+    "description": "Shown instead of a limit when the plan has no monthly cap."
+  },
+  "usageRatio": "{used} / {limit}",
+  "@usageRatio": {
+    "description": "Usage count shown at the end of a usage bar.",
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "errorNetwork": "No connection. Check your internet and try again",
+  "@errorNetwork": {
+    "description": "Error shown when a subscription request fails offline."
+  },
+  "errorUnknown": "Something went wrong. Try again",
+  "@errorUnknown": {
+    "description": "Generic error shown when a subscription action fails."
+  },
+  "retry": "Try again",
+  "@retry": {
+    "description": "Button that retries loading the plan after an error."
+  }
+}

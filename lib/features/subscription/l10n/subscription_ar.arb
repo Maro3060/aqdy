@@ -1,0 +1,79 @@
+{
+  "@@locale": "ar",
+  "subscriptionTitle": "الاشتراك",
+  "@subscriptionTitle": {
+    "description": "عنوان شاشة الاشتراك وترويسة الصفحة."
+  },
+  "heroTitle": "خطةك",
+  "@heroTitle": {
+    "description": "عنوان بطاقة البطل على شاشة الاشتراك."
+  },
+  "heroSubtitle": "اختر الخطة التي تناسب احتياجاتك القانونية.",
+  "@heroSubtitle": {
+    "description": "نص بطاقة البطل على شاشة الاشتراك."
+  },
+  "planStandard": "قياسي",
+  "@planStandard": {
+    "description": "اسم خطة الاشتراك القياسية."
+  },
+  "planPro": "احترافي",
+  "@planPro": {
+    "description": "اسم خطة الاشتراك الاحترافية."
+  },
+  "planActive": "نشط",
+  "@planActive": {
+    "description": "شارة حالة بطاقة الخطة الحالية."
+  },
+  "planMostPopular": "الأكثر رواجًا",
+  "@planMostPopular": {
+    "description": "شارة على بطاقة المستوى الاحترافي."
+  },
+  "upgradeToPro": "الترقية إلى محترف",
+  "@upgradeToPro": {
+    "description": "زر الدعوة إلى الإجراء على بطاقة المستوى القياسي."
+  },
+  "switchToStandard": "التبديل إلى قياسي",
+  "@switchToStandard": {
+    "description": "زر الدعوة إلى الإجراء على بطاقة المستوى الاحترافي."
+  },
+  "currentPlan": "الخطة الحالية",
+  "@currentPlan": {
+    "description": "التسمية على بطاقة خطة المستخدم الحالية."
+  },
+  "usageScans": "الفحوصات",
+  "@usageScans": {
+    "description": "تسمية شريط استخدام الفحوصات الشهرية."
+  },
+  "usageExports": "التصديرات",
+  "@usageExports": {
+    "description": "تسمية شريط استخدام تصدير PDF الشهري."
+  },
+  "usageUnlimited": "غير محدود",
+  "@usageUnlimited": {
+    "description": "يظهر بدلًا من الحد عندما لا تضع الخطة سقفًا شهريًا."
+  },
+  "usageRatio": "{used} / {limit}",
+  "@usageRatio": {
+    "description": "عدّاد الاستخدام في نهاية شريط الاستخدام.",
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "errorNetwork": "لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى",
+  "@errorNetwork": {
+    "description": "خطأ يظهر عند فشل طلب الاشتراك بسبب انقطاع الاتصال."
+  },
+  "errorUnknown": "حدث خطأ ما. حاول مرة أخرى",
+  "@errorUnknown": {
+    "description": "خطأ عام يظهر عند فشل إجراء في الاشتراك."
+  },
+  "retry": "المحاولة مرة أخرى",
+  "@retry": {
+    "description": "زر يعيد تحميل الخطة بعد خطأ."
+  }
+}

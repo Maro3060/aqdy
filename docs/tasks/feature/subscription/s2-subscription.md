@@ -50,12 +50,12 @@ Out of scope: real payment processing (stubbed per spec), Settings screen (S1), 
 
 Each step ends with: analyze + tests, tick here, commit, push.
 
-- [ ] 1. Task file and scope declaration (this file)
-- [ ] 2. Subscription domain/data/repository + DI + tests (fake and real `/v1/me/plan` sources)
-- [ ] 3. Subscription l10n (EN/AR) and generation
-- [ ] 4. Subscription cubit + widgets + page + upgrade stub flow + tests
-- [ ] 5. Wire `subscriptionRoutes` into `app.dart` shellRoutes
-- [ ] Final: definition of done (AGENTS.md section 11) — checks passed, committed and pushed.
+- [x] 1. Task file and scope declaration (this file)
+- [x] 2. Subscription domain/data/repository + DI + tests (fake and real `/v1/me/plan` sources)
+- [x] 3. Subscription l10n (EN/AR) and generation
+- [x] 4. Subscription cubit + widgets + page + upgrade stub flow + tests
+- [x] 5. Wire `subscriptionRoutes` into `app.dart` shellRoutes
+- [x] Final: definition of done (AGENTS.md section 11) — checks passed, committed and pushed.
 
 ## Shared-code proposals
 
@@ -67,4 +67,9 @@ _None yet._
 
 ## Progress log
 
-- _(not started)_ Branch created from `develop`; plan written.
+- Branch created from `develop`; plan written.
+- Step 2 done: domain/data/repository + DI + tests all green (14 data tests).
+- Step 3 done: l10n EN/AR ARB files + generated `SubscriptionL10n` + registry entry in `lib/core/l10n/l10n.dart`.
+- Step 4 done: cubit (load/upgradePlan/reset/retry/clearActionError), page widget, tier cards, hero card, cubit tests (12 tests) — all green.
+- Step 5 done: `subscriptionRoutes` wired into `app.dart` shellRoutes, `subscriptionCubit` passed through `main.dart`/`bootstrap.dart`/`app.dart`, `MultiBlocProvider` includes subscription cubit.
+- Final done: `flutter analyze` clean (0 issues), `flutter test` all 559 tests pass.
