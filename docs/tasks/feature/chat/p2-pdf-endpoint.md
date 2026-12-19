@@ -48,7 +48,7 @@ Review follow-up (P1 + P2 code review, 2026-12-19):
 - [x] 4. Fixes and simplification: drop missing glyphs in `write_text`; one loop for the risk line; remove
   `ENUMS` (tests read the label table), the extra lang check, `_align`, the bool check in `_favors`; list
   items as one block kind with their prefix; drop three overlapping tests
-- [ ] Final: definition of done, PR into `develop`
+- [x] Final: definition of done, PR into `develop`
 
 ## Shared-code proposals
 
