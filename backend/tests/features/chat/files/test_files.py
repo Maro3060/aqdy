@@ -51,3 +51,14 @@ def test_cleanup_removes_file():
     assert os.path.exists(path)
     FilesService.cleanup_file(path)
     assert not os.path.exists(path)
+
+def test_saved_name_ignores_client_filename():
+    pdf_data = b'%PDF-1.4\n...'
+    file = FileStorage(stream=io.BytesIO(pdf_data), filename='a,b ' + 'عقد' * 200 + '.pdf')
+    path = FilesService.validate_and_save_file(file)
+    try:
+        assert ',' not in path
+        assert 'عقد' not in path
+        assert len(os.path.basename(path)) == 32  # uuid4 hex
+    finally:
+        FilesService.cleanup_file(path)

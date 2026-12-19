@@ -58,10 +58,14 @@ https://aqdy.onrender.com. It sleeps after 15 minutes idle; the first request th
 |---|---|
 | Root directory | `backend` |
 | Build command | `pip install -r requirements.txt` |
-| Start command | `alembic upgrade head && gunicorn --bind 0.0.0.0:$PORT --timeout 120 "app:create_app()"` |
+| Start command | `alembic upgrade head && gunicorn --bind 0.0.0.0:$PORT --timeout 120 --threads 8 "app:create_app()"` |
 | Environment | `PYTHON_VERSION`, `DATABASE_URL` (shared Supabase pooler), `FIREBASE_PROJECT_ID`, `GEMINI_API_KEY` |
 
-The start command applies new migrations on every deploy. gunicorn does not run on Windows; use
+The start command applies new migrations on every deploy. `--threads 8` matters: each open job stream
+(`GET /v1/jobs/{id}/events`) holds a thread until the job ends, so a single-threaded worker would block
+every other request meanwhile. Jobs themselves run in a background thread of the web process
+(`JobRunner.start`). A restart or sleep kills running jobs and their temp files: the job stream reports
+such a job (no change for 10 minutes) as `error` `internal`, and the user uploads again. gunicorn does not run on Windows; use
 `flask run` locally. Only the backend lead changes the service settings; ask them for the values.
 
 ## Test

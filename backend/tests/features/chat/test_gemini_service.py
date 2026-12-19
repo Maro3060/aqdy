@@ -4,7 +4,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.features.chat.gemini_service import GeminiService
+from google.genai import types
+
+from app.features.chat.gemini_service import GEMINI_TIMEOUT_MS, GeminiService
 
 
 def _valid_analysis(**overrides) -> dict:
@@ -43,7 +45,9 @@ def test_client_is_created_lazily(monkeypatch):
     with patch("google.genai.Client") as mock_client_cls:
         mock_client_cls.return_value = MagicMock()
         assert service.client is service.client
-        mock_client_cls.assert_called_once_with(api_key="test-key")
+        mock_client_cls.assert_called_once_with(
+            api_key="test-key", http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS)
+        )
 
 
 def test_analyze_contract_attaches_files(monkeypatch, tmp_path):
