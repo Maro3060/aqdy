@@ -1,6 +1,8 @@
 import pytest
 
-from app.features.pdf.services.labels import ENUMS, enum_label, t
+from app.features.pdf.services.labels import _ENUM, enum_label, t
+
+ENUMS = {field: tuple(labels) for field, labels in _ENUM["en"].items()}
 
 
 def test_every_enum_value_has_en_and_ar_label():
@@ -19,16 +21,6 @@ def test_enum_values_match_schema():
                                       "confidentiality", "non_compete", "jurisdiction", "hidden_fee", "other"}
     assert set(ENUMS["contract_type"]) == {"employment", "rental", "sale", "service", "loan",
                                            "partnership", "nda", "other"}
-
-
-def test_labels_differ_by_lang():
-    assert t("en", "summary") == "Summary"
-    assert t("ar", "summary") == "الملخص"
-    assert enum_label("ar", "risk_level", "danger") == "خطر"
-
-
-def test_page_label_formats():
-    assert t("en", "page").format(n=2) == "Page 2"
 
 
 def test_unknown_lang_raises():

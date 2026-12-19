@@ -71,11 +71,6 @@ def test_favors_index_prints_party_role(service_en):
     assert f"{t('en', 'favors')}: Client" in text
 
 
-def test_favors_index_prints_party_role_ar(rental_ar):
-    text = _text(render_analysis_pdf(rental_ar, "ar"))
-    assert _has(text, rental_ar["parties"][0]["role"])
-
-
 def test_favors_balanced_prints_label(service_en):
     text = _text(render_analysis_pdf(service_en, "en"))
     assert t("en", "balanced") in text
@@ -104,9 +99,14 @@ def test_footer_disclaimer(service_en):
         assert t("en", "page").format(n=i) in text
 
 
-def test_bad_lang_raises(service_en):
-    with pytest.raises(ValueError):
-        render_analysis_pdf(service_en, "fr")
+def test_characters_missing_from_font_are_dropped(service_en):
+    # Tajawal has no emoji: they would print as empty boxes.
+    service_en["summary"] = "Check \u26a0\ufe0f this \u2705 clause."
+    service_en["explanation_md"] = "- \u26a0\ufe0f Late fee"
+    text = _text(render_analysis_pdf(service_en, "en"))
+    assert "\u26a0" not in text and "\u2705" not in text
+    assert "Check  this  clause." in text
+    assert "Late fee" in text
 
 
 def test_dates_keep_logical_order_in_rtl_lines(rental_ar):

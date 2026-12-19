@@ -41,6 +41,15 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 - [x] 2. Blueprint, route and export service
 - [x] Final: definition of done (AGENTS.md section 11)
 
+Review follow-up (P1 + P2 code review, 2026-12-19):
+
+- [x] 3. Tests first: characters the font lacks (emoji) are dropped; `**` is stripped from headings (a bold
+  heading would print un-bold: fpdf2's `**` toggles bold); list items carry their prefix
+- [ ] 4. Fixes and simplification: drop missing glyphs in `write_text`; one loop for the risk line; remove
+  `ENUMS` (tests read the label table), the extra lang check, `_align`, the bool check in `_favors`, the `_`
+  split in `_label_language`; list items as one block kind with their prefix; drop three overlapping tests
+- [ ] Final: definition of done, PR into `develop`
+
 ## Shared-code proposals
 
 _None._
