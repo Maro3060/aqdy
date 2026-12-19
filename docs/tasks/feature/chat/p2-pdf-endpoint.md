@@ -13,7 +13,7 @@
 - `backend/app/features/pdf/__init__.py` (the `bp` Blueprint, `/v1/analyses`)
 - `backend/app/features/pdf/routes.py`
 - `backend/app/features/pdf/services/export.py`
-- `backend/tests/features/pdf/test_routes.py`
+- `backend/tests/features/pdf/test_pdf_routes.py`
 - This file
 
 Out of scope (explicitly not touching): the renderer itself (P1), `chat` models and routes (read only:
@@ -38,7 +38,7 @@ None.
 Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 
 - [x] 1. Route tests (failing first)
-- [ ] 2. Blueprint, route and export service
+- [x] 2. Blueprint, route and export service
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals

@@ -27,7 +27,7 @@ def _add_analysis(db, data: dict, user_id: str = UID) -> uuid.UUID:
     db.flush()
     analysis = Analysis(chat_id=chat.id, message_id=msg.id, schema_version="1", prompt_version="1", data=data)
     db.add(analysis)
-    db.flush()
+    db.commit()  # a savepoint: the request's rollback must not undo the setup
     return analysis.id
 
 
@@ -127,6 +127,11 @@ def test_region_tag_and_weights_pick_arabic(get_pdf, db, service_en):
     assert _has(_text(resp.data), t("ar", "summary"))
 
 
+def test_unsupported_language_gives_english(get_pdf, db, rental_ar):
+    resp = get_pdf(_add_analysis(db, rental_ar), "fr-FR")
+    assert "Summary" in _text(resp.data)
+
+
 def test_missing_accept_language_gives_english(get_pdf, db, rental_ar):
     resp = get_pdf(_add_analysis(db, rental_ar))
     assert "Summary" in _text(resp.data)
@@ -136,7 +141,7 @@ def test_limit_used_up_is_403_and_not_counted(get_pdf, db, app, service_en):
     analysis_id = _add_analysis(db, service_en)
     limit = app.config["SETTINGS"].plan_standard_exports
     db.add(Usage(user_id=UID, period=current_period(), exports=limit))
-    db.flush()
+    db.commit()
     resp = get_pdf(analysis_id)
     assert resp.status_code == 403
     assert _error_code(resp) == "plan_limit_reached"
