@@ -65,9 +65,20 @@ final theme = Theme.of(context);
         Builder(
           builder: (context) => AppHeaderAction(
             icon: Icons.arrow_back,
-            tooltip: l10n.routeNotFound,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: onBackTap,
           ),
+        )
+      else if (showLanguageSwitch)
+        // Auth header: brand mark instead of the menu (no drawer there).
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: colors.primary.withValues(alpha: 0.08),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(brandIcon, size: 20, color: colors.primary),
         )
       else
         Builder(
@@ -82,7 +93,7 @@ final theme = Theme.of(context);
     final titleWidget = Expanded(
       child: Text.rich(
         TextSpan(
-          text: title ?? ' ',
+          text: title ?? '${l10n.appTitle} ',
           children: [
             if (title == null)
               TextSpan(

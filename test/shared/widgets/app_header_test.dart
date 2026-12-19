@@ -37,6 +37,14 @@ void main() {
     expect(find.byType(RichText).evaluate(), isNotEmpty);
   });
 
+  testWidgets('auth header shows the brand mark, no menu', (tester) async {
+    await _pump(tester);
+
+    expect(find.byIcon(Icons.menu), findsNothing);
+    expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
+    expect(find.textContaining('Aqdy', findRichText: true), findsOneWidget);
+  });
+
   testWidgets('shows a given title without the badge', (tester) async {
     await _pump(tester, title: 'History');
     expect(find.text('History', findRichText: true), findsOneWidget);

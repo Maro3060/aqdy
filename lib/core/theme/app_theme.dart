@@ -82,7 +82,7 @@ abstract final class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           shape: const StadiumBorder(),
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(0, 52),
           padding: EdgeInsets.zero,
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
@@ -93,7 +93,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           shape: const StadiumBorder(),
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(0, 52),
           padding: EdgeInsets.zero,
           side: BorderSide(color: scheme.outlineVariant),
           foregroundColor: scheme.onSurface,
