@@ -236,7 +236,24 @@ def test_stream_job_events_no_token_401(client, fake_firebase):
     assert response.get_json()["error"]["code"] == "unauthorized"
 
 
-def test_sse_follow_up_streams_answer(client, mock_session, mock_gemini_service, fake_firebase, auth_header):
+def test_stream_job_events_unknown_job_404(client, mock_session, fake_firebase, auth_header):
+    job_id = uuid.uuid4()
+    mock_session.get.side_effect = lambda cls, ident: None
+    response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "not_found"
+
+
+def test_stream_job_events_other_user_job_404(client, mock_session, fake_firebase, auth_header):
+    job_id = uuid.uuid4()
+    mock_job = Job(id=job_id, user_id="user-2", chat_id=uuid.uuid4(), message_id=uuid.uuid4(), kind="analysis")
+    mock_session.get.side_effect = lambda cls, ident: mock_job if cls is Job else None
+    response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "not_found"
+
+
+def test_stream_job_events_own_job_200(client, mock_session, mock_gemini_service, fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     job_id = uuid.uuid4()
     assistant_id = uuid.uuid4()
@@ -251,9 +268,7 @@ def test_sse_follow_up_streams_answer(client, mock_session, mock_gemini_service,
             obj.id = uuid.uuid4()
 
     mock_session.add.side_effect = mock_add
-    # db.get(Job, ...) -> completed follow-up job
     mock_session.get.side_effect = lambda cls, ident: mock_job if cls is Job else None
-    # db.execute(...).scalars().first() -> assistant message for SSE replay
     mock_session.execute.return_value.scalars.return_value.first.return_value = mock_assistant
 
     response = client.get(f"/v1/jobs/{job_id}/events", headers=auth_header)

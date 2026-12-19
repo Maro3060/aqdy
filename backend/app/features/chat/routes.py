@@ -121,6 +121,11 @@ def _follow_up_result(chat_id):
 @bp.route("/v1/jobs/<uuid:job_id>/events", methods=["GET"])
 @require_auth
 def stream_job_events(job_id):
+    user_id = g.user_id
+    job = session.get(Job, job_id)
+    if not job or job.user_id != user_id:
+        return jsonify({"code": "not_found", "message": "Job not found"}), 404
+
     def event_stream():
         last_status = None
         while True:
