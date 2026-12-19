@@ -14,8 +14,8 @@ class JobRunner:
     _jobs = {}
 
     @classmethod
-    def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str) -> Job:
-        job = Job(user_id=user_id, chat_id=chat_id, message_id=message_id, kind=kind)
+    def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str, file_paths: str = None) -> Job:
+        job = Job(user_id=user_id, chat_id=chat_id, message_id=message_id, kind=kind, file_paths=file_paths)
         db.add(job)
         db.commit()
         cls._jobs[str(job.id)] = job
@@ -48,7 +48,8 @@ class JobRunner:
             return
         if job.kind == "follow_up":
             cls._run_follow_up(job, gemini_service)
-        # analysis kind: executed by the analysis worker (C2/C4), not here.
+        elif job.kind == "analysis":
+            cls._run_analysis(job, gemini_service)
 
     @classmethod
     def _run_follow_up(cls, job, gemini_service) -> None:
@@ -99,6 +100,46 @@ class JobRunner:
         db.refresh(assistant)
 
         cls.update_job_status(str(job.id), "completed")
+
+    @classmethod
+    def _run_analysis(cls, job, gemini_service) -> None:
+        chat = db.get(Chat, job.chat_id)
+        if not chat:
+            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            return
+        user_message = db.get(Message, job.message_id)
+        if not user_message:
+            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            return
+
+        file_paths = job.file_paths.split(",") if job.file_paths else []
+        try:
+            data = gemini_service.analyze_contract(file_paths, user_message.text or "")
+        except Exception:
+            cls.update_job_status(str(job.id), "failed", "ai_failed")
+            cls._cleanup_files(file_paths)
+            return
+
+        analysis = Analysis(
+            chat_id=chat.id,
+            message_id=user_message.id,
+            schema_version=str(data.get("schema_version", 1)),
+            prompt_version=data.get("prompt_version"),
+            data=data,
+            risk_level=data.get("risk_level"),
+            contract_type=data.get("contract_type"),
+        )
+        db.add(analysis)
+        db.commit()
+        db.refresh(analysis)
+        cls._cleanup_files(file_paths)
+        cls.update_job_status(str(job.id), "completed")
+
+    @classmethod
+    def _cleanup_files(cls, file_paths):
+        for path in file_paths:
+            FilesService.cleanup_file(path)
+
 
 class FileValidationError(ValueError):
     pass
