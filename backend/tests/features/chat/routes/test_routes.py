@@ -52,12 +52,40 @@ def _mock_execute(mock_session, analysis, history, assistant=None):
     return scalars
 
 
-def test_create_chat_success(client, mock_session, mock_files_service, fake_firebase, auth_header):
+def test_create_chat_success(client, mock_session, mock_files_service, mock_gemini_service, fake_firebase, auth_header):
     def mock_add(obj):
         if not hasattr(obj, "id") or obj.id is None:
             obj.id = uuid.uuid4()
 
     mock_session.add.side_effect = mock_add
+    mock_gemini_service.analyze_contract.return_value = {
+        "schema_version": 1,
+        "prompt_version": "v1",
+        "contract_title": "Test Contract",
+        "contract_type": "employment",
+        "contract_language": "en",
+        "user_side": "employee",
+        "risk_level": "caution",
+        "summary": "A test contract.",
+        "parties": [],
+        "party_balance": {"favors": "balanced", "reason": "even"},
+        "flagged_clauses": [],
+        "key_dates": [],
+        "explanation_md": "Explanation.",
+    }
+
+    chat_id = uuid.uuid4()
+    message_id = uuid.uuid4()
+    job_id = uuid.uuid4()
+    analysis_id = uuid.uuid4()
+
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="New Chat")
+    mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text="Please analyze this contract", created_at=datetime(2026, 12, 18, 10, 0, 0))
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="analysis", file_paths="/tmp/fake_path")
+    mock_analysis = Analysis(id=analysis_id, chat_id=chat_id, message_id=message_id, schema_version="1", prompt_version="v1", data={}, risk_level="caution", contract_type="employment")
+
+    _mock_get(mock_session, mock_job, mock_chat, mock_user_message)
+    mock_session.execute.return_value.scalars.return_value.first.return_value = mock_analysis
 
     data = {
         "text": "Please analyze this contract",
@@ -75,6 +103,40 @@ def test_create_chat_success(client, mock_session, mock_files_service, fake_fire
 
     assert mock_files_service.validate_and_save_file.called
     assert mock_session.commit.called
+    mock_gemini_service.analyze_contract.assert_called_once()
+
+
+def test_create_chat_analysis_ai_failed(client, mock_session, mock_files_service, mock_gemini_service, fake_firebase, auth_header):
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+
+    mock_session.add.side_effect = mock_add
+    mock_gemini_service.analyze_contract.side_effect = Exception("AI down")
+
+    chat_id = uuid.uuid4()
+    message_id = uuid.uuid4()
+    job_id = uuid.uuid4()
+
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="New Chat")
+    mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text="Please analyze this contract", created_at=datetime(2026, 12, 18, 10, 0, 0))
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="analysis", file_paths="/tmp/fake_path")
+
+    _mock_get(mock_session, mock_job, mock_chat, mock_user_message)
+
+    data = {
+        "text": "Please analyze this contract",
+        "files": (io.BytesIO(b"%PDF-1.4 test contract content"), "contract.pdf")
+    }
+
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
+    assert response.status_code == 202
+    json_data = response.get_json()
+    assert json_data["kind"] == "analysis"
+    # AI failure marks the job failed instead of leaving it queued.
+    assert mock_job.status == "failed"
+    assert mock_job.error_code == "ai_failed"
 
 
 def test_create_chat_no_token_401(client, fake_firebase):

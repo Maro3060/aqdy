@@ -46,8 +46,16 @@ def create_chat():
     session.add(message)
     session.flush()
     
-    job = JobRunner.create_job(user_id, str(chat.id), str(message.id), "analysis")
-    
+    job = JobRunner.create_job(
+        user_id, str(chat.id), str(message.id), "analysis",
+        file_paths=",".join(file_paths),
+    )
+
+    # Run the analysis job now (C4 successor) instead of leaving it queued forever.
+    JobRunner.run_job(str(job.id), gemini_service)
+
+    session.commit()
+
     return jsonify({
         "chat_id": str(chat.id),
         "message_id": str(message.id),
