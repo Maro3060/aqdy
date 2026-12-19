@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "prompt_version": "analysis-1",
+  "contract_title": "Website maintenance agreement",
+  "contract_type": "service",
+  "contract_language": "en",
+  "user_side": null,
+  "risk_level": "caution",
+  "summary": "A twelve-month agreement for monthly website maintenance. Fees are clear, but the renewal clause renews the contract automatically unless notice is given.",
+  "parties": [
+    {"role": "Provider", "description": "Maintains the website and fixes bugs."},
+    {"role": "Client", "description": "Owns the website and pays a monthly fee."}
+  ],
+  "party_balance": {"favors": "balanced", "reason": "Both sides have similar duties and can end the contract with notice."},
+  "flagged_clauses": [
+    {
+      "title": "Automatic renewal",
+      "quote": "This agreement renews for another twelve months unless cancelled",
+      "issue": "You may be locked into another year if you forget to cancel.",
+      "suggestion": "Set a reminder before the notice date, or ask for a month-to-month renewal.",
+      "severity": "medium",
+      "category": "renewal"
+    }
+  ],
+  "key_dates": [
+    {"label": "Cancellation notice deadline", "date": "2027-05-01", "kind": "notice"}
+  ],
+  "explanation_md": "## What to watch\n\n1. The **renewal** clause.\n2. The notice period.\n\nOtherwise the agreement looks fair."
+}
