@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:aqdy/core/error/failure_mapper.dart';
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/core/network/sse_event.dart';
@@ -45,6 +47,16 @@ class ChatRepositoryImpl implements ChatRepository {
       }
     } catch (error) {
       yield ChatErrorEvent(chatErrorCodeOf(_mapper.map(error)));
+    }
+  }
+
+  @override
+  Future<Result<Uint8List>> exportPdf(String analysisId) async {
+    try {
+      final bytes = await _source.exportAnalysisPdf(analysisId);
+      return Result.success(bytes);
+    } catch (error) {
+      return Result.failure(ChatFailure(chatErrorCodeOf(_mapper.map(error))));
     }
   }
 

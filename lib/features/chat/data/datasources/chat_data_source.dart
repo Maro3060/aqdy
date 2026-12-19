@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:aqdy/core/network/sse_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 
@@ -12,4 +14,7 @@ abstract interface class ChatDataSource {
 
   /// `GET /v1/jobs/{job_id}/events`. The stream ends after `done` or `error`.
   Stream<SseEvent> jobEvents(String jobId);
+
+  /// `GET /v1/analyses/{analysis_id}/pdf`; returns the flattened PDF bytes.
+  Future<Uint8List> exportAnalysisPdf(String analysisId);
 }

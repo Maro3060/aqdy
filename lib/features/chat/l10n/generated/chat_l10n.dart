@@ -481,6 +481,18 @@ abstract class ChatL10n {
   /// In en, this message translates to:
   /// **'Chat'**
   String get navChatLabel;
+
+  /// Button on a finished analysis card that downloads and saves the report as a flattened PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get exportPdf;
+
+  /// Snackbar shown after the analysis PDF was saved to the device.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF saved'**
+  String get exportPdfSaved;
 }
 
 class _ChatL10nDelegate extends LocalizationsDelegate<ChatL10n> {

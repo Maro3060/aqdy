@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/attachment_rules.dart';
@@ -74,6 +75,40 @@ Future<void> _pickFile(
   await tester.tap(find.text(sourceLabel));
   await tester.pumpAndSettle();
   expect(picker.calls, callsBefore + 1);
+}
+
+Future<FakePdfFileSaver> _pumpCompletedAnalysis(
+  WidgetTester tester,
+  FakeChatRepository repository, {
+  String language = 'en',
+  FakePdfFileSaver? saver,
+}) async {
+  final pdfSaver = saver ?? FakePdfFileSaver();
+  final picker = FakeAttachmentPicker();
+  repository.sendResults.add(const Result.success(analysisJob));
+  repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+    ChatRiskEvent(_risk),
+    ChatClauseEvent(_clause),
+    ChatKeyDatesEvent(_keyDates),
+    ChatExplanationEvent('## Summary\n\nOne sided.'),
+    ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+  ]);
+  await pumpChat(
+    tester,
+    repository,
+    attachmentPicker: picker,
+    pdfFileSaver: pdfSaver,
+    language: language,
+  );
+  await _pickFile(
+    tester,
+    picker,
+    'lease_agreement.pdf',
+    sourceLabel: language == 'ar' ? 'اختيار من الجهاز' : 'Choose from device',
+  );
+  await tester.tap(find.byIcon(Icons.arrow_upward));
+  await tester.pumpAndSettle();
+  return pdfSaver;
 }
 
 void main() {
@@ -522,6 +557,125 @@ void main() {
     });
   });
 
+  group('export PDF', () {
+    testWidgets('appears only after the analysis finishes with an id', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Export PDF'), findsNothing);
+
+      controller.add(const ChatRiskEvent(_risk));
+      await tester.pumpAndSettle();
+      expect(find.text('Export PDF'), findsNothing);
+
+      controller.add(
+        const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Export PDF'), findsOneWidget);
+    });
+
+    testWidgets('downloads and saves, then confirms with a snackbar', (
+      tester,
+    ) async {
+      final pdfBytes = Uint8List.fromList([37, 80, 68, 70, 45]);
+      final repository = FakeChatRepository();
+      repository.exportResults.add(Result.success(pdfBytes));
+      final saver = await _pumpCompletedAnalysis(tester, repository);
+
+      await tester.ensureVisible(find.text('Export PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export PDF'));
+      await tester.pumpAndSettle();
+
+      expect(repository.exportCalls, ['analysis-1']);
+      expect(saver.calls.single.fileName, 'aqdy-report-analysis-1.pdf');
+      expect(saver.calls.single.bytes, pdfBytes);
+      expect(find.text('PDF saved'), findsOneWidget);
+      expect(find.byType(ChatErrorCard), findsNothing);
+    });
+
+    testWidgets('shows progress and disables the button while saving', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.exportResults.add(
+        Result.success(Uint8List.fromList([37, 80, 68, 70])),
+      );
+      final saver = FakePdfFileSaver()..pending = Completer<bool>();
+      await _pumpCompletedAnalysis(tester, repository, saver: saver);
+
+      await tester.ensureVisible(find.text('Export PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export PDF'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      final button = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Export PDF'),
+      );
+      expect(button.onPressed, isNull);
+
+      saver.pending!.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('PDF saved'), findsOneWidget);
+    });
+
+    testWidgets('a plan-limit failure shows the localized error card', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.exportResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
+      );
+      final saver = await _pumpCompletedAnalysis(tester, repository);
+
+      await tester.ensureVisible(find.text('Export PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export PDF'));
+      await tester.pumpAndSettle();
+
+      expect(saver.calls, isEmpty);
+      expect(find.byType(ChatErrorCard), findsOneWidget);
+      expect(
+        find.text("You reached your plan's monthly limit"),
+        findsOneWidget,
+      );
+      expect(find.text('PDF saved'), findsNothing);
+    });
+
+    testWidgets('cancelling the save dialog is silent', (tester) async {
+      final repository = FakeChatRepository();
+      repository.exportResults.add(
+        Result.success(Uint8List.fromList([37, 80, 68, 70])),
+      );
+      final saver = FakePdfFileSaver()..result = false;
+      await _pumpCompletedAnalysis(tester, repository, saver: saver);
+
+      await tester.ensureVisible(find.text('Export PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export PDF'));
+      await tester.pumpAndSettle();
+
+      expect(saver.calls, hasLength(1));
+      expect(find.text('PDF saved'), findsNothing);
+      expect(find.byType(ChatErrorCard), findsNothing);
+    });
+  });
+
   group('Arabic', () {
     testWidgets('renders RTL with Arabic strings', (tester) async {
       final repository = FakeChatRepository();
@@ -548,6 +702,23 @@ void main() {
       expect(find.text('اختيار من الجهاز'), findsOneWidget);
       expect(find.text('جوجل درايف'), findsOneWidget);
       expect(find.text('إلغاء'), findsOneWidget);
+    });
+
+    testWidgets('export PDF action is localized and RTL', (tester) async {
+      final repository = FakeChatRepository();
+      repository.exportResults.add(
+        Result.success(Uint8List.fromList([37, 80, 68, 70])),
+      );
+      await _pumpCompletedAnalysis(tester, repository, language: 'ar');
+
+      await tester.ensureVisible(find.text('تصدير PDF'));
+      await tester.pumpAndSettle();
+      final element = tester.element(find.text('تصدير PDF'));
+      expect(Directionality.of(element), TextDirection.rtl);
+
+      await tester.tap(find.text('تصدير PDF'));
+      await tester.pumpAndSettle();
+      expect(find.text('تم حفظ ملف PDF'), findsOneWidget);
     });
   });
 }

@@ -20,6 +20,7 @@ sealed class ChatState extends Equatable {
     this.messages = const [],
     this.pendingAttachments = const [],
     this.isBusy = false,
+    this.isExportingPdf = false,
     this.composerIssue,
     this.errorCode,
   });
@@ -35,10 +36,13 @@ sealed class ChatState extends Equatable {
   /// True while a send request or its event stream runs.
   final bool isBusy;
 
+  /// True while an analysis PDF is downloading or the save dialog is open.
+  final bool isExportingPdf;
+
   /// Validation message above the input bar, if any.
   final ComposerIssue? composerIssue;
 
-  /// Error of the last send or job, shown as a card after the messages.
+  /// Error of the last send, job or export, shown as a card after the messages.
   final ChatErrorCode? errorCode;
 
   ChatConversationState copyWith({
@@ -46,6 +50,7 @@ sealed class ChatState extends Equatable {
     List<ChatMessage>? messages,
     List<ChatAttachment>? pendingAttachments,
     bool? isBusy,
+    bool? isExportingPdf,
     Object? composerIssue = _unset,
     Object? errorCode = _unset,
   }) {
@@ -54,6 +59,7 @@ sealed class ChatState extends Equatable {
       messages: messages ?? this.messages,
       pendingAttachments: pendingAttachments ?? this.pendingAttachments,
       isBusy: isBusy ?? this.isBusy,
+      isExportingPdf: isExportingPdf ?? this.isExportingPdf,
       composerIssue: identical(composerIssue, _unset)
           ? this.composerIssue
           : composerIssue as ComposerIssue?,
@@ -69,6 +75,7 @@ sealed class ChatState extends Equatable {
     messages,
     pendingAttachments,
     isBusy,
+    isExportingPdf,
     composerIssue,
     errorCode,
   ];
@@ -82,6 +89,7 @@ final class ChatConversationState extends ChatState {
     super.messages,
     super.pendingAttachments,
     super.isBusy,
+    super.isExportingPdf,
     super.composerIssue,
     super.errorCode,
   });

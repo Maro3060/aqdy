@@ -10,6 +10,7 @@ import 'package:aqdy/core/services/storage/preferences_store.dart';
 import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/features/chat/data/datasources/fake_chat_data_source.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
+import 'package:aqdy/features/chat/data/datasources/file_picker_pdf_saver.dart';
 import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
   await localeCubit.load();
   final cubit = ChatCubit(
     ChatRepositoryImpl(FakeChatDataSource(), const FailureMapper()),
+    const FilePickerPdfSaver(),
   );
   runApp(_ChatPreview(localeCubit: localeCubit, cubit: cubit));
 }
