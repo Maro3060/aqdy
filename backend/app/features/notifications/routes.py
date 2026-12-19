@@ -1,12 +1,39 @@
-"""/v1/devices routes (docs/api-contract.md, "Push (FCM)")."""
+"""/v1/devices and /v1/notifications routes (docs/api-contract.md, "Notifications")."""
 
-from flask import g, request
+from flask import g, jsonify, request
 
 from app.core.auth import require_auth
 from app.core.db import session
 from app.features.me.services import profile
 from app.features.notifications import bp
-from app.features.notifications.services import devices
+from app.features.notifications.services import devices, feed
+
+
+@bp.get("/v1/notifications")
+@require_auth
+def list_notifications():
+    limit = feed.parse_limit(request.args.get("limit"))
+    cursor_raw = request.args.get("cursor")
+    cursor = feed.decode_cursor(cursor_raw) if cursor_raw is not None else None
+    return jsonify(
+        feed.list_notifications(g.user_id, limit=limit, cursor=cursor)
+    )
+
+
+@bp.post("/v1/notifications/<uuid:notification_id>/read")
+@require_auth
+def read_notification(notification_id):
+    feed.mark_read(g.user_id, notification_id)
+    session.commit()
+    return "", 204
+
+
+@bp.post("/v1/notifications/read-all")
+@require_auth
+def read_all_notifications():
+    feed.mark_all_read(g.user_id)
+    session.commit()
+    return "", 204
 
 
 @bp.post("/v1/devices")

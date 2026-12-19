@@ -170,6 +170,13 @@ def test_feed_returns_only_callers_items_newest_first_with_titles(api, db):
         created_at=_at(hours=3),
     )
     db.commit()
+    done_id = str(done.id)
+    done_chat_id = str(done_chat.id)
+    failed_id = str(failed.id)
+    failed_chat_id = str(failed_chat.id)
+    due_id = str(due.id)
+    reminder_chat_id = str(reminder_chat.id)
+    reminder_id = str(reminder.id)
 
     resp = api.get()
 
@@ -177,29 +184,29 @@ def test_feed_returns_only_callers_items_newest_first_with_titles(api, db):
     assert resp.get_json() == {
         "items": [
             {
-                "notification_id": str(done.id),
+                "notification_id": done_id,
                 "type": "analysis_done",
-                "chat_id": str(done_chat.id),
+                "chat_id": done_chat_id,
                 "title": "Made-up lease",
                 "read": False,
                 "created_at": "2026-12-19T12:00:00Z",
             },
             {
-                "notification_id": str(failed.id),
+                "notification_id": failed_id,
                 "type": "analysis_failed",
-                "chat_id": str(failed_chat.id),
+                "chat_id": failed_chat_id,
                 "title": None,
                 "read": False,
                 "created_at": "2026-12-19T11:00:00Z",
             },
             {
-                "notification_id": str(due.id),
+                "notification_id": due_id,
                 "type": "reminder_due",
-                "chat_id": str(reminder_chat.id),
+                "chat_id": reminder_chat_id,
                 "title": "Ask about the deposit",
                 "read": True,
                 "created_at": "2026-12-19T10:00:00Z",
-                "reminder_id": str(reminder.id),
+                "reminder_id": reminder_id,
             },
         ],
         "unread_count": 2,
@@ -214,10 +221,11 @@ def test_analysis_done_without_analysis_has_null_title(api, db):
         db, chat, type="analysis_done", created_at=_at()
     )
     db.commit()
+    notification_id = str(notification.id)
 
     item = api.get().get_json()["items"][0]
 
-    assert item["notification_id"] == str(notification.id)
+    assert item["notification_id"] == notification_id
     assert item["title"] is None
 
 
@@ -234,6 +242,8 @@ def test_default_page_is_20_and_cursor_returns_the_rest(api, db):
         for index in range(21)
     ]
     db.commit()
+    notification_ids = [str(notification.id) for notification in notifications]
+    chat_id = str(chat.id)
 
     first = api.get()
 
@@ -241,8 +251,8 @@ def test_default_page_is_20_and_cursor_returns_the_rest(api, db):
     first_body = first.get_json()
     assert len(first_body["items"]) == 20
     assert first_body["unread_count"] == 21
-    assert first_body["items"][0]["notification_id"] == str(notifications[20].id)
-    assert first_body["items"][-1]["notification_id"] == str(notifications[1].id)
+    assert first_body["items"][0]["notification_id"] == notification_ids[20]
+    assert first_body["items"][-1]["notification_id"] == notification_ids[1]
     assert first_body["next_cursor"] is not None
 
     second = api.get(f"/v1/notifications?cursor={first_body['next_cursor']}")
@@ -252,9 +262,9 @@ def test_default_page_is_20_and_cursor_returns_the_rest(api, db):
     assert second_body == {
         "items": [
             {
-                "notification_id": str(notifications[0].id),
+                "notification_id": notification_ids[0],
                 "type": "analysis_done",
-                "chat_id": str(chat.id),
+                "chat_id": chat_id,
                 "title": None,
                 "read": False,
                 "created_at": "2026-12-19T10:00:00Z",
@@ -351,19 +361,21 @@ def test_mark_read_marks_only_callers_notification(api, db):
     notification = _add_notification(db, chat)
     other = _add_notification(db, other_chat, user_id=OTHER_UID)
     db.commit()
+    notification_id = notification.id
+    other_id = other.id
 
-    resp = api.read(notification.id)
+    resp = api.read(notification_id)
 
     assert resp.status_code == 204
     assert resp.get_data() == b""
     db.expire_all()
-    assert db.get(Notification, notification.id).read is True
-    assert db.get(Notification, other.id).read is False
+    assert db.get(Notification, notification_id).read is True
+    assert db.get(Notification, other_id).read is False
     feed = api.get().get_json()
     assert feed["unread_count"] == 0
     assert feed["items"][0]["read"] is True
 
-    again = api.read(notification.id)
+    again = api.read(notification_id)
     assert again.status_code == 204
     assert again.get_data() == b""
 
@@ -373,16 +385,17 @@ def test_mark_read_unknown_or_foreign_is_404(api, db):
     other_chat = _add_chat(db, user_id=OTHER_UID)
     foreign = _add_notification(db, other_chat, user_id=OTHER_UID)
     db.commit()
+    foreign_id = foreign.id
 
     unknown = api.read(uuid.uuid4())
-    foreign_resp = api.read(foreign.id)
+    foreign_resp = api.read(foreign_id)
 
     assert unknown.status_code == 404
     assert unknown.get_json()["error"]["code"] == "not_found"
     assert foreign_resp.status_code == 404
     assert foreign_resp.get_json()["error"]["code"] == "not_found"
     db.expire_all()
-    assert db.get(Notification, foreign.id).read is False
+    assert db.get(Notification, foreign_id).read is False
 
 
 def test_read_all_marks_all_and_only_callers_notifications(api, db):
@@ -395,16 +408,20 @@ def test_read_all_marks_all_and_only_callers_notifications(api, db):
     already = _add_notification(db, chat, read=True, created_at=_at(minutes=2))
     other = _add_notification(db, other_chat, user_id=OTHER_UID)
     db.commit()
+    first_id = first.id
+    second_id = second.id
+    already_id = already.id
+    other_id = other.id
 
     resp = api.read_all()
 
     assert resp.status_code == 204
     assert resp.get_data() == b""
     db.expire_all()
-    assert db.get(Notification, first.id).read is True
-    assert db.get(Notification, second.id).read is True
-    assert db.get(Notification, already.id).read is True
-    assert db.get(Notification, other.id).read is False
+    assert db.get(Notification, first_id).read is True
+    assert db.get(Notification, second_id).read is True
+    assert db.get(Notification, already_id).read is True
+    assert db.get(Notification, other_id).read is False
     feed = api.get().get_json()
     assert feed["unread_count"] == 0
 
