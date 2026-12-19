@@ -1,4 +1,6 @@
+import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/features/reminders/data/datasources/api_reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/datasources/fake_reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/datasources/reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/repositories/reminders_repository_impl.dart';
@@ -12,7 +14,11 @@ import 'package:get_it/get_it.dart';
 /// dependencies.
 void registerRemindersDependencies(GetIt getIt) {
   getIt
-    ..registerLazySingleton<RemindersDataSource>(FakeRemindersDataSource.new)
+    ..registerLazySingleton<RemindersDataSource>(
+      () => getIt<AppConfig>().hasBackend
+          ? ApiRemindersDataSource(getIt())
+          : FakeRemindersDataSource(),
+    )
     ..registerLazySingleton<RemindersRepository>(
       () => RemindersRepositoryImpl(getIt(), const FailureMapper()),
     )

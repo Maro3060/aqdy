@@ -1,3 +1,6 @@
+import 'package:aqdy/core/config/app_config.dart';
+import 'package:aqdy/core/network/api_client.dart';
+import 'package:aqdy/features/reminders/data/datasources/api_reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/datasources/fake_reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/datasources/reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/repositories/reminders_repository_impl.dart';
@@ -10,9 +13,18 @@ import 'package:aqdy/features/reminders/reminders_injection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
+class _FakeApiClient extends Fake implements ApiClient {}
+
 void main() {
-  test('registers the fake reminders source and repository', () {
-    final getIt = GetIt.asNewInstance();
+  GetIt setUpGetIt({String baseUrl = ''}) => GetIt.asNewInstance()
+    ..registerSingleton(
+      AppConfig.resolve(environmentName: 'dev', rawBaseUrl: baseUrl),
+    )
+    ..registerSingleton<ApiClient>(_FakeApiClient());
+
+  test('registers the fake reminders source when BASE_URL is not set', () {
+    final getIt = setUpGetIt();
+    addTearDown(getIt.reset);
 
     registerRemindersDependencies(getIt);
 
@@ -20,8 +32,19 @@ void main() {
     expect(getIt<RemindersRepository>(), isA<RemindersRepositoryImpl>());
   });
 
+  test('uses the real /v1/reminders endpoints when BASE_URL is set', () {
+    final getIt = setUpGetIt(baseUrl: 'http://10.0.2.2:8000');
+    addTearDown(getIt.reset);
+
+    registerRemindersDependencies(getIt);
+
+    expect(getIt<RemindersDataSource>(), isA<ApiRemindersDataSource>());
+    expect(getIt<RemindersRepository>(), isA<RemindersRepositoryImpl>());
+  });
+
   test('registers fresh list and create/edit form cubits', () async {
-    final getIt = GetIt.asNewInstance();
+    final getIt = setUpGetIt();
+    addTearDown(getIt.reset);
     registerRemindersDependencies(getIt);
     final listCubit = getIt<RemindersCubit>();
     final secondListCubit = getIt<RemindersCubit>();
