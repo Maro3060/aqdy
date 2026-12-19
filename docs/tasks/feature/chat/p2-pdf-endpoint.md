@@ -39,7 +39,7 @@ Each step ends with: `pytest` in `backend/`, tick here, commit, push.
 
 - [x] 1. Route tests (failing first)
 - [x] 2. Blueprint, route and export service
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -52,3 +52,9 @@ _None yet._
 ## Progress log
 
 - 2026-12-19: task file added.
+- 2026-12-19: tests (301470c), route + export service (d5449a2). Test file named `test_pdf_routes.py`: a second
+  `test_routes.py` (chat has one) breaks pytest collection. Labels: first supported primary tag in
+  `Accept-Language` by weight (`ar-EG` -> `ar`), default `en`. 180 backend tests pass; definition of done run.
+- Note for F4 (Maro3060): saving on the phone needs no storage permission if "Download PDF" opens the system
+  "Save as" dialog (Android Storage Access Framework, iOS Files) and sharing uses the share sheet. It needs
+  packages, so a pubspec proposal.
