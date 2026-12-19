@@ -11,6 +11,7 @@ from app.core.errors import ApiError
 from app.features.chat.models import Analysis, Chat, Message, Job
 from app.features.chat.services import FilesService, FileValidationError, JobRunner
 from app.features.chat.gemini_service import GeminiService
+from app.features.me.services.limits import check_and_count
 
 bp = Blueprint("chat", __name__)
 gemini_service = GeminiService()
@@ -41,6 +42,11 @@ def create_chat():
     
     if not files:
         raise ApiError(400, "validation_failed", "A new chat must start with files")
+
+    # Count a scan before queueing the analysis job. Runs inside this request's
+    # transaction and does not commit: if anything later fails validation, the
+    # count is rolled back at teardown and costs nothing.
+    check_and_count(user_id, "scan")
 
     file_paths = _save_files(files)
 
@@ -88,6 +94,14 @@ def post_message(chat_id):
         raise ApiError(400, "validation_failed", "Text or files required")
 
     kind = "analysis" if files else "follow_up"
+
+    # Count a scan before queueing an analysis job. Follow-ups (no files) do
+    # not count. Runs inside this request's transaction and does not commit:
+    # if anything later fails validation, the count is rolled back at teardown
+    # and costs nothing.
+    if kind == "analysis":
+        check_and_count(user_id, "scan")
+
     file_paths = _save_files(files)
 
     message = Message(
