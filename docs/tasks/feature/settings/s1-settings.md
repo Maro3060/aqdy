@@ -69,7 +69,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 3. Settings domain/data/repository + DI + tests (fake and real `/v1/me` sources, account auth)
 - [x] 4. Settings l10n (EN/AR) and generation
 - [x] 5. Settings cubit + widgets + page + payment/account modals + tests
-- [ ] 6. Wire `App`, `bootstrap`, `main` (settings route, drawer footer, avatar, theme mode)
+- [x] 6. Wire `App`, `bootstrap`, `main` (settings route, drawer footer, avatar, theme mode)
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
@@ -89,3 +89,6 @@ None (all touched paths are in the hh11909 lane: settings, core, shared widgets,
 - 2026-12-19: Added `SettingsCubit` and the settings screen widgets: profile card + account switcher sheet, appearance/language
   segmented choices, plan usage bars, billing payment stub modal, delete-account confirmation, sign-out and version footer;
   widget/page/cubit tests.
+- 2026-12-19: Wired settings route, theme mode and shared `SettingsCubit` into `App`/`bootstrap`/`main`
+  (loads profile on sign-in, resets on sign-out, guards stale responses; drawer footer gear and header avatar
+  open settings) with app wiring tests.

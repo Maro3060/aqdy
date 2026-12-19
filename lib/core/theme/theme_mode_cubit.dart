@@ -7,10 +7,8 @@ import 'package:material_ui/material_ui.dart';
 /// Provided above MaterialApp in app.dart and loaded in bootstrap.dart, so
 /// settings can read and change it with `context.read<ThemeModeCubit>()`.
 class ThemeModeCubit extends Cubit<ThemeMode> {
-  ThemeModeCubit(
-    this._preferences, {
-    ThemeMode fallback = ThemeMode.system,
-  }) : super(fallback);
+  ThemeModeCubit(this._preferences, {ThemeMode fallback = ThemeMode.system})
+    : super(fallback);
 
   static const storageKey = 'app_theme_mode';
 

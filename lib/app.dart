@@ -8,21 +8,41 @@ import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/router/app_router.dart';
+import 'package:aqdy/core/router/app_routes.dart';
 import 'package:aqdy/core/theme/app_theme.dart';
+import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:aqdy/features/auth/auth_routes.dart';
 import 'package:aqdy/features/auth/auth_session.dart';
+import 'package:aqdy/features/settings/l10n/generated/settings_l10n_extension.dart';
+import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:aqdy/features/settings/presentation/widgets/settings_header_avatar.dart';
+import 'package:aqdy/features/settings/presentation/widgets/settings_profile_footer.dart';
+import 'package:aqdy/features/settings/settings_routes.dart';
 import 'package:aqdy/shared/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class App extends StatefulWidget {
-  const App({super.key, required this.localeCubit, required this.authSession});
+  const App({
+    super.key,
+    required this.localeCubit,
+    required this.authSession,
+    this.themeModeCubit,
+    this.settingsCubit,
+  });
 
   /// App-wide language; resolved from DI in main.dart.
   final LocaleCubit localeCubit;
 
   /// Signed-in state; the router sends signed-out users to login.
   final AuthSession authSession;
+
+  /// App-wide light/dark/system preference; null keeps the system mode.
+  final ThemeModeCubit? themeModeCubit;
+
+  /// Profile and settings actions shared by the shell and settings screen.
+  final SettingsCubit? settingsCubit;
 
   @override
   State<App> createState() => _AppState();
@@ -32,37 +52,101 @@ class _AppState extends State<App> {
   // Created once so a language change does not rebuild the route stack.
   // Feature route lists are passed in here as each feature delivers them.
   late final AppRouter _appRouter = AppRouter(
-    shellBuilder: (context, state, child) => AppShell(child: child),
+    shellBuilder: (context, state, child) {
+      void openSettings() => context.go(AppRoutes.settings);
+
+      return AppShell(
+        title: state.matchedLocation == AppRoutes.settings
+            ? context.settingsL10n.settingsTitle
+            : null,
+        avatar: widget.settingsCubit == null
+            ? null
+            : SettingsHeaderAvatar(onTap: () => context.go(AppRoutes.settings)),
+        profileFooter: widget.settingsCubit == null
+            ? null
+            : SettingsProfileFooter(onSettings: openSettings),
+        onSettings: openSettings,
+        child: child,
+      );
+    },
     standaloneRoutes: authRoutes,
+    shellRoutes: settingsRoutes,
     redirect: widget.authSession.redirect,
     refreshListenable: widget.authSession,
     unknownRouteBuilder: (context, state) => const _UnknownRouteScreen(),
   );
 
   @override
+  void initState() {
+    super.initState();
+    widget.authSession.addListener(_onAuthChanged);
+    _onAuthChanged();
+  }
+
+  @override
+  void didUpdateWidget(covariant App oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.authSession != widget.authSession) {
+      oldWidget.authSession.removeListener(_onAuthChanged);
+      widget.authSession.addListener(_onAuthChanged);
+      _onAuthChanged();
+    } else if (oldWidget.settingsCubit != widget.settingsCubit) {
+      _onAuthChanged();
+    }
+  }
+
+  /// Loads the profile on sign-in and clears it on sign-out.
+  void _onAuthChanged() {
+    final settings = widget.settingsCubit;
+    if (settings == null) return;
+    if (widget.authSession.isSignedIn) {
+      settings.loadIfNeeded();
+    } else {
+      settings.reset();
+    }
+  }
+
+  @override
   void dispose() {
+    widget.authSession.removeListener(_onAuthChanged);
     _appRouter.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: widget.localeCubit,
+    final themeModeCubit = widget.themeModeCubit;
+    final settingsCubit = widget.settingsCubit;
+
+    Widget appFor(Locale locale, ThemeMode mode) => MaterialApp.router(
+      title: 'Aqdy AI',
+      locale: locale,
+      supportedLocales: LocaleCubit.supportedLocales,
+      localizationsDelegates: [
+        ...featureL10nDelegates,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: mode,
+      routerConfig: _appRouter.router,
+    );
+
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: widget.localeCubit),
+        if (themeModeCubit != null) BlocProvider.value(value: themeModeCubit),
+        if (settingsCubit != null) BlocProvider.value(value: settingsCubit),
+      ],
       child: BlocBuilder<LocaleCubit, Locale>(
-        builder: (context, locale) => MaterialApp.router(
-          title: 'Aqdy AI',
-          locale: locale,
-          supportedLocales: LocaleCubit.supportedLocales,
-          localizationsDelegates: [
-            ...featureL10nDelegates,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: ThemeMode.system,
-          routerConfig: _appRouter.router,
-        ),
+        builder: (context, locale) {
+          if (themeModeCubit == null) {
+            return appFor(locale, ThemeMode.system);
+          }
+          return BlocBuilder<ThemeModeCubit, ThemeMode>(
+            builder: (context, mode) => appFor(locale, mode),
+          );
+        },
       ),
     );
   }
