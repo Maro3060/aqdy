@@ -7,6 +7,7 @@ import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
+import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
@@ -58,6 +59,7 @@ Future<void> _pickFile(
   FakeAttachmentPicker picker,
   String fileName, {
   int sizeBytes = 1258291,
+  String sourceLabel = 'Choose from device',
 }) async {
   picker.next = [
     ChatAttachment(
@@ -68,6 +70,8 @@ Future<void> _pickFile(
   ];
   final callsBefore = picker.calls;
   await tester.tap(find.byIcon(Icons.attach_file));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(sourceLabel));
   await tester.pumpAndSettle();
   expect(picker.calls, callsBefore + 1);
 }
@@ -149,6 +153,50 @@ void main() {
       expect(repository.calls, isEmpty);
     });
 
+    testWidgets('attach menu offers camera, device and Drive', (tester) async {
+      final repository = FakeChatRepository();
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
+
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add a file'), findsOneWidget);
+      expect(find.text('Take a photo'), findsOneWidget);
+      expect(find.text('Choose from device'), findsOneWidget);
+      expect(find.text('Google Drive'), findsOneWidget);
+
+      // Cancel closes the menu without opening any picker.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(picker.calls, 0);
+      expect(cubit.state.pendingAttachments, isEmpty);
+    });
+
+    testWidgets('camera and Drive options pass their source to the picker', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
+
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Google Drive'));
+      await tester.pumpAndSettle();
+
+      expect(picker.sources, [AttachmentSource.camera, AttachmentSource.drive]);
+    });
+
     testWidgets('dismissing the file picker adds nothing', (tester) async {
       final repository = FakeChatRepository();
       final picker = FakeAttachmentPicker();
@@ -158,11 +206,12 @@ void main() {
         attachmentPicker: picker,
       );
 
-      final callsBefore = picker.calls;
       await tester.tap(find.byIcon(Icons.attach_file));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose from device'));
+      await tester.pumpAndSettle();
 
-      expect(picker.calls, callsBefore + 1);
+      expect(picker.calls, 1);
       expect(cubit.state.pendingAttachments, isEmpty);
       expect(find.byType(InputChip), findsNothing);
       expect(repository.calls, isEmpty);
@@ -486,6 +535,19 @@ void main() {
       expect(find.byType(AppBottomNav), findsOneWidget);
       expect(find.text('المحادثة'), findsOneWidget);
       expect(find.text('السجل'), findsOneWidget);
+    });
+
+    testWidgets('attach menu shows Arabic options', (tester) async {
+      await pumpChat(tester, FakeChatRepository(), language: 'ar');
+
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+
+      expect(find.text('إضافة ملف'), findsOneWidget);
+      expect(find.text('التقاط صورة'), findsOneWidget);
+      expect(find.text('اختيار من الجهاز'), findsOneWidget);
+      expect(find.text('جوجل درايف'), findsOneWidget);
+      expect(find.text('إلغاء'), findsOneWidget);
     });
   });
 }

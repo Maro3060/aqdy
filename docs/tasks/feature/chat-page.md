@@ -299,6 +299,30 @@ description.
 +  file_picker: ^13.6.3
 ```
 
+### Proposal: add `image_picker` for the attach source menu's camera option
+
+- Status: **applied locally on 2026-12-19 after explicit dev approval** (local commits only,
+  not pushed). PR needs the `shared-change` label. `pubspec.lock` updated by `flutter pub get`
+  and left uncommitted per AGENTS.md; the dev commits it with the shared change.
+- File: `pubspec.yaml` (protected; hh11909). `pubspec.lock` updates by `flutter pub get` and is
+  left uncommitted per AGENTS.md.
+- Why: the dev asked for an attach menu with **Camera**, **Device files** and **Google Drive**.
+  `file_picker` (already approved) has no camera capture, so camera photos need
+  `image_picker` (`ImageSource.camera`). Android requires no manifest edits or storage
+  permission for this. Device files keep the existing `file_picker` system browser; Google
+  Drive opens the same Android system document picker, where the Google Drive provider is
+  available under "Show roots" (Drive is installed on the test emulator). Native menu strings
+  go into the chat ARBs (EN/AR) with descriptions.
+- Feature-side follow-up (chat lane): `AttachmentSource` enum (`camera`, `device`, `drive`),
+  bottom-sheet menu on the attach button with the three sources, camera capture in
+  `FilePickerAttachmentPicker`, picker source tests and widget tests, ARB + l10n regeneration.
+
+```diff
+   go_router: ^18.2.1
+   file_picker: ^13.6.3
++  image_picker: ^1.2.4
+```
+
 ## Observed issues (not fixed)
 
 - `AppHeader`/`AppShell` cannot yet take a per-route title/actions or avatar (G6), so the chat
@@ -309,6 +333,10 @@ description.
   repository currently maps `ChatErrorCode` from the HTTP status only.
 - `android/app/google-services.json` is missing on this machine, so the app cannot boot with
   `Firebase.initializeApp()`; device verification uses the feature preview entrypoint.
+- Google Drive in the attach menu opens the Android system document picker; it only shows a
+  Google Drive root when the Drive app is installed and signed in with a registered
+  DocumentsProvider. The test emulator has Drive installed but not registered, so only local
+  roots appear there.
 - `AppRouter` falls back to the blank placeholder for `/chat/:id`; reopening a saved chat
   (`GET /v1/chats/{chat_id}` + `GET /v1/analyses/{analysis_id}`) is a later task.
 
@@ -357,3 +385,19 @@ description.
   `attachment_rules.dart`, DI registration, and injectable fake picker in tests. Removed the
   demo sheet and its demo-only ARB keys; regenerated chat l10n. Checks: `flutter analyze`
   clean, `flutter test test/features/chat` 58 passed. Not pushed.
+- 2026-12-19: dev asked for an attach menu with Camera / Device / Google Drive; `image_picker`
+  approved locally (proposal above). Added `AttachmentSource` (`camera`, `device`, `drive`) to
+  `AttachmentPicker`, camera capture in `FilePickerAttachmentPicker` (Drive uses the same
+  Android system document picker as Device), the `attachment_source_sheet.dart` bottom sheet
+  wired from the attach button, and chat ARB keys `attachMenuTitle`, `attachFromCamera`,
+  `attachFromDevice`, `attachFromDrive`, `attachMenuCancel` (EN/AR + regenerated l10n). Tests:
+  picker source mapping (camera/drive/cancel) and widget tests for the menu (EN + AR, cancel,
+  source passed to picker). Checks: `flutter analyze` clean, `flutter test test/features/chat`
+  64 passed, full `flutter test` 332 passed. `pubspec.lock` updated but uncommitted. On the
+  emulator preview: attach opens the menu (Add a file: Take a photo / Choose from device /
+  Google Drive / Cancel); Device opens the Android system document picker; Take a photo opens
+  the camera and a captured photo returns as a pending attachment chip with send enabled;
+  Google Drive opens the same Android system document picker. On the test emulator the picker's
+  "Open from" roots show only local storage (no Google Drive root) because the Drive app is not
+  signed in / has no DocumentsProvider registered there; it appears on a device with Drive set
+  up. Not pushed.

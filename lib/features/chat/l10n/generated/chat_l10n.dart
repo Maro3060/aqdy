@@ -446,6 +446,36 @@ abstract class ChatL10n {
   /// **'{size} MB'**
   String fileSizeMb(String size);
 
+  /// Heading of the bottom sheet that asks where to attach a file from.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a file'**
+  String get attachMenuTitle;
+
+  /// Attach menu option: open the device camera and use the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get attachFromCamera;
+
+  /// Attach menu option: open the phone's file browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from device'**
+  String get attachFromDevice;
+
+  /// Attach menu option: pick a file from Google Drive in the system document picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive'**
+  String get attachFromDrive;
+
+  /// Button that closes the attach source menu without picking a source.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get attachMenuCancel;
+
   /// Label of the chat item in the bottom navigation bar.
   ///
   /// In en, this message translates to:

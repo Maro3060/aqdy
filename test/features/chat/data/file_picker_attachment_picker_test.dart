@@ -1,4 +1,5 @@
 import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
+import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -59,6 +60,53 @@ void main() {
     );
 
     expect((await picker.pickAttachments()).single.sizeBytes, 0);
+  });
+
+  test('camera source captures one photo and maps it', () async {
+    var deviceOpened = 0;
+    final picker = FilePickerAttachmentPicker(
+      pickFiles: () async {
+        deviceOpened++;
+        return [lease];
+      },
+      capturePhoto: () async => PickedDeviceFile(
+        name: 'photo.jpg',
+        uri: Uri.parse('file:///tmp/photo.jpg'),
+        readBytes: () async => 512,
+      ),
+    );
+
+    final files = await picker.pickAttachments(source: AttachmentSource.camera);
+
+    expect(deviceOpened, 0);
+    expect(files, hasLength(1));
+    expect(files.single.name, 'photo.jpg');
+    expect(files.single.mimeType, 'image/jpeg');
+    expect(files.single.sizeBytes, 512);
+    expect(files.single.sourceUri, 'file:///tmp/photo.jpg');
+  });
+
+  test('cancelling the camera returns no attachments', () async {
+    final picker = FilePickerAttachmentPicker(
+      pickFiles: _none,
+      capturePhoto: () async => null,
+    );
+
+    expect(
+      await picker.pickAttachments(source: AttachmentSource.camera),
+      isEmpty,
+    );
+  });
+
+  test('drive source uses the system document picker', () async {
+    final picker = FilePickerAttachmentPicker(
+      pickFiles: () async => [lease],
+      capturePhoto: () async => null,
+    );
+
+    final files = await picker.pickAttachments(source: AttachmentSource.drive);
+
+    expect(files.single.name, 'Lease.PDF');
   });
 }
 

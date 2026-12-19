@@ -205,5 +205,20 @@ class ChatL10nAr extends ChatL10n {
   }
 
   @override
+  String get attachMenuTitle => 'إضافة ملف';
+
+  @override
+  String get attachFromCamera => 'التقاط صورة';
+
+  @override
+  String get attachFromDevice => 'اختيار من الجهاز';
+
+  @override
+  String get attachFromDrive => 'جوجل درايف';
+
+  @override
+  String get attachMenuCancel => 'إلغاء';
+
+  @override
   String get navChatLabel => 'المحادثة';
 }

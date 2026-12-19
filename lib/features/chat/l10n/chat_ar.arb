@@ -261,6 +261,26 @@
       }
     }
   },
+  "attachMenuTitle": "إضافة ملف",
+  "@attachMenuTitle": {
+    "description": "Heading of the bottom sheet that asks where to attach a file from."
+  },
+  "attachFromCamera": "التقاط صورة",
+  "@attachFromCamera": {
+    "description": "Attach menu option: open the device camera and use the photo."
+  },
+  "attachFromDevice": "اختيار من الجهاز",
+  "@attachFromDevice": {
+    "description": "Attach menu option: open the phone's file browser."
+  },
+  "attachFromDrive": "جوجل درايف",
+  "@attachFromDrive": {
+    "description": "Attach menu option: pick a file from Google Drive in the system document picker."
+  },
+  "attachMenuCancel": "إلغاء",
+  "@attachMenuCancel": {
+    "description": "Button that closes the attach source menu without picking a source."
+  },
   "navChatLabel": "المحادثة",
   "@navChatLabel": {
     "description": "Label of the chat item in the bottom navigation bar."

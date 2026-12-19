@@ -43,10 +43,14 @@ const followUpJob = ChatJob(
 class FakeAttachmentPicker implements AttachmentPicker {
   List<ChatAttachment> next = const [];
   int calls = 0;
+  final sources = <AttachmentSource>[];
 
   @override
-  Future<List<ChatAttachment>> pickAttachments() async {
+  Future<List<ChatAttachment>> pickAttachments({
+    AttachmentSource source = AttachmentSource.device,
+  }) async {
     calls++;
+    sources.add(source);
     return next;
   }
 }

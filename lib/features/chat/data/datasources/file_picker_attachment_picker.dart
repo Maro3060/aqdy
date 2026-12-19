@@ -2,6 +2,7 @@ import 'package:aqdy/features/chat/domain/attachment_rules.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// One file returned by the platform picker, before it is a [ChatAttachment].
 class PickedDeviceFile {
@@ -22,16 +23,32 @@ class PickedDeviceFile {
   final Future<int?> Function()? readBytes;
 }
 
-/// Opens the platform file browser and maps the picked files to
+/// Opens the platform file browser or camera and maps the picked files to
 /// [ChatAttachment]s. `pickFiles` allows several files; cancel is an empty list.
 class FilePickerAttachmentPicker implements AttachmentPicker {
-  const FilePickerAttachmentPicker({this.pickFiles = pickDeviceFiles});
+  const FilePickerAttachmentPicker({
+    this.pickFiles = pickDeviceFiles,
+    this.capturePhoto = captureDevicePhoto,
+  });
 
   final Future<List<PickedDeviceFile>> Function() pickFiles;
+  final Future<PickedDeviceFile?> Function() capturePhoto;
 
   @override
-  Future<List<ChatAttachment>> pickAttachments() async {
-    final files = await pickFiles();
+  Future<List<ChatAttachment>> pickAttachments({
+    AttachmentSource source = AttachmentSource.device,
+  }) async {
+    final List<PickedDeviceFile> files;
+    if (source == AttachmentSource.camera) {
+      final photo = await capturePhoto();
+      if (photo == null) return const [];
+      files = [photo];
+    } else {
+      // Google Drive is a provider inside the Android system document picker,
+      // so both device and Drive use the same picker.
+      files = await pickFiles();
+    }
+
     final attachments = <ChatAttachment>[];
     for (final file in files) {
       attachments.add(
@@ -72,4 +89,15 @@ Future<List<PickedDeviceFile>> pickDeviceFiles() async {
         readBytes: file.length,
       ),
   ];
+}
+
+/// Default camera source: one photo taken with the device camera.
+Future<PickedDeviceFile?> captureDevicePhoto() async {
+  final image = await ImagePicker().pickImage(source: ImageSource.camera);
+  if (image == null) return null;
+  return PickedDeviceFile(
+    name: image.name,
+    uri: Uri.file(image.path),
+    readBytes: () async => await image.length(),
+  );
 }

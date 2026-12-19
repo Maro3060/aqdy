@@ -203,5 +203,20 @@ class ChatL10nEn extends ChatL10n {
   }
 
   @override
+  String get attachMenuTitle => 'Add a file';
+
+  @override
+  String get attachFromCamera => 'Take a photo';
+
+  @override
+  String get attachFromDevice => 'Choose from device';
+
+  @override
+  String get attachFromDrive => 'Google Drive';
+
+  @override
+  String get attachMenuCancel => 'Cancel';
+
+  @override
   String get navChatLabel => 'Chat';
 }

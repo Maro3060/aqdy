@@ -6,6 +6,7 @@ import 'package:aqdy/features/chat/l10n/generated/chat_l10n_extension.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
 import 'package:aqdy/features/chat/presentation/widgets/analysis_message_view.dart';
+import 'package:aqdy/features/chat/presentation/widgets/attachment_source_sheet.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_composer.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_empty_state.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
@@ -26,7 +27,7 @@ class ChatPage extends StatefulWidget {
     this.onSettings,
   });
 
-  /// Opens the device file browser for the composer's attach button.
+  /// Opens the camera, device file browser or Drive for the attach menu.
   final AttachmentPicker attachmentPicker;
 
   /// Bottom-navigation callbacks. The composition root wires these to the
@@ -67,11 +68,15 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _pickAttachment() async {
+    final source = await showAttachmentSourceSheet(context);
+    if (source == null || !mounted) return;
+
     final List<ChatAttachment> files;
     try {
-      files = await widget.attachmentPicker.pickAttachments();
+      files = await widget.attachmentPicker.pickAttachments(source: source);
     } on Exception {
-      // No file browser available or the picker failed: nothing to attach.
+      // No file browser/camera available or the picker failed: nothing to
+      // attach.
       return;
     }
     if (files.isEmpty || !mounted) return;
