@@ -1,4 +1,5 @@
 import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/features/auth/domain/auth_failure.dart';
 import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
 import 'package:aqdy/features/auth/domain/usecases/sign_in.dart';
@@ -55,6 +56,29 @@ void main() {
     expect(find.text('Log in'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Sign up'), findsOneWidget);
+  });
+
+  testWidgets('text links are drawn in the primary color', (tester) async {
+    await pump(tester);
+
+    final primary = AppTheme.light.colorScheme.primary;
+    expect(textColor(tester, 'Forgot password?'), primary);
+    expect(textColor(tester, 'Sign up'), primary);
+  });
+
+  testWidgets('the Google button is a 52 px stadium from the theme', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final button = find.widgetWithText(OutlinedButton, 'Continue with Google');
+    expect(tester.getSize(button).height, 52);
+    final shape = tester
+        .widget<Material>(
+          find.descendant(of: button, matching: find.byType(Material)),
+        )
+        .shape;
+    expect(shape, isA<StadiumBorder>());
   });
 
   testWidgets('empty fields show required errors', (tester) async {
