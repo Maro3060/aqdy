@@ -191,3 +191,53 @@ def test_follow_up_returns_empty_on_no_text(monkeypatch):
 
         service = GeminiService()
         assert service.follow_up({}, [], "q") == ""
+
+
+def _keys(node) -> set:
+    if isinstance(node, dict):
+        return set(node) | {k for v in node.values() for k in _keys(v)}
+    if isinstance(node, list):
+        return {k for v in node for k in _keys(v)}
+    return set()
+
+
+def _analyze(monkeypatch, tmp_path, analysis: dict):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    pdf = tmp_path / "contract.pdf"
+    pdf.write_bytes(b"%PDF-1.4 test contract")
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_client.models.generate_content.return_value = _response(json.dumps(analysis))
+        result = GeminiService().analyze_contract([str(pdf)], "review this")
+    return result, mock_client.models.generate_content.call_args
+
+
+def test_request_schema_has_no_any_of(monkeypatch, tmp_path):
+    # google-genai rejects anyOf for the Gemini API before the request is sent.
+    _, call = _analyze(monkeypatch, tmp_path, _valid_analysis())
+    schema = call.kwargs["config"].response_schema
+    assert "anyOf" not in _keys(schema)
+    assert schema["properties"]["party_balance"]["properties"]["favors"]["type"] == "string"
+
+
+def test_favors_digits_become_int(monkeypatch, tmp_path):
+    result, _ = _analyze(monkeypatch, tmp_path, _valid_analysis(party_balance={"favors": "1", "reason": "r"}))
+    assert result["party_balance"]["favors"] == 1
+
+
+def test_favors_balanced_stays(monkeypatch, tmp_path):
+    result, _ = _analyze(monkeypatch, tmp_path, _valid_analysis(party_balance={"favors": "balanced", "reason": "r"}))
+    assert result["party_balance"]["favors"] == "balanced"
+
+
+def test_both_calls_use_an_existing_model(monkeypatch, tmp_path):
+    _, call = _analyze(monkeypatch, tmp_path, _valid_analysis())
+    assert call.kwargs["model"] == "gemini-flash-latest"
+
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_client.models.generate_content.return_value = _response("answer")
+        GeminiService().follow_up({}, [], "q")
+    assert mock_client.models.generate_content.call_args.kwargs["model"] == "gemini-flash-latest"
