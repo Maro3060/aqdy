@@ -4,7 +4,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.features.chat.gemini_service import GeminiService
+from google.genai import types
+
+from app.features.chat.gemini_service import GEMINI_TIMEOUT_MS, GeminiService
 
 
 def _valid_analysis(**overrides) -> dict:
@@ -43,7 +45,9 @@ def test_client_is_created_lazily(monkeypatch):
     with patch("google.genai.Client") as mock_client_cls:
         mock_client_cls.return_value = MagicMock()
         assert service.client is service.client
-        mock_client_cls.assert_called_once_with(api_key="test-key")
+        mock_client_cls.assert_called_once_with(
+            api_key="test-key", http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS)
+        )
 
 
 def test_analyze_contract_attaches_files(monkeypatch, tmp_path):
@@ -148,3 +152,42 @@ def test_logs_do_not_contain_ai_output(monkeypatch, tmp_path, caplog):
 
         assert "SENSITIVE_MARKER" not in caplog.text
         assert "VALIDATION_FAILED" in caplog.text
+
+
+def test_follow_up_uses_chat_prompt_and_history(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    analysis = {"contract_title": "test", "risk_level": "safe"}
+    history = [{"role": "user", "content": "What does section 5 mean?"}]
+    user_message = "Explain the termination clause."
+
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_response = MagicMock()
+        mock_response.text = "The termination clause..."
+        mock_client.models.generate_content.return_value = mock_response
+
+        service = GeminiService()
+        result = service.follow_up(analysis, history, user_message)
+
+        assert result == "The termination clause..."
+        call = mock_client.models.generate_content.call_args
+        assert call.kwargs["config"].system_instruction == service.chat_prompt
+        contents = call.kwargs["contents"]
+        assert "Explain the termination clause." in contents
+        assert "Previous analysis:" in contents
+        assert "Recent chat history:" in contents
+        assert "What does section 5 mean?" in contents
+
+
+def test_follow_up_returns_empty_on_no_text(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_response = MagicMock()
+        mock_response.text = None
+        mock_client.models.generate_content.return_value = mock_response
+
+        service = GeminiService()
+        assert service.follow_up({}, [], "q") == ""

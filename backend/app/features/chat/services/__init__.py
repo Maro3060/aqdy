@@ -1,19 +1,32 @@
 import os
 import uuid
+import logging
 import tempfile
+import threading
+from datetime import datetime, timedelta, timezone
+from flask import current_app
+from sqlalchemy import select, update
 from werkzeug.datastructures import FileStorage
 
 from app.core.db import session as db
-from app.features.chat.models import Job
+from app.features.chat.models import Chat, Job, Message, Analysis
 from app.features.chat.services.notification_service import add_notification, send_to_user
+from app.features.chat.gemini_service import GeminiService
+
+logger = logging.getLogger(__name__)
+
 
 class JobRunner:
     # In-memory fallback
     _jobs = {}
 
+    # A queued/running job untouched this long died with its process (restart, Render sleep).
+    # The longest run is about 2 Gemini calls x 90 s.
+    STALE_AFTER = timedelta(minutes=10)
+
     @classmethod
-    def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str) -> Job:
-        job = Job(user_id=user_id, chat_id=chat_id, message_id=message_id, kind=kind)
+    def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str, file_paths: str = None) -> Job:
+        job = Job(user_id=user_id, chat_id=chat_id, message_id=message_id, kind=kind, file_paths=file_paths)
         db.add(job)
         db.commit()
         cls._jobs[str(job.id)] = job
@@ -28,18 +41,175 @@ class JobRunner:
             db.commit()
             cls._jobs[job_id] = job
             
-            # Notify user on completion or failure
+            # Notify user on completion or failure. The status is already saved: a failed push must not undo it.
             if status in ["completed", "failed"]:
-                notification_id = add_notification(job.user_id, "analysis_done" if status == "completed" else "analysis_failed", str(job.chat_id))
-                send_to_user(job.user_id, {"chat_id": str(job.chat_id), "notification_id": notification_id})
+                try:
+                    notification_id = add_notification(job.user_id, "analysis_done" if status == "completed" else "analysis_failed", str(job.chat_id))
+                    send_to_user(job.user_id, {"chat_id": str(job.chat_id), "notification_id": notification_id})
+                except Exception as e:
+                    logger.error("job %s: notification failed: %s", job_id, type(e).__name__)
         elif job_id in cls._jobs:
             # Fallback
             job = cls._jobs[job_id]
             job.status = status
             job.error_code = error_code
 
+    @classmethod
+    def fail_if_stale(cls, job) -> bool:
+        """Mark a job that can no longer finish as failed (internal). Its temp files are gone with
+        the process, so it cannot be re-run. Returns True if it was marked."""
+        if job.status not in ("queued", "running") or job.updated_at is None:
+            return False
+        updated_at = job.updated_at
+        if updated_at.tzinfo is None:
+            updated_at = updated_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - updated_at <= cls.STALE_AFTER:
+            return False
+        cls.update_job_status(str(job.id), "failed", "internal")
+        return True
+
+    @classmethod
+    def start(cls, job_id: str, gemini_service=None) -> None:
+        """Run the job in a background thread so the request answers 202 at once.
+        Call it after the job row is committed."""
+        app = current_app._get_current_object()
+
+        def _target():
+            with app.app_context():  # teardown removes this thread's DB session
+                try:
+                    cls.run_job(job_id, gemini_service)
+                except Exception as e:
+                    logger.error("job %s: crashed: %s", job_id, type(e).__name__)
+
+        threading.Thread(target=_target, name=f"job-{job_id}", daemon=True).start()
+
+    @classmethod
+    def run_job(cls, job_id: str, gemini_service=None) -> None:
+        """Execute a queued job. Any error marks it failed; its temp files are always deleted."""
+        job = db.get(Job, job_id)
+        if not job:
+            return
+        # Claim it atomically: if another runner (thread or worker.py) has it, or it already ended, stop.
+        claimed = db.execute(
+            update(Job).where(Job.id == job.id, Job.status == "queued").values(status="running")
+        ).rowcount
+        db.commit()
+        if claimed != 1:
+            return
+        file_paths = job.file_paths.split(",") if job.file_paths else []
+        try:
+            if job.kind == "follow_up":
+                cls._run_follow_up(job, gemini_service)
+            elif job.kind == "analysis":
+                cls._run_analysis(job, gemini_service, file_paths)
+        except Exception as e:
+            # Log the type only: the message may hold contract text.
+            logger.error("job %s: failed: %s", job_id, type(e).__name__)
+            db.rollback()
+            cls.update_job_status(job_id, "failed", "internal")
+        finally:
+            cls._cleanup_files(file_paths)
+
+    @classmethod
+    def _run_follow_up(cls, job, gemini_service) -> None:
+        chat = db.get(Chat, job.chat_id)
+        if not chat:
+            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            return
+
+        user_message = db.get(Message, job.message_id)
+        if not user_message:
+            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            return
+
+        # Latest stored analysis for this chat.
+        analysis = db.execute(
+            select(Analysis)
+            .where(Analysis.chat_id == chat.id)
+            .order_by(Analysis.created_at.desc())
+        ).scalars().first()
+        if not analysis:
+            cls.update_job_status(str(job.id), "failed", "no_analysis")
+            return
+
+        # Recent chat history up to and including this user message.
+        history = db.execute(
+            select(Message)
+            .where(Message.chat_id == chat.id, Message.created_at <= user_message.created_at)
+            .order_by(Message.created_at.asc())
+        ).scalars().all()
+        chat_history = [{"role": m.role, "content": m.text or ""} for m in history]
+
+        try:
+            markdown = gemini_service.follow_up(
+                analysis.data, chat_history, user_message.text or ""
+            )
+        except Exception:
+            cls.update_job_status(str(job.id), "failed", "ai_failed")
+            return
+
+        assistant = Message(
+            chat_id=chat.id,
+            role="assistant",
+            kind="follow_up",
+            text=markdown,
+        )
+        db.add(assistant)
+        db.flush()
+        job.result_message_id = assistant.id
+        db.commit()
+
+        cls.update_job_status(str(job.id), "completed")
+
+    @classmethod
+    def _run_analysis(cls, job, gemini_service, file_paths) -> None:
+        chat = db.get(Chat, job.chat_id)
+        if not chat:
+            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            return
+        user_message = db.get(Message, job.message_id)
+        if not user_message:
+            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            return
+
+        try:
+            data = gemini_service.analyze_contract(file_paths, user_message.text or "")
+        except Exception:
+            cls.update_job_status(str(job.id), "failed", "ai_failed")
+            return
+
+        # The assistant's analysis message: GET /v1/chats/{id} lists it with its analysis_id.
+        assistant = Message(chat_id=chat.id, role="assistant", kind="analysis")
+        db.add(assistant)
+        db.flush()
+        job.result_message_id = assistant.id
+        analysis = Analysis(
+            chat_id=chat.id,
+            message_id=assistant.id,
+            schema_version=str(data.get("schema_version", 1)),
+            prompt_version=data.get("prompt_version") or "unknown",  # column is NOT NULL
+            data=data,
+            risk_level=data.get("risk_level"),
+            contract_type=data.get("contract_type"),
+        )
+        db.add(analysis)
+        db.commit()
+        db.refresh(analysis)
+        cls.update_job_status(str(job.id), "completed")
+
+    @classmethod
+    def _cleanup_files(cls, file_paths):
+        for path in file_paths:
+            FilesService.cleanup_file(path)
+
+
 class FileValidationError(ValueError):
-    pass
+    """status and code follow docs/api-contract.md, Errors."""
+
+    def __init__(self, message: str, status: int = 400, code: str = "validation_failed"):
+        super().__init__(message)
+        self.status = status
+        self.code = code
 
 class FilesService:
     ALLOWED_MAGIC = {
@@ -77,7 +247,9 @@ class FilesService:
                 matched = True
 
         if not matched:
-            raise FileValidationError("Unsupported file type. Only JPG, PNG, HEIC, and PDF are allowed.")
+            raise FileValidationError(
+                "Unsupported file type. Only JPG, PNG, HEIC, and PDF are allowed.", 415, "invalid_file_type"
+            )
 
         # Check size
         file.stream.seek(0, os.SEEK_END)
@@ -85,11 +257,13 @@ class FilesService:
         file.stream.seek(0)
 
         if size > cls.MAX_FILE_SIZE:
-            raise FileValidationError("File size exceeds the 25MB limit.")
+            raise FileValidationError("File size exceeds the 25MB limit.", 413, "file_too_large")
 
         # Save to temp folder
         temp_dir = tempfile.gettempdir()
-        filename = f"{uuid.uuid4()}_{file.filename}"
+        # Never use the client's filename: it may hold commas (file_paths is comma-joined),
+        # path separators, or be long enough to overflow jobs.file_paths.
+        filename = uuid.uuid4().hex
         file_path = os.path.join(temp_dir, filename)
         file.save(file_path)
 

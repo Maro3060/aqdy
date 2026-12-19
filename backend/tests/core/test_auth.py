@@ -117,8 +117,19 @@ def test_firebase_app_uses_project_id_without_credentials(app, monkeypatch):
 
     monkeypatch.setattr(firebase_admin, "_apps", {})
     with app.app_context():
-        fb_app = auth._firebase_app()
+        fb_app = auth.firebase_app()
     assert fb_app.project_id == "test-project"
+
+
+def test_firebase_app_is_one_shared_app(app, monkeypatch):
+    """Features (e.g. FCM sending) reuse the same Firebase Admin app as the token check."""
+    import firebase_admin
+
+    from app.core import auth
+
+    monkeypatch.setattr(firebase_admin, "_apps", {})
+    with app.app_context():
+        assert auth.firebase_app() is auth.firebase_app()
 
 
 def test_token_check_works_without_any_google_credentials(app, monkeypatch):

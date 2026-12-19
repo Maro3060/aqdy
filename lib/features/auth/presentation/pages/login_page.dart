@@ -83,6 +83,9 @@ class _LoginPageState extends State<LoginPage> {
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
                 onPressed: busy ? null : _forgotPassword,
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                ),
                 child: Text(l10n.forgotPassword),
               ),
             ),
