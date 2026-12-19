@@ -19,7 +19,9 @@ logger = logging.getLogger(__name__)
 
 SECRET_ENV = "REMINDERS_DISPATCH_SECRET"
 
-# Visible push text in the user's locale (users.locale); the app builds the feed text itself.
+# Visible push text in the user's locale (`users.locale`): dispatch is triggered by an
+# external scheduler, not a user request with an `Accept-Language` header. The app builds the
+# feed text itself.
 _PUSH_TEXT = {
     "en": ("Reminder", 'Your reminder "{name}" is due.'),
     "ar": ("تذكير", 'حان موعد تذكيرك "{name}".'),
@@ -87,6 +89,9 @@ def dispatch_due_reminders() -> int:
                 notification=_push_message(locale, name),
             )
         except Exception as e:
+            # Clear any failed transaction so the next reminder can still be claimed/sent.
+            # The claim was already committed, so the reminder stays sent.
+            session.rollback()
             # Log ids and the exception type only: never reminder names or contract text.
             logger.error(
                 "reminder %s: notification failed: %s", reminder_id, type(e).__name__

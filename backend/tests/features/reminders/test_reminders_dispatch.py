@@ -5,7 +5,7 @@ import logging
 import uuid
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from app.features.chat.models import Chat
 from app.features.me.models import User
@@ -348,6 +348,45 @@ def test_notification_failure_skips_push_and_continues(client, secret, fcm, db, 
     assert _stored_sent(db, working_id) is True
     assert [p["user_id"] for p in fcm.pushes] == [OTHER_UID]
     assert "Secret reminder" not in caplog.text
+
+
+def test_db_error_in_notification_rolls_back_session_and_continues(
+    client, secret, fcm, db, monkeypatch, caplog
+):
+    _seed_user(db, UID)
+    _seed_user(db, OTHER_UID)
+    chat_one = _seed_chat(db, UID)
+    chat_two = _seed_chat(db, OTHER_UID)
+    failing_id = _seed_reminder(
+        db, UID, chat_one, name="Database failure lease", remind_at=_past(5), sent=False
+    )
+    working_id = _seed_reminder(
+        db, OTHER_UID, chat_two, name="Working lease", remind_at=_past(4), sent=False
+    )
+    add_notification = fcm.add_notification
+
+    def fail_with_database_error(user_id, *args, **kwargs):
+        if user_id == UID:
+            db.execute(text("SELECT 1 / 0"))
+        return add_notification(user_id, *args, **kwargs)
+
+    monkeypatch.setattr(
+        "app.features.reminders.services.dispatch.add_notification",
+        fail_with_database_error,
+    )
+
+    with caplog.at_level(logging.ERROR):
+        resp = _dispatch(client)
+
+    assert resp.status_code == 200
+    assert resp.get_json() == {"dispatched": 2}
+    assert _stored_sent(db, failing_id) is True
+    assert _stored_sent(db, working_id) is True
+    assert [p["user_id"] for p in fcm.pushes] == [OTHER_UID]
+    assert str(failing_id) in caplog.text
+    assert "DataError" in caplog.text
+    assert "division by zero" not in caplog.text
+    assert "Database failure lease" not in caplog.text
 
 
 # --- surrounding routes ------------------------------------------------------------------------------
