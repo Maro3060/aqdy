@@ -199,7 +199,9 @@ void main() {
     expect(
       () => source.sendMessage(chatId: null, text: null, attachments: files),
       throwsA(
-        isA<ServerException>().having((e) => e.statusCode, 'status', 413),
+        isA<ServerException>()
+            .having((e) => e.statusCode, 'status', 400)
+            .having((e) => e.message, 'message', contains('10 files')),
       ),
     );
   });
