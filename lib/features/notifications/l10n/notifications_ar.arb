@@ -1,0 +1,32 @@
+{
+  "@@locale": "ar",
+  "notificationAnalysisReady": "التحليل جاهز",
+  "@notificationAnalysisReady": {
+    "description": "Localized title line for analysis_done notifications."
+  },
+  "notificationAnalysisFailed": "فشل التحليل",
+  "@notificationAnalysisFailed": {
+    "description": "Localized title line for analysis_failed notifications."
+  },
+  "notificationReminderDue": "تذكير",
+  "@notificationReminderDue": {
+    "description": "Localized title line for reminder_due notifications."
+  },
+  "notificationReviewReady": "مراجعتك لـ \"{title}\" جاهزة.",
+  "@notificationReviewReady": {
+    "description": "Body line for analysis_done notifications with the contract title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationFailedGeneric": "فشل التحليل",
+  "@notificationFailedGeneric": {
+    "description": "Generic body text for analysis_failed notifications (no title)."
+  },
+  "navNotificationsLabel": "الإشعارات",
+  "@navNotificationsLabel": {
+    "description": "Notifications screen title and drawer nav item label."
+  }
+}

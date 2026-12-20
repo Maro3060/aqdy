@@ -1,0 +1,32 @@
+{
+  "@@locale": "en",
+  "notificationAnalysisReady": "Analysis ready",
+  "@notificationAnalysisReady": {
+    "description": "Localized title line for analysis_done notifications."
+  },
+  "notificationAnalysisFailed": "Analysis failed",
+  "@notificationAnalysisFailed": {
+    "description": "Localized title line for analysis_failed notifications."
+  },
+  "notificationReminderDue": "Reminder",
+  "@notificationReminderDue": {
+    "description": "Localized title line for reminder_due notifications."
+  },
+  "notificationReviewReady": "Your review of \"{title}\" is ready.",
+  "@notificationReviewReady": {
+    "description": "Body line for analysis_done notifications with the contract title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationFailedGeneric": "Analysis failed",
+  "@notificationFailedGeneric": {
+    "description": "Generic body text for analysis_failed notifications (no title)."
+  },
+  "navNotificationsLabel": "Notifications",
+  "@navNotificationsLabel": {
+    "description": "Notifications screen title and drawer nav item label."
+  }
+}

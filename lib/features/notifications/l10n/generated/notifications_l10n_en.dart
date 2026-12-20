@@ -1,0 +1,30 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'notifications_l10n.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class NotificationsL10nEn extends NotificationsL10n {
+  NotificationsL10nEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get notificationAnalysisReady => 'Analysis ready';
+
+  @override
+  String get notificationAnalysisFailed => 'Analysis failed';
+
+  @override
+  String get notificationReminderDue => 'Reminder';
+
+  @override
+  String notificationReviewReady(String title) {
+    return 'Your review of \"$title\" is ready.';
+  }
+
+  @override
+  String get notificationFailedGeneric => 'Analysis failed';
+
+  @override
+  String get navNotificationsLabel => 'Notifications';
+}
