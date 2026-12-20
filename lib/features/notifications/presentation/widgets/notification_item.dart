@@ -49,7 +49,11 @@ class NotificationItemCard extends StatelessWidget {
     if (title == null || title.isEmpty) {
       return l10n.notificationFailedGeneric;
     }
-    return l10n.notificationReviewReady(title);
+    return switch (item.type) {
+      'analysis_done' => l10n.notificationReviewReady(title),
+      'reminder_due' => l10n.notificationReminderDueBody(title),
+      _ => l10n.notificationFailedGeneric,
+    };
   }
 
   @override

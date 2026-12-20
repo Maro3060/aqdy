@@ -23,6 +23,11 @@ class NotificationsL10nAr extends NotificationsL10n {
   }
 
   @override
+  String notificationReminderDueBody(String title) {
+    return 'حان موعد تذكيرك \"$title\".';
+  }
+
+  @override
   String get notificationFailedGeneric => 'فشل التحليل';
 
   @override

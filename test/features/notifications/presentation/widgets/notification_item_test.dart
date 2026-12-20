@@ -57,6 +57,10 @@ void main() {
       );
 
       expect(find.text('Analysis ready'), findsOneWidget);
+      expect(
+        find.text('Your review of "Lease Agreement" is ready.'),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
     });
 
@@ -83,7 +87,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Analysis failed').first, findsOneWidget);
+      // Title line and generic body line both read "Analysis failed".
+      expect(find.text('Analysis failed'), findsNWidgets(2));
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
@@ -109,6 +114,10 @@ void main() {
       );
 
       expect(find.text('Reminder'), findsOneWidget);
+      expect(
+        find.text('Your reminder "Ask about the deposit" is due.'),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.access_alarm), findsOneWidget);
     });
 

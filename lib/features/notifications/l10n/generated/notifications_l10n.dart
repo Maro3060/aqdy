@@ -116,6 +116,12 @@ abstract class NotificationsL10n {
   /// **'Your review of \"{title}\" is ready.'**
   String notificationReviewReady(String title);
 
+  /// Body line for reminder_due notifications with the reminder name.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminder \"{title}\" is due.'**
+  String notificationReminderDueBody(String title);
+
   /// Generic body text for analysis_failed notifications (no title).
   ///
   /// In en, this message translates to:
