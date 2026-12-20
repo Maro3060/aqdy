@@ -4,7 +4,7 @@
   "@subscriptionTitle": {
     "description": "عنوان شاشة الاشتراك وترويسة الصفحة."
   },
-  "heroTitle": "خطةك",
+  "heroTitle": "خطتك",
   "@heroTitle": {
     "description": "عنوان بطاقة البطل على شاشة الاشتراك."
   },
@@ -16,13 +16,17 @@
   "@planStandard": {
     "description": "اسم خطة الاشتراك القياسية."
   },
+  "planStandardSubtitle": "فحوصات أساسية للعقود، سرعة ذكاء اصطناعي قياسية، تصدير PDF محدود شهريًا",
+  "@planStandardSubtitle": {
+    "description": "ملخص يظهر تحت اسم الخطة القياسية."
+  },
   "planPro": "احترافي",
   "@planPro": {
     "description": "اسم خطة الاشتراك الاحترافية."
   },
-  "planActive": "نشط",
-  "@planActive": {
-    "description": "شارة حالة بطاقة الخطة الحالية."
+  "planProSubtitle": "فحوصات غير محدودة، تحليل عميق للاستغلال والثغرات القانونية، معالجة ذات أولوية، تصدير غير محدود لملفات PDF المسطحة، وتذكيرات متقدمة بالعقود",
+  "@planProSubtitle": {
+    "description": "ملخص يظهر تحت اسم الخطة الاحترافية."
   },
   "planMostPopular": "الأكثر رواجًا",
   "@planMostPopular": {
@@ -40,29 +44,37 @@
   "@currentPlan": {
     "description": "التسمية على بطاقة خطة المستخدم الحالية."
   },
-  "usageScans": "الفحوصات",
-  "@usageScans": {
-    "description": "تسمية شريط استخدام الفحوصات الشهرية."
+  "planProFeatureScans": "فحوصات غير محدودة للعقود",
+  "@planProFeatureScans": {
+    "description": "أول ميزة في بطاقة المستوى الاحترافي."
   },
-  "usageExports": "التصديرات",
-  "@usageExports": {
-    "description": "تسمية شريط استخدام تصدير PDF الشهري."
+  "planProFeatureAnalysis": "تحليل عميق للاستغلال والثغرات القانونية",
+  "@planProFeatureAnalysis": {
+    "description": "ثاني ميزة في بطاقة المستوى الاحترافي."
   },
-  "usageUnlimited": "غير محدود",
-  "@usageUnlimited": {
-    "description": "يظهر بدلًا من الحد عندما لا تضع الخطة سقفًا شهريًا."
+  "planProFeaturePriority": "معالجة ذات أولوية",
+  "@planProFeaturePriority": {
+    "description": "ثالث ميزة في بطاقة المستوى الاحترافي."
   },
-  "usageRatio": "{used} / {limit}",
-  "@usageRatio": {
-    "description": "عدّاد الاستخدام في نهاية شريط الاستخدام.",
-    "placeholders": {
-      "used": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
+  "planProFeatureExports": "تصدير غير محدود لملفات PDF المسطحة",
+  "@planProFeatureExports": {
+    "description": "رابع ميزة في بطاقة المستوى الاحترافي."
+  },
+  "planProFeatureReminders": "تذكيرات متقدمة بالعقود",
+  "@planProFeatureReminders": {
+    "description": "خامس ميزة في بطاقة المستوى الاحترافي."
+  },
+  "planStandardFeatureScans": "فحوصات أساسية للعقود",
+  "@planStandardFeatureScans": {
+    "description": "أول ميزة في بطاقة الخطة القياسية."
+  },
+  "planStandardFeatureSpeed": "سرعة ذكاء اصطناعي قياسية",
+  "@planStandardFeatureSpeed": {
+    "description": "ثاني ميزة في بطاقة الخطة القياسية."
+  },
+  "planStandardFeatureExports": "تصدير PDF محدود شهريًا",
+  "@planStandardFeatureExports": {
+    "description": "ثالث ميزة في بطاقة الخطة القياسية."
   },
   "errorNetwork": "لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى",
   "@errorNetwork": {

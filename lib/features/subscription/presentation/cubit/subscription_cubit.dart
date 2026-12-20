@@ -22,6 +22,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
         status: SubscriptionStatus.loading,
         clearLoadError: true,
         clearActionError: true,
+        clearBusyAction: true,
       ),
     );
     final result = await _repository.getPlan();
@@ -64,7 +65,13 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       ),
     );
     final result = await _repository.upgradePlan(plan);
-    if (isClosed || generation != _generation) return false;
+    if (isClosed) return false;
+    if (generation != _generation) {
+      if (state.busyAction == SubscriptionAction.upgradePlan) {
+        emit(state.copyWith(clearBusyAction: true));
+      }
+      return false;
+    }
     switch (result) {
       case Success(:final value):
         emit(state.copyWith(plan: value, clearBusyAction: true));

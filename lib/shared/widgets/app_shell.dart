@@ -20,6 +20,8 @@ class AppShell extends StatelessWidget {
     this.onNotifications,
     this.onRemindMe,
     this.onSettings,
+    this.showBackArrow = false,
+    this.onBackTap,
   });
 
   /// The screen for the current route.
@@ -45,6 +47,12 @@ class AppShell extends StatelessWidget {
   final VoidCallback? onRemindMe;
   final VoidCallback? onSettings;
 
+  /// Shows a back arrow in place of the drawer opener when true.
+  final bool showBackArrow;
+
+  /// Called when the back arrow is tapped; used when [showBackArrow] is true.
+  final VoidCallback? onBackTap;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -53,6 +61,8 @@ class AppShell extends StatelessWidget {
         title: title,
         avatar: avatar,
         actions: actions,
+        showBackArrow: showBackArrow,
+        onBackTap: onBackTap,
       ),
       drawer: AppDrawer(
         history: history,

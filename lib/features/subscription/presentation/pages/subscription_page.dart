@@ -1,4 +1,3 @@
-import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:aqdy/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:aqdy/features/subscription/domain/subscription_failure.dart';
 import 'package:aqdy/features/subscription/l10n/generated/subscription_l10n.dart';
@@ -6,13 +5,18 @@ import 'package:aqdy/features/subscription/l10n/generated/subscription_l10n_exte
 import 'package:aqdy/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:aqdy/features/subscription/presentation/cubit/subscription_state.dart';
 import 'package:aqdy/features/subscription/presentation/widgets/subscription_messages.dart';
+import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:aqdy/shared/widgets/app_status_pill.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Subscription screen: hero card, Standard / Pro tier cards, upgrade CTA.
 class SubscriptionPage extends StatefulWidget {
-  const SubscriptionPage({super.key});
+  const SubscriptionPage({super.key, this.onPlanChanged});
+
+  /// Called after a successful plan change so the composition root can refresh
+  /// the profile shown by other screens, such as settings.
+  final VoidCallback? onPlanChanged;
 
   @override
   State<SubscriptionPage> createState() => _SubscriptionPageState();
@@ -27,23 +31,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   Future<void> _upgradePlan(PlanTier plan) async {
     final cubit = context.read<SubscriptionCubit>();
-    final ok = await cubit.upgradePlan(plan == PlanTier.pro ? 'pro' : 'standard');
+    if (cubit.state.isBusy) return;
+    final ok = await cubit.upgradePlan(
+      plan == PlanTier.pro ? 'pro' : 'standard',
+    );
     if (ok && mounted) {
-      // The settings profile holds the same plan; refresh it so the settings
-      // screen shows the newly activated plan immediately.
-      context.read<SettingsCubit>().load();
-    } else if (!ok && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              context.subscriptionL10n.errorText(
-                cubit.state.actionError ?? SubscriptionErrorCode.unknown,
-              ),
-            ),
-          ),
-        );
+      widget.onPlanChanged?.call();
     }
   }
 
@@ -108,31 +101,30 @@ class _SubscriptionBody extends StatelessWidget {
           const SizedBox(height: 16),
           _TierCard(
             title: l10n.planPro,
-            subtitle: 'Unlimited scans, deep exploitation & legal loophole '
-                'analysis, priority processing, unlimited flattened PDF exports, '
-                'and advanced contract reminders',
+            subtitle: l10n.planProSubtitle,
             isPro: true,
             isCurrent: plan.isPro,
-            features: const [
-              'Unlimited contract scans',
-              'Deep exploitation & legal loophole analysis',
-              'Priority processing',
-              'Unlimited flattened PDF exports',
-              'Advanced contract reminders',
+            busy: busy,
+            features: [
+              l10n.planProFeatureScans,
+              l10n.planProFeatureAnalysis,
+              l10n.planProFeaturePriority,
+              l10n.planProFeatureExports,
+              l10n.planProFeatureReminders,
             ],
             onUpgrade: () => onUpgradePlan(PlanTier.pro),
           ),
           const SizedBox(height: 16),
           _TierCard(
             title: l10n.planStandard,
-            subtitle: 'Basic contract scans, standard AI speed, limited PDF '
-                'exports per month',
+            subtitle: l10n.planStandardSubtitle,
             isPro: false,
             isCurrent: !plan.isPro,
-            features: const [
-              'Basic contract scans',
-              'Standard AI speed',
-              'Limited PDF exports per month',
+            busy: busy,
+            features: [
+              l10n.planStandardFeatureScans,
+              l10n.planStandardFeatureSpeed,
+              l10n.planStandardFeatureExports,
             ],
             onUpgrade: () => onUpgradePlan(PlanTier.standard),
           ),
@@ -204,6 +196,7 @@ class _TierCard extends StatelessWidget {
     required this.subtitle,
     required this.isPro,
     required this.isCurrent,
+    required this.busy,
     required this.features,
     required this.onUpgrade,
   });
@@ -212,6 +205,7 @@ class _TierCard extends StatelessWidget {
   final String subtitle;
   final bool isPro;
   final bool isCurrent;
+  final bool busy;
   final List<String> features;
   final VoidCallback onUpgrade;
 
@@ -222,12 +216,11 @@ class _TierCard extends StatelessWidget {
     final l10n = context.subscriptionL10n;
 
     final isHighlighted = isPro;
-    final buttonText = isPro
-        ? (isCurrent ? l10n.planActive : l10n.upgradeToPro)
-        : (isCurrent ? l10n.planActive : l10n.switchToStandard);
 
     return Material(
-      color: isHighlighted ? colors.primaryContainer : colors.surfaceContainerLowest,
+      color: isHighlighted
+          ? colors.primaryContainer
+          : colors.surfaceContainerLowest,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.all(Radius.circular(16)),
@@ -242,40 +235,51 @@ class _TierCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 10),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.onSurface,
-                    ),
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSurface,
                   ),
                 ),
-                if (isCurrent)
-                  AppStatusPill(
-                    label: l10n.planActive,
-                    riskLevel: 'safe',
+                if (isPro || isCurrent) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (isPro)
+                        Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.primary,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            l10n.planMostPopular,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.onPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      if (isCurrent)
+                        AppStatusPill(
+                          label: l10n.currentPlan,
+                          riskLevel: 'safe',
+                        ),
+                    ],
                   ),
-                if (isPro && !isCurrent)
-                  Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      borderRadius: const BorderRadius.all(Radius.circular(12)),
-                    ),
-                    child: Text(
-                      l10n.planMostPopular,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                ],
               ],
             ),
           ),
@@ -300,7 +304,9 @@ class _TierCard extends StatelessWidget {
                         Icon(
                           Icons.check,
                           size: 18,
-                          color: isCurrent ? colors.primary : colors.onSurfaceVariant,
+                          color: isCurrent
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -315,35 +321,32 @@ class _TierCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: isCurrent
-                      ? OutlinedButton(
-                          onPressed: null,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: colors.onSurfaceVariant,
-                            side: BorderSide(color: colors.outlineVariant),
-                            disabledForegroundColor: colors.onSurfaceVariant,
+                if (!isCurrent) ...[
+                  const SizedBox(height: 16),
+                  if (isPro)
+                    AppPrimaryButton(
+                      label: l10n.upgradeToPro,
+                      onPressed: busy ? null : onUpgrade,
+                      height: 52,
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton(
+                        onPressed: busy ? null : onUpgrade,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colors.primary,
+                          side: BorderSide(color: colors.primary),
+                          shape: const StadiumBorder(),
+                          textStyle: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
-                          child: Text(buttonText),
-                        )
-                      : ElevatedButton(
-                          onPressed: onUpgrade,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isPro ? colors.primary : null,
-                            foregroundColor: isPro
-                                ? colors.onPrimary
-                                : colors.onSurface,
-                            disabledBackgroundColor:
-                                colors.surfaceContainerHighest,
-                            disabledForegroundColor:
-                                colors.onSurfaceVariant.withValues(alpha: 0.6),
-                          ),
-                          child: Text(buttonText),
                         ),
-                ),
+                        child: Text(l10n.switchToStandard),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),

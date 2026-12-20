@@ -12,7 +12,7 @@ class SubscriptionL10nAr extends SubscriptionL10n {
   String get subscriptionTitle => 'الاشتراك';
 
   @override
-  String get heroTitle => 'خطةك';
+  String get heroTitle => 'خطتك';
 
   @override
   String get heroSubtitle => 'اختر الخطة التي تناسب احتياجاتك القانونية.';
@@ -21,10 +21,13 @@ class SubscriptionL10nAr extends SubscriptionL10n {
   String get planStandard => 'قياسي';
 
   @override
+  String get planStandardSubtitle => 'فحوصات أساسية للعقود، سرعة ذكاء اصطناعي قياسية، تصدير PDF محدود شهريًا';
+
+  @override
   String get planPro => 'احترافي';
 
   @override
-  String get planActive => 'نشط';
+  String get planProSubtitle => 'فحوصات غير محدودة، تحليل عميق للاستغلال والثغرات القانونية، معالجة ذات أولوية، تصدير غير محدود لملفات PDF المسطحة، وتذكيرات متقدمة بالعقود';
 
   @override
   String get planMostPopular => 'الأكثر رواجًا';
@@ -39,18 +42,28 @@ class SubscriptionL10nAr extends SubscriptionL10n {
   String get currentPlan => 'الخطة الحالية';
 
   @override
-  String get usageScans => 'الفحوصات';
+  String get planProFeatureScans => 'فحوصات غير محدودة للعقود';
 
   @override
-  String get usageExports => 'التصديرات';
+  String get planProFeatureAnalysis => 'تحليل عميق للاستغلال والثغرات القانونية';
 
   @override
-  String get usageUnlimited => 'غير محدود';
+  String get planProFeaturePriority => 'معالجة ذات أولوية';
 
   @override
-  String usageRatio(int used, int limit) {
-    return '$used / $limit';
-  }
+  String get planProFeatureExports => 'تصدير غير محدود لملفات PDF المسطحة';
+
+  @override
+  String get planProFeatureReminders => 'تذكيرات متقدمة بالعقود';
+
+  @override
+  String get planStandardFeatureScans => 'فحوصات أساسية للعقود';
+
+  @override
+  String get planStandardFeatureSpeed => 'سرعة ذكاء اصطناعي قياسية';
+
+  @override
+  String get planStandardFeatureExports => 'تصدير PDF محدود شهريًا';
 
   @override
   String get errorNetwork => 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى';

@@ -61,11 +61,12 @@ class _AppState extends State<App> {
   late final AppRouter _appRouter = AppRouter(
     shellBuilder: (context, state, child) {
       void openSettings() => context.go(AppRoutes.settings);
+      final onSubscription = state.matchedLocation == AppRoutes.subscription;
 
       return AppShell(
         title: state.matchedLocation == AppRoutes.settings
             ? context.settingsL10n.settingsTitle
-            : state.matchedLocation == AppRoutes.subscription
+            : onSubscription
             ? context.subscriptionL10n.subscriptionTitle
             : null,
         avatar: widget.settingsCubit == null
@@ -75,6 +76,16 @@ class _AppState extends State<App> {
             ? null
             : SettingsProfileFooter(onSettings: openSettings),
         onSettings: openSettings,
+        showBackArrow: onSubscription,
+        onBackTap: onSubscription
+            ? () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.settings);
+                }
+              }
+            : null,
         child: child,
       );
     },
@@ -88,6 +99,7 @@ class _AppState extends State<App> {
       if (widget.subscriptionCubit != null)
         ...subscriptionRoutes(
           subscriptionCubit: widget.subscriptionCubit!,
+          onPlanChanged: () => widget.settingsCubit?.load(),
         ),
     ],
     redirect: widget.authSession.redirect,
@@ -127,12 +139,8 @@ class _AppState extends State<App> {
       }
     }
     final subscription = widget.subscriptionCubit;
-    if (subscription != null) {
-      if (widget.authSession.isSignedIn) {
-        subscription.load();
-      } else {
-        subscription.reset();
-      }
+    if (subscription != null && !widget.authSession.isSignedIn) {
+      subscription.reset();
     }
   }
 

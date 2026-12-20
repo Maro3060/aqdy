@@ -36,10 +36,7 @@ void main() {
 
     expect(states, [
       const SubscriptionState(status: SubscriptionStatus.loading),
-      SubscriptionState(
-        status: SubscriptionStatus.loaded,
-        plan: samplePlan,
-      ),
+      SubscriptionState(status: SubscriptionStatus.loaded, plan: samplePlan),
     ]);
   });
 
@@ -161,5 +158,50 @@ void main() {
 
     expect(states.first.actionError, isNull);
     expect(cubit.state.actionError, isNull);
+  });
+
+  test('load clears a busy upgrade so later plan changes work', () async {
+    await cubit.load();
+    final updateGate = source.updateGate = Completer<void>();
+    final upgrading = cubit.upgradePlan('pro');
+    expect(cubit.state.busyAction, SubscriptionAction.upgradePlan);
+
+    final loadGate = source.getGate = Completer<void>();
+    final loading = cubit.load();
+
+    expect(cubit.state.status, SubscriptionStatus.loading);
+    expect(cubit.state.busyAction, isNull);
+
+    source.updateGate = null;
+    source.getGate = null;
+    updateGate.complete();
+    expect(await upgrading, isFalse);
+    loadGate.complete();
+    await loading;
+
+    expect(cubit.state.busyAction, isNull);
+    expect(cubit.state.status, SubscriptionStatus.loaded);
+
+    final ok = await cubit.upgradePlan('pro');
+
+    expect(ok, isTrue);
+    expect(cubit.state.plan?.plan, PlanTier.pro);
+  });
+
+  test('a stale upgrade result does not leave the cubit busy', () async {
+    await cubit.load();
+    final updateGate = source.updateGate = Completer<void>();
+    final upgrading = cubit.upgradePlan('pro');
+
+    cubit.reset();
+    updateGate.complete();
+
+    expect(await upgrading, isFalse);
+    expect(cubit.state, const SubscriptionState());
+
+    source.updateGate = null;
+    await cubit.load();
+    expect(await cubit.upgradePlan('pro'), isTrue);
+    expect(cubit.state.plan?.plan, PlanTier.pro);
   });
 }

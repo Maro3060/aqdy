@@ -116,17 +116,23 @@ abstract class SubscriptionL10n {
   /// **'Standard'**
   String get planStandard;
 
+  /// Summary shown under the Standard plan name.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic contract scans, standard AI speed, limited PDF exports per month'**
+  String get planStandardSubtitle;
+
   /// Name of the Pro subscription plan.
   ///
   /// In en, this message translates to:
   /// **'Pro'**
   String get planPro;
 
-  /// Status pill on the current plan card.
+  /// Summary shown under the Pro plan name.
   ///
   /// In en, this message translates to:
-  /// **'Active'**
-  String get planActive;
+  /// **'Unlimited scans, deep exploitation & legal loophole analysis, priority processing, unlimited flattened PDF exports, and advanced contract reminders'**
+  String get planProSubtitle;
 
   /// Badge on the Pro tier card.
   ///
@@ -152,29 +158,53 @@ abstract class SubscriptionL10n {
   /// **'Current plan'**
   String get currentPlan;
 
-  /// Label of the monthly scans usage bar.
+  /// First feature row on the Pro tier card.
   ///
   /// In en, this message translates to:
-  /// **'Scans'**
-  String get usageScans;
+  /// **'Unlimited contract scans'**
+  String get planProFeatureScans;
 
-  /// Label of the monthly PDF exports usage bar.
+  /// Second feature row on the Pro tier card.
   ///
   /// In en, this message translates to:
-  /// **'Exports'**
-  String get usageExports;
+  /// **'Deep exploitation & legal loophole analysis'**
+  String get planProFeatureAnalysis;
 
-  /// Shown instead of a limit when the plan has no monthly cap.
+  /// Third feature row on the Pro tier card.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited'**
-  String get usageUnlimited;
+  /// **'Priority processing'**
+  String get planProFeaturePriority;
 
-  /// Usage count shown at the end of a usage bar.
+  /// Fourth feature row on the Pro tier card.
   ///
   /// In en, this message translates to:
-  /// **'{used} / {limit}'**
-  String usageRatio(int used, int limit);
+  /// **'Unlimited flattened PDF exports'**
+  String get planProFeatureExports;
+
+  /// Fifth feature row on the Pro tier card.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced contract reminders'**
+  String get planProFeatureReminders;
+
+  /// First feature row on the Standard tier card.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic contract scans'**
+  String get planStandardFeatureScans;
+
+  /// Second feature row on the Standard tier card.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard AI speed'**
+  String get planStandardFeatureSpeed;
+
+  /// Third feature row on the Standard tier card.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited PDF exports per month'**
+  String get planStandardFeatureExports;
 
   /// Error shown when a subscription request fails offline.
   ///

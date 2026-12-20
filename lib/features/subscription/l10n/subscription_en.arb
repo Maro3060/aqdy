@@ -16,13 +16,17 @@
   "@planStandard": {
     "description": "Name of the Standard subscription plan."
   },
+  "planStandardSubtitle": "Basic contract scans, standard AI speed, limited PDF exports per month",
+  "@planStandardSubtitle": {
+    "description": "Summary shown under the Standard plan name."
+  },
   "planPro": "Pro",
   "@planPro": {
     "description": "Name of the Pro subscription plan."
   },
-  "planActive": "Active",
-  "@planActive": {
-    "description": "Status pill on the current plan card."
+  "planProSubtitle": "Unlimited scans, deep exploitation & legal loophole analysis, priority processing, unlimited flattened PDF exports, and advanced contract reminders",
+  "@planProSubtitle": {
+    "description": "Summary shown under the Pro plan name."
   },
   "planMostPopular": "Most popular",
   "@planMostPopular": {
@@ -40,29 +44,37 @@
   "@currentPlan": {
     "description": "Label on the user's current plan card."
   },
-  "usageScans": "Scans",
-  "@usageScans": {
-    "description": "Label of the monthly scans usage bar."
+  "planProFeatureScans": "Unlimited contract scans",
+  "@planProFeatureScans": {
+    "description": "First feature row on the Pro tier card."
   },
-  "usageExports": "Exports",
-  "@usageExports": {
-    "description": "Label of the monthly PDF exports usage bar."
+  "planProFeatureAnalysis": "Deep exploitation & legal loophole analysis",
+  "@planProFeatureAnalysis": {
+    "description": "Second feature row on the Pro tier card."
   },
-  "usageUnlimited": "Unlimited",
-  "@usageUnlimited": {
-    "description": "Shown instead of a limit when the plan has no monthly cap."
+  "planProFeaturePriority": "Priority processing",
+  "@planProFeaturePriority": {
+    "description": "Third feature row on the Pro tier card."
   },
-  "usageRatio": "{used} / {limit}",
-  "@usageRatio": {
-    "description": "Usage count shown at the end of a usage bar.",
-    "placeholders": {
-      "used": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
+  "planProFeatureExports": "Unlimited flattened PDF exports",
+  "@planProFeatureExports": {
+    "description": "Fourth feature row on the Pro tier card."
+  },
+  "planProFeatureReminders": "Advanced contract reminders",
+  "@planProFeatureReminders": {
+    "description": "Fifth feature row on the Pro tier card."
+  },
+  "planStandardFeatureScans": "Basic contract scans",
+  "@planStandardFeatureScans": {
+    "description": "First feature row on the Standard tier card."
+  },
+  "planStandardFeatureSpeed": "Standard AI speed",
+  "@planStandardFeatureSpeed": {
+    "description": "Second feature row on the Standard tier card."
+  },
+  "planStandardFeatureExports": "Limited PDF exports per month",
+  "@planStandardFeatureExports": {
+    "description": "Third feature row on the Standard tier card."
   },
   "errorNetwork": "No connection. Check your internet and try again",
   "@errorNetwork": {

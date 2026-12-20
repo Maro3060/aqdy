@@ -21,10 +21,13 @@ class SubscriptionL10nEn extends SubscriptionL10n {
   String get planStandard => 'Standard';
 
   @override
+  String get planStandardSubtitle => 'Basic contract scans, standard AI speed, limited PDF exports per month';
+
+  @override
   String get planPro => 'Pro';
 
   @override
-  String get planActive => 'Active';
+  String get planProSubtitle => 'Unlimited scans, deep exploitation & legal loophole analysis, priority processing, unlimited flattened PDF exports, and advanced contract reminders';
 
   @override
   String get planMostPopular => 'Most popular';
@@ -39,18 +42,28 @@ class SubscriptionL10nEn extends SubscriptionL10n {
   String get currentPlan => 'Current plan';
 
   @override
-  String get usageScans => 'Scans';
+  String get planProFeatureScans => 'Unlimited contract scans';
 
   @override
-  String get usageExports => 'Exports';
+  String get planProFeatureAnalysis => 'Deep exploitation & legal loophole analysis';
 
   @override
-  String get usageUnlimited => 'Unlimited';
+  String get planProFeaturePriority => 'Priority processing';
 
   @override
-  String usageRatio(int used, int limit) {
-    return '$used / $limit';
-  }
+  String get planProFeatureExports => 'Unlimited flattened PDF exports';
+
+  @override
+  String get planProFeatureReminders => 'Advanced contract reminders';
+
+  @override
+  String get planStandardFeatureScans => 'Basic contract scans';
+
+  @override
+  String get planStandardFeatureSpeed => 'Standard AI speed';
+
+  @override
+  String get planStandardFeatureExports => 'Limited PDF exports per month';
 
   @override
   String get errorNetwork => 'No connection. Check your internet and try again';
