@@ -94,6 +94,20 @@ final class FirebasePushClient implements PushClient {
       },
     );
 
+    // FCM taps when the app is backgrounded or killed: route them through the
+    // same notificationTaps stream as local-notification taps so the feature
+    // layer can open the linked chat without importing core code.
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      if (message.data.isNotEmpty) {
+        _tapController.add(Map<String, String>.from(message.data));
+      }
+    });
+
+    final initial = await _messaging.getInitialMessage();
+    if (initial != null && initial.data.isNotEmpty) {
+      _tapController.add(Map<String, String>.from(initial.data));
+    }
+
     final android = _notifications
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
