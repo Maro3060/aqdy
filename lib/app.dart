@@ -4,6 +4,8 @@
 //   global Blocs/Cubits  ->  theme  ->  router  ->  localization.
 // No screens, no feature logic, no hardcoded strings or colors.
 
+import 'dart:async';
+
 import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
@@ -42,6 +44,7 @@ class App extends StatefulWidget {
     this.connectionCubit,
     this.settingsCubit,
     this.subscriptionCubit,
+    this.pushTaps,
   });
 
   /// App-wide language; resolved from DI in main.dart.
@@ -61,6 +64,10 @@ class App extends StatefulWidget {
 
   /// Subscription actions shared by the shell and subscription screen.
   final SubscriptionCubit? subscriptionCubit;
+
+  /// Push-notification taps from the platform, wired by the composition root.
+  /// Each map carries the push data; `chat_id` opens that chat.
+  final Stream<Map<String, String>>? pushTaps;
 
   @override
   State<App> createState() => _AppState();
@@ -138,9 +145,28 @@ class _AppState extends State<App> {
       connection.check();
       _lifecycle = AppLifecycleListener(onResume: connection.check);
     }
+    _listenForPushTaps();
   }
 
   AppLifecycleListener? _lifecycle;
+  StreamSubscription<Map<String, String>>? _pushTapSubscription;
+
+  /// Subscribes after the first frame so the router is mounted before a tap
+  /// (including a cold-start tap) navigates.
+  void _listenForPushTaps() {
+    final taps = widget.pushTaps;
+    if (taps == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _pushTapSubscription = taps.listen(_onPushTap);
+    });
+  }
+
+  void _onPushTap(Map<String, String> data) {
+    final chatId = data['chat_id'];
+    if (chatId == null || chatId.isEmpty) return;
+    _appRouter.router.go(AppRoutes.chatFor(chatId));
+  }
 
   /// Back online: loads the profile if it failed while the server was away.
   void _onConnectionChanged(BuildContext context, ConnectionStatus status) {
@@ -163,6 +189,11 @@ class _AppState extends State<App> {
     } else if (oldWidget.subscriptionCubit != widget.subscriptionCubit) {
       _onAuthChanged();
     }
+    if (oldWidget.pushTaps != widget.pushTaps) {
+      _pushTapSubscription?.cancel();
+      _pushTapSubscription = null;
+      _listenForPushTaps();
+    }
   }
 
   /// Loads the profile on sign-in and clears it on sign-out.
@@ -184,6 +215,7 @@ class _AppState extends State<App> {
   @override
   void dispose() {
     widget.authSession.removeListener(_onAuthChanged);
+    _pushTapSubscription?.cancel();
     _lifecycle?.dispose();
     _appRouter.dispose();
     super.dispose();
