@@ -29,9 +29,4 @@ Not in the frames; described in `docs/ui-design.md`, "Shared widgets", item 7.
 
 - [x] 1. Tests, then the cubit and interceptor
 - [x] 2. Banner, EN/AR texts, wiring
-- [ ] 3. Try it on a phone: airplane mode, then the server stopped
-
-## Observed issues (not fixed)
-
-- `develop` does not compile at `61150bf` (`notificationsRoutes` in `lib/app.dart`); #99 fixes it. CI on this
-  branch stays red until #99 is merged.
+- [x] 3. Tried on a phone by the dev
