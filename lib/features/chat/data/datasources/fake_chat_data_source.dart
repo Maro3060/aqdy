@@ -169,15 +169,15 @@ class FakeChatDataSource implements ChatDataSource {
       if (eventDelay > Duration.zero) {
         await Future<void>.delayed(eventDelay);
       }
-      yield event;
+      // Store the result before yielding the terminal event: a listener that
+      // stops reading at `done` cancels the stream and would never resume us.
       if (event.name == 'done') {
         _finishJob(jobId, job);
-        return;
-      }
-      if (event.name == 'error') {
+      } else if (event.name == 'error') {
         _abortJob(jobId, job);
-        return;
       }
+      yield event;
+      if (event.name == 'done' || event.name == 'error') return;
     }
   }
 
