@@ -39,7 +39,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Task file and tests first: change "rejects too many files" to expect `400`; confirm it fails
       against the current fake.
-- [ ] 2. Fake: split the count check (`400`) from the total-size check (`413`).
+- [x] 2. Fake: split the count check (`400`) from the total-size check (`413`).
 - [ ] 3. Close the task checklists: tick the F6 Final box with the PR #82 merge note, refresh the stale
       step 7 / Final notes in `chat-page.md`.
 - [ ] Final: definition of done (AGENTS.md section 11).

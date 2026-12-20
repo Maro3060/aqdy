@@ -53,12 +53,17 @@ class FakeChatDataSource implements ChatDataSource {
     if (attachments.any((file) => !isAllowedAttachment(file))) {
       throw const ServerException('Unsupported file type.', statusCode: 415);
     }
+    if (attachments.length > maxAttachmentsPerMessage) {
+      throw const ServerException(
+        'At most $maxAttachmentsPerMessage files.',
+        statusCode: 400,
+      );
+    }
     final totalBytes = attachments.fold<int>(
       0,
       (sum, file) => sum + file.sizeBytes,
     );
-    if (attachments.length > maxAttachmentsPerMessage ||
-        totalBytes > maxTotalAttachmentBytes) {
+    if (totalBytes > maxTotalAttachmentBytes) {
       throw const ServerException('Files are too large.', statusCode: 413);
     }
 
