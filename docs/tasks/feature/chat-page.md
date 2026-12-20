@@ -97,10 +97,12 @@ Each step ends with: analyze + tests, tick here, commit, push.
       `chat_preview.dart` for device verification
 - [x] 8. Add `AppBottomNav` to `ChatPage` (Chat, History, Remind me, Settings) on dev request;
       ARB + generated l10n updated (`navChatLabel`) + widget tests
-- [ ] 7. Verify on emulator (EN + AR, light/dark, typing → streaming → done) — not run on this
-      machine: no emulator attached and `android/app/google-services.json` is missing (the app
-      cannot boot); `chat_preview.dart` is ready for the dev to run on a device.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [ ] 7. Verify on emulator (EN + AR, light/dark, typing → streaming → done) — only the F6 reopen
+      states were checked (temporary preview entrypoint with a placeholder `google-services.json`,
+      removed afterwards). Full flow is blocked on `android/app/google-services.json`, a reachable
+      backend (`BASE_URL`) and the shell wiring below.
+- [ ] Final: definition of done (AGENTS.md section 11) — F1-F6 are merged in `develop`; step 7 is
+      still blocked outside this lane.
 
 ## Shared-code proposals
 
@@ -337,8 +339,8 @@ description.
   Google Drive root when the Drive app is installed and signed in with a registered
   DocumentsProvider. The test emulator has Drive installed but not registered, so only local
   roots appear there.
-- `AppRouter` falls back to the blank placeholder for `/chat/:id`; reopening a saved chat
-  (`GET /v1/chats/{chat_id}` + `GET /v1/analyses/{analysis_id}`) is a later task.
+- `AppRouter` falls back to the blank placeholder for `/chat/:id` until `chatRoutes` is passed in
+  `app.dart` (see the shell proposal above). F6 added the `/chat/:id` route itself.
 
 ## Progress log
 
@@ -401,3 +403,5 @@ description.
   "Open from" roots show only local storage (no Google Drive root) because the Drive app is not
   signed in / has no DocumentsProvider registered there; it appears on a device with Drive set
   up. Not pushed.
+- 2026-12-20: refreshed step 7/Final notes and the `/chat/:id` observed issue after F6 merged
+  (PR #82); fake count error aligned with the API in `feature/chat/fake-validation-cleanup`.

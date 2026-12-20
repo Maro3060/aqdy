@@ -40,9 +40,9 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 1. Task file and tests first: change "rejects too many files" to expect `400`; confirm it fails
       against the current fake.
 - [x] 2. Fake: split the count check (`400`) from the total-size check (`413`).
-- [ ] 3. Close the task checklists: tick the F6 Final box with the PR #82 merge note, refresh the stale
+- [x] 3. Close the task checklists: tick the F6 Final box with the PR #82 merge note, refresh the stale
       step 7 / Final notes in `chat-page.md`.
-- [ ] Final: definition of done (AGENTS.md section 11).
+- [x] Final: definition of done (AGENTS.md section 11).
 
 ## Shared-code proposals
 
@@ -60,3 +60,8 @@ history, header title), tracked outside this branch; see `docs/tasks/feature/cha
 ## Progress log
 
 - 2026-12-20: branch created from `develop` (`9f5f1eb`, F6 merged in PR #82).
+- 2026-12-20: tests first (`e5537c0`): "rejects too many files" now expects `400` and the
+  "At most 10 files." message; confirmed it failed against the old fake (`413`).
+- 2026-12-20: split the fake's count check (`400`) from the total-size check (`413`) (`81492a0`);
+  `flutter analyze` clean, `flutter test test/features/chat` 122 passed.
+- 2026-12-20: ticked the F6 Final box, refreshed the stale `chat-page.md` notes and observed issues.
