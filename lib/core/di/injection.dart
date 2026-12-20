@@ -4,6 +4,9 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/network/api_client.dart';
+import 'package:aqdy/core/network/connection_cubit.dart';
+import 'package:aqdy/core/network/connection_interceptor.dart';
+import 'package:aqdy/core/network/connection_probe.dart';
 import 'package:aqdy/core/network/dio_exception_mapper.dart';
 import 'package:aqdy/core/network/dio_factory.dart';
 import 'package:aqdy/core/network/firebase_id_token_provider.dart';
@@ -43,13 +46,23 @@ Future<void> configureCoreDependencies() async {
     () => FirebaseIdTokenProvider(FirebaseAuth.instance),
   );
 
+  // Without a backend there is nothing to reach, so it stays online.
+  getIt.registerLazySingleton<ConnectionCubit>(() {
+    final baseUrl = getIt<AppConfig>().baseUrl;
+    final probe = baseUrl == null ? null : ConnectionProbe(baseUrl);
+    return ConnectionCubit(
+      isServerUp: probe?.isServerUp ?? () async => true,
+      hasInternet: probe?.hasInternet ?? () async => true,
+    );
+  });
+
   // Dio is not created until real networking is first requested.
   // Therefore, frontend-only development works without BASE_URL.
   getIt.registerLazySingleton<Dio>(
     () => DioFactory(
       getIt<AppConfig>(),
       tokenProvider: () => getIt<IdTokenProvider>(),
-    ).create(),
+    ).create()..interceptors.add(ConnectionInterceptor(getIt())),
   );
 
   getIt.registerLazySingleton<ApiClient>(

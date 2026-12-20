@@ -118,6 +118,8 @@ Needed by more than one feature, so G6 adds or adjusts them (features use them, 
 5. **Section card**: titled card with icon used by settings and the subscription tiers (or a variant of
    `OutlinedCard`).
 6. `AppBottomNav`: not used (drawer only). Keep or delete: hh11909's call.
+7. `ConnectionBanner`: not in the frames. A bar above every screen, only while the server cannot be reached:
+   icon, "No internet connection" or "Can't reach the server", and "Retry". Error container colors.
 
 ## Screens
 

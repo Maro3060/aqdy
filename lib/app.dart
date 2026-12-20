@@ -7,6 +7,7 @@
 import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/core/network/connection_cubit.dart';
 import 'package:aqdy/core/router/app_router.dart';
 import 'package:aqdy/core/router/app_routes.dart';
 import 'package:aqdy/core/theme/app_theme.dart';
@@ -19,6 +20,7 @@ import 'package:aqdy/features/notifications/notifications_routes.dart';
 import 'package:aqdy/features/reminders/reminders_routes.dart';
 import 'package:aqdy/features/settings/l10n/generated/settings_l10n_extension.dart';
 import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:aqdy/features/settings/presentation/cubit/settings_state.dart';
 import 'package:aqdy/features/settings/presentation/widgets/settings_header_avatar.dart';
 import 'package:aqdy/features/settings/presentation/widgets/settings_profile_footer.dart';
 import 'package:aqdy/features/settings/settings_routes.dart';
@@ -26,6 +28,7 @@ import 'package:aqdy/features/subscription/l10n/generated/subscription_l10n_exte
 import 'package:aqdy/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:aqdy/features/subscription/subscription_routes.dart';
 import 'package:aqdy/shared/widgets/app_shell.dart';
+import 'package:aqdy/shared/widgets/connection_banner.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +39,7 @@ class App extends StatefulWidget {
     required this.localeCubit,
     required this.authSession,
     this.themeModeCubit,
+    this.connectionCubit,
     this.settingsCubit,
     this.subscriptionCubit,
   });
@@ -48,6 +52,9 @@ class App extends StatefulWidget {
 
   /// App-wide light/dark/system preference; null keeps the system mode.
   final ThemeModeCubit? themeModeCubit;
+
+  /// Whether the server can be reached; null shows no connection banner.
+  final ConnectionCubit? connectionCubit;
 
   /// Profile and settings actions shared by the shell and settings screen.
   final SettingsCubit? settingsCubit;
@@ -127,6 +134,21 @@ class _AppState extends State<App> {
     super.initState();
     widget.authSession.addListener(_onAuthChanged);
     _onAuthChanged();
+    if (widget.connectionCubit case final connection?) {
+      connection.check();
+      _lifecycle = AppLifecycleListener(onResume: connection.check);
+    }
+  }
+
+  AppLifecycleListener? _lifecycle;
+
+  /// Back online: loads the profile if it failed while the server was away.
+  void _onConnectionChanged(BuildContext context, ConnectionStatus status) {
+    final settings = widget.settingsCubit;
+    if (status == ConnectionStatus.online &&
+        settings?.state.status == SettingsStatus.failure) {
+      settings?.load();
+    }
   }
 
   @override
@@ -162,6 +184,7 @@ class _AppState extends State<App> {
   @override
   void dispose() {
     widget.authSession.removeListener(_onAuthChanged);
+    _lifecycle?.dispose();
     _appRouter.dispose();
     super.dispose();
   }
@@ -169,6 +192,7 @@ class _AppState extends State<App> {
   @override
   Widget build(BuildContext context) {
     final themeModeCubit = widget.themeModeCubit;
+    final connectionCubit = widget.connectionCubit;
     final settingsCubit = widget.settingsCubit;
     final subscriptionCubit = widget.subscriptionCubit;
 
@@ -184,12 +208,19 @@ class _AppState extends State<App> {
       darkTheme: AppTheme.dark,
       themeMode: mode,
       routerConfig: _appRouter.router,
+      builder: connectionCubit == null
+          ? null
+          : (context, child) => BlocListener<ConnectionCubit, ConnectionStatus>(
+              listener: _onConnectionChanged,
+              child: ConnectionBanner(child: child!),
+            ),
     );
 
     return MultiBlocProvider(
       providers: [
         BlocProvider.value(value: widget.localeCubit),
         if (themeModeCubit != null) BlocProvider.value(value: themeModeCubit),
+        if (connectionCubit != null) BlocProvider.value(value: connectionCubit),
         if (settingsCubit != null) BlocProvider.value(value: settingsCubit),
         if (subscriptionCubit != null)
           BlocProvider.value(value: subscriptionCubit),
