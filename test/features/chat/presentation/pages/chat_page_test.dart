@@ -19,6 +19,7 @@ import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.d
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fakes.dart';
@@ -545,6 +546,38 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Danger'), findsNothing);
+    });
+
+    testWidgets('a quota error says the AI limit resets at a local time', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      final reset = DateTime.utc(2026, 12, 21, 8);
+      controller.add(
+        ChatErrorEvent(ChatErrorCode.quotaExhausted, retryAt: reset),
+      );
+      await tester.pumpAndSettle();
+
+      final time = DateFormat.jm('en').format(reset.toLocal());
+      expect(
+        find.text(
+          "Aqdy's free AI limit for today (Gemini free tier) is used up. "
+          'It resets at $time. Try again then',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('error messages follow errors are cleared on the next send', (

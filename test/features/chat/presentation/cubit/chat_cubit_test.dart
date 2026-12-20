@@ -251,6 +251,34 @@ void main() {
       expect(cubit.state.isBusy, isFalse);
     });
 
+    test('a quota error keeps its reset time until the next error', () async {
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      cubit.attach(const [pdfAttachment]);
+      final reset = DateTime.utc(2026, 12, 21, 8);
+
+      final sending = cubit.send(text: 'Review this');
+      await pumpEventQueue();
+      controller.add(
+        ChatErrorEvent(ChatErrorCode.quotaExhausted, retryAt: reset),
+      );
+      await pumpEventQueue();
+      await sending;
+
+      expect(cubit.state.errorCode, ChatErrorCode.quotaExhausted);
+      expect(cubit.state.quotaResetAt, reset);
+
+      repository.sendResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      await cubit.send(text: 'Again');
+
+      expect(cubit.state.errorCode, ChatErrorCode.network);
+      expect(cubit.state.quotaResetAt, isNull);
+    });
+
     test('a stream that closes without done fails with unknown', () async {
       repository.sendResults.add(const Result.success(analysisJob));
       repository.streams[analysisJob.jobId] = const Stream.empty();

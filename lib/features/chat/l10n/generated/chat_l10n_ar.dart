@@ -161,7 +161,15 @@ class ChatL10nAr extends ChatL10n {
   String get errorInvalidFileType => 'يُسمح فقط بملفات JPG وPNG وHEIC وPDF';
 
   @override
-  String get errorRateLimited => 'طلبات كثيرة جدًا. حاول بعد قليل';
+  String get errorRateLimited => 'الذكاء الاصطناعي مشغول الآن (حد الدقيقة في باقة Gemini المجانية). حاول بعد دقيقة';
+
+  @override
+  String get errorQuotaExhausted => 'انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد بعد بضع ساعات. حاول مرة أخرى حينها';
+
+  @override
+  String errorQuotaExhaustedAt(String time) {
+    return 'انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد الساعة $time. حاول مرة أخرى حينها';
+  }
 
   @override
   String get errorInternal => 'حدث خطأ ما. حاول مرة أخرى';
