@@ -3,6 +3,7 @@ import re
 import json
 import logging
 from typing import Optional
+import httpx
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
@@ -16,6 +17,12 @@ GEMINI_MODEL = "gemini-flash-latest"
 
 def is_rate_limited(exc: Exception) -> bool:
     return isinstance(exc, genai_errors.APIError) and exc.code == 429
+
+
+def _is_retryable_follow_up_error(exc: Exception) -> bool:
+    return (isinstance(exc, genai_errors.APIError) and exc.code == 503) or isinstance(
+        exc, (httpx.TimeoutException, TimeoutError)
+    )
 
 
 class GeminiService:
@@ -233,10 +240,30 @@ class GeminiService:
                 context += f"{msg['role']}: {msg['content']}\n"
         context += f"\nUser question: {user_message}"
 
-        response = self.client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=context,
-            config=types.GenerateContentConfig(system_instruction=self.chat_prompt)
-        )
+        for attempt in range(2):
+            try:
+                response = self.client.models.generate_content(
+                    model=GEMINI_MODEL,
+                    contents=context,
+                    config=types.GenerateContentConfig(system_instruction=self.chat_prompt)
+                )
+            except Exception as exc:
+                status = exc.code if isinstance(exc, genai_errors.APIError) else None
+                logger.warning(
+                    "Gemini follow_up call failed: attempt=%d type=%s status=%s",
+                    attempt + 1,
+                    type(exc).__name__,
+                    status,
+                )
+                if attempt == 0 and _is_retryable_follow_up_error(exc):
+                    continue
+                raise
 
-        return response.text or ""
+            if response.text and response.text.strip():
+                return response.text
+
+            logger.warning("Gemini follow_up empty response: attempt=%d code=EMPTY_RESPONSE", attempt + 1)
+            if attempt == 1:
+                raise ValueError("Empty response")
+
+        raise ValueError("Empty response")
