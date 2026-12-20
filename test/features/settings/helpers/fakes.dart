@@ -46,6 +46,9 @@ class FakeSettingsDataSource implements SettingsDataSource {
 
   /// When set, `getMe` waits for this gate before answering.
   Completer<void>? getGate;
+
+  /// When set, `updateLocale` waits for this gate before answering.
+  Completer<void>? updateGate;
   final calls = <String>[];
 
   @override
@@ -64,6 +67,8 @@ class FakeSettingsDataSource implements SettingsDataSource {
   @override
   Future<SettingsProfile> updateLocale(String locale) async {
     calls.add('updateLocale:$locale');
+    final gate = updateGate;
+    if (gate != null) await gate.future;
     if (updateError != null) throw updateError!;
     final current = profile ?? sampleProfile;
     return profile = current.copyWith(locale: locale);
@@ -90,7 +95,9 @@ class FakeAccountAuth implements AccountAuth {
   }
 
   @override
-  Future<bool> isSignedInRecently({Duration within = const Duration(minutes: 5)}) async {
+  Future<bool> isSignedInRecently({
+    Duration within = const Duration(minutes: 5),
+  }) async {
     calls.add('isSignedInRecently');
     return signedInRecently;
   }

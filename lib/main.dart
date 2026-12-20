@@ -10,6 +10,7 @@ import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:aqdy/features/auth/auth_session.dart';
 import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:aqdy/features/subscription/presentation/cubit/subscription_cubit.dart';
 
 Future<void> main() => bootstrap(
   () => App(
@@ -17,5 +18,6 @@ Future<void> main() => bootstrap(
     authSession: getIt<AuthSession>(),
     themeModeCubit: getIt<ThemeModeCubit>(),
     settingsCubit: getIt<SettingsCubit>(),
+    subscriptionCubit: getIt<SubscriptionCubit>(),
   ),
 );

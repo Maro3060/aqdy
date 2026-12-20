@@ -11,9 +11,14 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   final SettingsRepository _repository;
 
-  /// Bumped by [reset] and [load] so a stale response cannot overwrite newer
-  /// state (for example a profile arriving after sign-out).
-  int _generation = 0;
+  /// Bumped by [reset] so responses from an old session are ignored.
+  int _sessionGeneration = 0;
+
+  /// Bumped by [load] so a stale GET cannot overwrite a newer load.
+  int _loadGeneration = 0;
+
+  /// The running action, if any; [load] waits for it before re-reading.
+  Future<bool>? _pendingAction;
 
   /// Loads the profile when it has not been requested yet.
   Future<void> loadIfNeeded() async {
@@ -22,16 +27,18 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   /// `GET /v1/me`.
   Future<void> load() async {
-    final generation = ++_generation;
-    emit(
-      state.copyWith(
-        status: SettingsStatus.loading,
-        clearLoadError: true,
-        clearActionError: true,
-      ),
-    );
+    final session = _sessionGeneration;
+    final pending = _pendingAction;
+    if (pending != null) {
+      await pending;
+      if (isClosed || session != _sessionGeneration) return;
+    }
+    final load = ++_loadGeneration;
+    emit(state.copyWith(status: SettingsStatus.loading, clearLoadError: true));
     final result = await _repository.getProfile();
-    if (isClosed || generation != _generation) return;
+    if (isClosed || session != _sessionGeneration || load != _loadGeneration) {
+      return;
+    }
     switch (result) {
       case Success(:final value):
         emit(
@@ -55,15 +62,21 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   /// Clears the profile and errors back to the initial state (auth changed).
   void reset() {
-    _generation++;
+    _sessionGeneration++;
+    _loadGeneration++;
+    _pendingAction = null;
     if (state != const SettingsState()) emit(const SettingsState());
   }
 
   /// Sends the chosen locale through `PUT /v1/me`; the caller switches the
   /// app locale immediately.
-  Future<bool> updateLocale(String locale) async {
-    if (state.isBusy) return false;
-    final generation = _generation;
+  Future<bool> updateLocale(String locale) {
+    if (state.isBusy) return Future.value(false);
+    return _trackAction(_performUpdateLocale(locale));
+  }
+
+  Future<bool> _performUpdateLocale(String locale) async {
+    final session = _sessionGeneration;
     emit(
       state.copyWith(
         busyAction: SettingsAction.updateLocale,
@@ -71,7 +84,7 @@ class SettingsCubit extends Cubit<SettingsState> {
       ),
     );
     final result = await _repository.updateLocale(locale);
-    if (isClosed || generation != _generation) return false;
+    if (isClosed || session != _sessionGeneration) return false;
     switch (result) {
       case Success(:final value):
         emit(state.copyWith(profile: value, clearBusyAction: true));
@@ -88,9 +101,13 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   /// `DELETE /v1/me`, then deletes the Firebase account.
-  Future<bool> deleteAccount() async {
-    if (state.isBusy) return false;
-    final generation = _generation;
+  Future<bool> deleteAccount() {
+    if (state.isBusy) return Future.value(false);
+    return _trackAction(_performDeleteAccount());
+  }
+
+  Future<bool> _performDeleteAccount() async {
+    final session = _sessionGeneration;
     emit(
       state.copyWith(
         busyAction: SettingsAction.deleteAccount,
@@ -98,14 +115,18 @@ class SettingsCubit extends Cubit<SettingsState> {
       ),
     );
     final result = await _repository.deleteAccount();
-    if (isClosed || generation != _generation) return false;
+    if (isClosed || session != _sessionGeneration) return false;
     return _finishAction(result, onSuccess: reset);
   }
 
   /// Firebase sign-out.
-  Future<bool> signOut() async {
-    if (state.isBusy) return false;
-    final generation = _generation;
+  Future<bool> signOut() {
+    if (state.isBusy) return Future.value(false);
+    return _trackAction(_performSignOut());
+  }
+
+  Future<bool> _performSignOut() async {
+    final session = _sessionGeneration;
     emit(
       state.copyWith(
         busyAction: SettingsAction.signOut,
@@ -113,8 +134,21 @@ class SettingsCubit extends Cubit<SettingsState> {
       ),
     );
     final result = await _repository.signOut();
-    if (isClosed || generation != _generation) return false;
+    if (isClosed || session != _sessionGeneration) return false;
     return _finishAction(result, onSuccess: reset);
+  }
+
+  Future<bool> _trackAction(Future<bool> future) {
+    _pendingAction = future;
+    return _awaitAction(future);
+  }
+
+  Future<bool> _awaitAction(Future<bool> future) async {
+    try {
+      return await future;
+    } finally {
+      if (identical(_pendingAction, future)) _pendingAction = null;
+    }
   }
 
   bool _finishAction(

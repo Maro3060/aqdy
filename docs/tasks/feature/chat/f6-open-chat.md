@@ -73,7 +73,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 5. UI: `N files` reopened card, loading skeleton, error card with empty messages; EN/AR strings
       through `tool/gen_l10n.sh`.
 - [x] 6. Route `/chat/:id` in `chat_routes.dart`.
-- [ ] Final: definition of done (AGENTS.md section 11) — local checks pass; push/PR awaiting dev approval
+- [x] Final: definition of done (AGENTS.md section 11) — merged in PR #82 (`9f5f1eb`).
 
 ## Shared-code proposals
 
@@ -85,8 +85,8 @@ _None yet._
 
 ## Observed issues (not fixed)
 
-- `FakeChatDataSource` returns `413` for more than 10 files while the backend and `ApiChatDataSource`
-  return `400 validation_failed` (from F5).
+- `FakeChatDataSource` returned `413` for more than 10 files while the backend and `ApiChatDataSource`
+  return `400 validation_failed` (from F5); fixed in `feature/chat/fake-validation-cleanup`.
 - `lib/features/reminders/reminders_routes.dart` already navigates to `AppRoutes.chatFor(chatId)` and
   `HistoryDrawerSection` takes `onOpenChat`; until hh11909 registers `chatRoutes` in the shell and
   passes `history:` / `onOpenChat` in `app.dart`, `/chat/:id` still lands on the placeholder in the
@@ -101,3 +101,4 @@ _None yet._
   on `done`, cleared on `error`), `openChat` cubit with pending-job resume, reopened "N files" card,
   loading skeleton and error card with empty messages/EN+AR plural strings, and `/chat/:id` route.
   `flutter analyze` clean; `flutter test test/features/chat` passes (122 tests).
+- 2026-12-20: merged into `develop` via PR #82 (`9f5f1eb`).

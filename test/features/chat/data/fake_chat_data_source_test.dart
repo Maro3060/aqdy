@@ -199,7 +199,9 @@ void main() {
     expect(
       () => source.sendMessage(chatId: null, text: null, attachments: files),
       throwsA(
-        isA<ServerException>().having((e) => e.statusCode, 'status', 413),
+        isA<ServerException>()
+            .having((e) => e.statusCode, 'status', 400)
+            .having((e) => e.message, 'message', contains('10 files')),
       ),
     );
   });
@@ -252,6 +254,36 @@ void main() {
       expect(analysis['flagged_clauses'], isA<List>());
       expect(analysis['key_dates'], isA<List>());
       expect(analysis['explanation_md'], isA<String>());
+    });
+
+    test('a listener that stops at done still finds the stored analysis', () async {
+      final sent = await source.sendMessage(
+        chatId: null,
+        text: 'Review this lease',
+        attachments: const [pdfAttachment],
+      );
+      final chatId = sent['chat_id'] as String;
+      final jobId = sent['job_id'] as String;
+
+      String? analysisId;
+      await for (final event in source.jobEvents(jobId)) {
+        if (event.name == 'done') {
+          analysisId = event.data['analysis_id'] as String;
+          break;
+        }
+      }
+
+      final chat = await source.fetchChat(chatId);
+      expect(chat['pending_job_id'], isNull);
+      final messages = chat['messages'] as List;
+      expect(messages, hasLength(2));
+      expect(messages[1], containsPair('kind', 'analysis'));
+      expect(messages[1], containsPair('analysis_id', analysisId));
+
+      final analysis = await source.fetchAnalysis(analysisId!);
+      expect(analysis['analysis_id'], analysisId);
+      final bytes = await source.exportAnalysisPdf(analysisId);
+      expect(latin1.decode(bytes).startsWith('%PDF-'), isTrue);
     });
 
     test('a follow-up answer is stored as markdown', () async {

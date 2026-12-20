@@ -16,6 +16,7 @@ import 'package:aqdy/features/settings/presentation/widgets/settings_profile_foo
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../helpers/fake_feature_dependencies.dart';
 import '../../../../helpers/memory_preferences_store.dart';
 import '../../../auth/helpers/fakes.dart';
 import '../../helpers/fakes.dart';
@@ -41,6 +42,7 @@ class _AppHarness {
   late final SettingsCubit settingsCubit;
 
   Future<void> pump(WidgetTester tester, {bool withSettings = true}) async {
+    registerFakeFeatureDependencies(getIt);
     getIt
       ..registerSingleton<SettingsCubit>(settingsCubit)
       ..registerFactory(() => LoginCubit(SignIn(auth, FakeProfileRepository())))
@@ -129,7 +131,9 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(
+      find.descendant(of: find.byType(Drawer), matching: find.text('Settings')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsPage), findsOneWidget);

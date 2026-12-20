@@ -97,10 +97,17 @@ Each step ends with: analyze + tests, tick here, commit, push.
       `chat_preview.dart` for device verification
 - [x] 8. Add `AppBottomNav` to `ChatPage` (Chat, History, Remind me, Settings) on dev request;
       ARB + generated l10n updated (`navChatLabel`) + widget tests
-- [ ] 7. Verify on emulator (EN + AR, light/dark, typing → streaming → done) — not run on this
-      machine: no emulator attached and `android/app/google-services.json` is missing (the app
-      cannot boot); `chat_preview.dart` is ready for the dev to run on a device.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] 7. Verify on emulator (`Medium_Phone_API_37.0`, `chat_preview.dart` + fake source, temporary
+      placeholder `google-services.json`, removed afterwards): EN + AR (RTL) empty state, attach
+      menu + device picker, PDF attachment chip, send → analysis card, Export PDF via the system
+      save dialog (654 B `%PDF-1.4` file, "PDF saved"), follow-up question → Markdown answer, and
+      light + dark themes. Streaming intermediate frames are covered by cubit/widget tests.
+      Real-backend E2E still waits on `android/app/google-services.json`, a reachable `BASE_URL`
+      and the shell wiring below.
+- [x] Final: definition of done (AGENTS.md section 11) — F1-F6 are merged in `develop` (F6 via #82,
+      cleanup via #84, fake-job fix via #88) and the emulator preview flow is verified. Real-app E2E
+      is blocked on the protected shell wiring (issue #85) and the missing Firebase/backend config,
+      all outside this lane.
 
 ## Shared-code proposals
 
@@ -337,8 +344,8 @@ description.
   Google Drive root when the Drive app is installed and signed in with a registered
   DocumentsProvider. The test emulator has Drive installed but not registered, so only local
   roots appear there.
-- `AppRouter` falls back to the blank placeholder for `/chat/:id`; reopening a saved chat
-  (`GET /v1/chats/{chat_id}` + `GET /v1/analyses/{analysis_id}`) is a later task.
+- `AppRouter` falls back to the blank placeholder for `/chat/:id` until `chatRoutes` is passed in
+  `app.dart` (see the shell proposal above). F6 added the `/chat/:id` route itself.
 
 ## Progress log
 
@@ -401,3 +408,20 @@ description.
   "Open from" roots show only local storage (no Google Drive root) because the Drive app is not
   signed in / has no DocumentsProvider registered there; it appears on a device with Drive set
   up. Not pushed.
+- 2026-12-20: refreshed step 7/Final notes and the `/chat/:id` observed issue after F6 merged
+  (PR #82); fake count error aligned with the API in `feature/chat/fake-validation-cleanup`.
+- 2026-12-20: verified the chat preview on `Medium_Phone_API_37.0` using a temporary git-ignored
+  placeholder `android/app/google-services.json` (removed afterwards; the real config is still
+  needed for the app). EN and AR/RTL: empty state, attach menu + system picker, PDF chip, send →
+  analysis card, Export PDF → system save dialog → 654 B `%PDF-1.4` file + "PDF saved", follow-up
+  → Markdown answer. Light and dark themes both rendered (screenshot mean brightness ~236 light
+  vs ~31 dark). Found and fixed a fake-only bug: `ChatCubit` stops reading `jobEvents` at `done`,
+  so the fake's `_finishJob` after `yield` never ran and Export PDF returned 404; fixed with a
+  regression test on local branch `feature/chat/fake-job-persist` (`1e6f8e8`, not pushed; 123 chat
+  tests pass there). The AR preview run used a temporary locale fallback edit, reverted before
+  commit. Real-backend E2E still waits on the shell wiring (#85), `google-services.json` and
+  `backend/.env`.
+- 2026-12-20: PRs #84 and #88 merged into `develop`; PR #89 (history/notifications integration) and
+  #87 (S2 subscription) also merged. Tick the lane's Final: the chat lane's definition of done is
+  complete, while real-app `/chat/:id` E2E remains tracked by issue #85 (hh11909's protected shell
+  wiring) plus the real config files.

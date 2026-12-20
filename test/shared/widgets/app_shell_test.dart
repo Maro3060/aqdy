@@ -16,6 +16,8 @@ void main() {
     VoidCallback? onNotifications,
     VoidCallback? onRemindMe,
     VoidCallback? onSettings,
+    bool showBackArrow = false,
+    VoidCallback? onBackTap,
   }) {
     return localizedApp(
       localeCubit: localeCubit ?? LocaleCubit(MemoryPreferencesStore()),
@@ -26,6 +28,8 @@ void main() {
         onNotifications: onNotifications,
         onRemindMe: onRemindMe,
         onSettings: onSettings,
+        showBackArrow: showBackArrow,
+        onBackTap: onBackTap,
         child: const Text('chat body'),
       ),
     );
@@ -45,6 +49,23 @@ void main() {
     );
 
     expect(find.text('Settings'), findsOneWidget);
+  });
+
+  testWidgets('back arrow replaces the menu and runs its callback', (
+    tester,
+  ) async {
+    var backTaps = 0;
+    await tester.pumpWidget(
+      shell(showBackArrow: true, onBackTap: () => backTaps++),
+    );
+
+    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(find.byIcon(Icons.menu), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
+    expect(backTaps, 1);
   });
 
   testWidgets('shows the header and body, and opens the drawer slot', (
