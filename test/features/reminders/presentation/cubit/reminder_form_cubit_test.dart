@@ -155,6 +155,35 @@ void main() {
     },
   );
 
+  test(
+    'applying a suggestion truncates a label longer than the name limit',
+    () {
+      final cubit = build();
+      final longLabel = 'A' * (maxReminderNameLength + 25);
+      cubit.applySuggestion(
+        KeyDate(
+          label: longLabel,
+          date: DateTime(2027, 5, 1),
+          kind: KeyDateKind.renewal,
+        ),
+      );
+
+      expect(cubit.state.name, 'A' * maxReminderNameLength);
+      expect(cubit.state.name.length, maxReminderNameLength);
+      expect(validateReminderName(cubit.state.name), isNull);
+
+      final exactLimit = 'B' * maxReminderNameLength;
+      cubit.applySuggestion(
+        KeyDate(
+          label: exactLimit,
+          date: DateTime(2027, 5, 2),
+          kind: KeyDateKind.renewal,
+        ),
+      );
+      expect(cubit.state.name, exactLimit);
+    },
+  );
+
   test('setting the date or time keeps the other half', () {
     final cubit = build();
 

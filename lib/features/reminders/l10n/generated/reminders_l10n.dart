@@ -134,6 +134,18 @@ abstract class RemindersL10n {
   /// **'{count, plural, =1{In 1 day} other{In {count} days}}'**
   String statusInDays(int count);
 
+  /// Status pill on an upcoming reminder with less than a day left, counting whole hours until it is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{In 1 hour} other{In {count} hours}}'**
+  String statusInHours(int count);
+
+  /// Status pill on an upcoming reminder with less than an hour left, counting whole minutes until it is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{In 1 minute} other{In {count} minutes}}'**
+  String statusInMinutes(int count);
+
   /// Small label above the contract title in a reminder card.
   ///
   /// In en, this message translates to:

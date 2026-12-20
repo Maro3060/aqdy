@@ -1,4 +1,6 @@
+import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/features/notifications/data/datasources/api_notifications_data_source.dart';
 import 'package:aqdy/features/notifications/data/datasources/fake_notifications_data_source.dart';
 import 'package:aqdy/features/notifications/data/datasources/notifications_data_source.dart';
 import 'package:aqdy/features/notifications/data/repositories/notifications_repository_impl.dart';
@@ -11,7 +13,9 @@ import 'package:get_it/get_it.dart';
 void registerNotificationsDependencies(GetIt getIt) {
   getIt
     ..registerLazySingleton<NotificationsDataSource>(
-      () => FakeNotificationsDataSource(),
+      () => getIt<AppConfig>().hasBackend
+          ? ApiNotificationsDataSource(getIt())
+          : FakeNotificationsDataSource(),
     )
     ..registerLazySingleton<NotificationsRepository>(
       () => NotificationsRepositoryImpl(
