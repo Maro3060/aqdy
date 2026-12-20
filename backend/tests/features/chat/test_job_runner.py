@@ -271,6 +271,7 @@ def test_notification_failure_keeps_completed_status():
 
     with patch("app.features.chat.services.db") as mock_db, \
          patch("app.features.chat.services.FilesService.cleanup_file"), \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
          patch("app.features.chat.services.send_to_user", side_effect=RuntimeError("fcm down")):
         _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
         JobRunner.run_job(str(job.id), mock_gs)
@@ -460,3 +461,73 @@ def test_failed_analysis_refund_runs_before_commit_in_same_transaction():
         JobRunner.update_job_status(str(job.id), "failed", "ai_failed")
 
     assert order == ["update", "refund", "commit"]
+
+
+def test_completed_job_sends_notification_en_and_fallback():
+    job = _make_job(str(uuid.uuid4()), kind="analysis", user_id="user-1", chat_id="chat-9")
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="notif-1") as add_notif, \
+         patch("app.features.chat.services.send_to_user") as send:
+        _mock_db(mock_db, job)  # db.get(User, ...) returns None -> fallback to "en"
+        JobRunner.update_job_status(str(job.id), "completed")
+
+    add_notif.assert_called_once_with("user-1", "analysis_done", "chat-9")
+    send.assert_called_once()
+    args, kwargs = send.call_args
+    assert args == ("user-1", {"chat_id": "chat-9", "notification_id": "notif-1"})
+    assert kwargs["notification"]["title"] == "Analysis complete"
+    assert kwargs["notification"]["body"]
+
+
+def test_completed_job_sends_notification_ar():
+    from app.features.me.models import User
+
+    job = _make_job(str(uuid.uuid4()), kind="analysis", user_id="user-ar", chat_id="chat-7")
+    user = MagicMock(locale="ar")
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="notif-ar") as add_notif, \
+         patch("app.features.chat.services.send_to_user") as send:
+        _mock_db(mock_db, job)
+        base_get = mock_db.get.side_effect
+        mock_db.get.side_effect = lambda cls, ident: user if cls is User else base_get(cls, ident)
+        JobRunner.update_job_status(str(job.id), "completed")
+
+    add_notif.assert_called_once_with("user-ar", "analysis_done", "chat-7")
+    _, kwargs = send.call_args
+    assert kwargs["notification"]["title"] == "اكتمل التحليل"
+    assert kwargs["notification"]["body"]
+
+
+def test_failed_job_sends_notification_en_and_ar():
+    from app.features.me.models import User
+
+    for locale, expected_title in (("en", "Analysis failed"), ("ar", "فشل التحليل")):
+        job = _make_job(str(uuid.uuid4()), kind="analysis", user_id="user-1", chat_id="chat-3")
+        user = MagicMock(locale=locale)
+        with patch("app.features.chat.services.db") as mock_db, \
+             patch("app.features.chat.services.refund_use"), \
+             patch("app.features.chat.services.add_notification", return_value="notif-f") as add_notif, \
+             patch("app.features.chat.services.send_to_user") as send:
+            _mock_db(mock_db, job)
+            base_get = mock_db.get.side_effect
+            mock_db.get.side_effect = lambda cls, ident: user if cls is User else base_get(cls, ident)
+            JobRunner.update_job_status(str(job.id), "failed", "ai_failed")
+
+        add_notif.assert_called_once_with("user-1", "analysis_failed", "chat-3")
+        args, kwargs = send.call_args
+        assert args == ("user-1", {"chat_id": "chat-3", "notification_id": "notif-f"})
+        assert kwargs["notification"]["title"] == expected_title
+        assert kwargs["notification"]["body"]
+
+
+def test_notification_service_forwards_to_fcm():
+    from app.features.chat.services import notification_service
+
+    with patch("app.features.notifications.services.fcm.add_notification", return_value="real-id") as real_add, \
+         patch("app.features.notifications.services.fcm.send_to_user") as real_send:
+        nid = notification_service.add_notification("u1", "analysis_done", "c1")
+        notification_service.send_to_user("u1", {"chat_id": "c1"}, {"title": "t", "body": "b"})
+
+    assert nid == "real-id"
+    real_add.assert_called_once_with("u1", "analysis_done", "c1", None)
+    real_send.assert_called_once_with("u1", {"chat_id": "c1"}, {"title": "t", "body": "b"})

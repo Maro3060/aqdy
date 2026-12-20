@@ -126,3 +126,29 @@ def test_completed_analysis_keeps_scan_count_in_db(client, db, fake_firebase, au
     job = db.get(Job, created["job_id"])
     assert job.status == "completed"
     assert client.get("/v1/me", headers=auth_header).get_json()["usage"]["scans"] == 1
+
+
+def test_completed_analysis_creates_notification_row_in_db(client, db, fake_firebase, auth_header, inline_jobs):
+    from app.features.notifications.models import Notification
+
+    db.add(User(id="user-1", locale="en"))
+    db.commit()
+
+    with patch("app.features.chat.routes.gemini_service") as gs, \
+         patch("app.features.chat.services.send_to_user") as send:
+        gs.analyze_contract.return_value = dict(ANALYSIS)
+        r = client.post("/v1/chats", headers=auth_header, content_type="multipart/form-data",
+                        data={"files": (io.BytesIO(b"%PDF-1.4 test"), "a.pdf")})
+        assert r.status_code == 202
+        created = r.get_json()
+
+    db.expire_all()
+    notif = db.query(Notification).filter_by(user_id="user-1").one()
+    assert notif.type == "analysis_done"
+    assert str(notif.chat_id) == created["chat_id"]
+    assert notif.read is False
+    send.assert_called_once()
+    args, kwargs = send.call_args
+    assert args == ("user-1", {"chat_id": created["chat_id"], "notification_id": str(notif.id)})
+    assert kwargs["notification"]["title"]
+    assert kwargs["notification"]["body"]

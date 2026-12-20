@@ -28,7 +28,9 @@ def run_jobs_inline():
 def mock_session():
     with patch("app.features.chat.routes.session") as mock, \
          patch("app.features.chat.services.db", mock), \
-         patch("app.features.chat.services.refund_use"):
+         patch("app.features.chat.services.refund_use"), \
+         patch("app.features.chat.services.add_notification", return_value="notif-1"), \
+         patch("app.features.chat.services.send_to_user"):
         mock.execute.return_value.rowcount = 1  # the job claim (queued -> running) succeeds
         yield mock
 
