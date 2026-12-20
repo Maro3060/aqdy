@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/reminders/domain/entities/contract_summary.dart';
 import 'package:aqdy/features/reminders/domain/entities/key_date.dart';
@@ -151,6 +153,42 @@ void main() {
         ('Renewal date', 'c1', _local(2027, 1, 15).toUtc()),
       ]);
       expect(find.byType(ReminderFormSheet), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'suggestions with the same label get unique keys and apply their own date',
+    (tester) async {
+      repository.onGetKeyDates = (_) => Result.success([
+        KeyDate(
+          label: 'Payment date',
+          date: DateTime(2027, 1, 10),
+          kind: KeyDateKind.payment,
+        ),
+        KeyDate(
+          label: 'Payment date',
+          date: DateTime(2027, 1, 20),
+          kind: KeyDateKind.payment,
+        ),
+      ]);
+      final cubit = await _openSheet(tester, repository);
+
+      await _selectContract(tester, 'Rental contract');
+
+      expect(tester.takeException(), isNull);
+      final chips = tester
+          .widgetList<ActionChip>(find.byType(ActionChip))
+          .toList();
+      expect(chips.map((chip) => chip.key), const [
+        ValueKey('suggestion-0-Payment date'),
+        ValueKey('suggestion-1-Payment date'),
+      ]);
+
+      await tester.tap(find.text('Payment date').last);
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.name, 'Payment date');
+      expect(cubit.state.scheduledAt, _local(2027, 1, 20));
     },
   );
 
@@ -377,6 +415,52 @@ void main() {
     expect(find.byType(ReminderFormSheet), findsOneWidget);
   });
 
+  testWidgets('the sheet cannot be dismissed while a submit is in flight', (
+    tester,
+  ) async {
+    final pending = _PendingCreateRepository()
+      ..onGetContracts = (() => const Result.success([_rental]));
+    final cubit = await _openSheet(tester, pending);
+    await tester.enterText(_nameField(), 'Renewal');
+    await tester.pump();
+    await _selectContract(tester, 'Rental contract');
+
+    final submit = find.byKey(const Key('reminder-form-submit'));
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pump();
+
+    expect(cubit.state.submitting, isTrue);
+    expect(find.byType(ReminderFormSheet), findsOneWidget);
+
+    // Barrier tap, system back, drag and the sheet buttons must not close it.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReminderFormSheet), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReminderFormSheet), findsOneWidget);
+
+    final sheet = find.byType(ReminderFormSheet);
+    await tester.drag(sheet, const Offset(0, 400), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+
+    await tester.tap(find.text('Cancel'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+
+    pending.complete(
+      Result.success(sampleReminder(id: 'new', name: 'Renewal', chatId: 'c1')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(cubit.state.submitted, isTrue);
+    expect(find.byType(ReminderFormSheet), findsNothing);
+  });
+
   testWidgets('renders in Arabic dark mode', (tester) async {
     await _openSheet(
       tester,
@@ -395,6 +479,22 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+}
+
+class _PendingCreateRepository extends FakeRemindersRepository {
+  final _completer = Completer<Result<Reminder>>();
+
+  @override
+  Future<Result<Reminder>> createReminder({
+    required String name,
+    required String chatId,
+    required DateTime remindAt,
+  }) {
+    createCalls.add((name, chatId, remindAt));
+    return _completer.future;
+  }
+
+  void complete(Result<Reminder> result) => _completer.complete(result);
 }
 
 class _SheetHost extends StatelessWidget {

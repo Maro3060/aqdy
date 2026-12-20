@@ -40,6 +40,32 @@ class RemindersL10nAr extends RemindersL10n {
   }
 
   @override
+  String statusInHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'خلال $count ساعة',
+      few: 'خلال $count ساعات',
+      two: 'خلال ساعتين',
+      one: 'خلال ساعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statusInMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'خلال $count دقيقة',
+      few: 'خلال $count دقائق',
+      two: 'خلال دقيقتين',
+      one: 'خلال دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get linkedContractLabel => 'العقد المرتبط';
 
   @override

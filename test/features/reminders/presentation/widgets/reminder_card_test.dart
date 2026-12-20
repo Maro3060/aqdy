@@ -85,13 +85,46 @@ void main() {
     expect(find.text('Due now'), findsOneWidget);
   });
 
-  testWidgets('shows In 1 day for less than a day left', (tester) async {
+  testWidgets('shows hours and minutes when less than a day remains', (
+    tester,
+  ) async {
     await _pumpCard(
       tester,
       _reminder(remindAt: DateTime(2026, 12, 18, 20).toUtc()),
     );
+    expect(find.text('In 11 hours'), findsOneWidget);
 
-    expect(find.text('In 1 day'), findsOneWidget);
+    await _pumpCard(
+      tester,
+      _reminder(remindAt: DateTime(2026, 12, 18, 9, 30).toUtc()),
+    );
+    expect(find.text('In 30 minutes'), findsOneWidget);
+
+    await _pumpCard(
+      tester,
+      _reminder(remindAt: DateTime(2026, 12, 18, 9, 0, 30).toUtc()),
+    );
+    expect(find.text('In 1 minute'), findsOneWidget);
+  });
+
+  testWidgets('shows Arabic hours and minutes when less than a day remains', (
+    tester,
+  ) async {
+    await _pumpCard(
+      tester,
+      _reminder(remindAt: DateTime(2026, 12, 18, 20).toUtc()),
+      language: 'ar',
+      brightness: Brightness.dark,
+    );
+    expect(find.text('خلال 11 ساعة'), findsOneWidget);
+
+    await _pumpCard(
+      tester,
+      _reminder(remindAt: DateTime(2026, 12, 18, 9, 30).toUtc()),
+      language: 'ar',
+      brightness: Brightness.dark,
+    );
+    expect(find.text('خلال 30 دقيقة'), findsOneWidget);
   });
 
   testWidgets('falls back to the untitled contract text', (tester) async {
