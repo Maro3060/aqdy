@@ -13,9 +13,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'features/auth/helpers/fakes.dart';
+import 'helpers/fake_feature_dependencies.dart';
 import 'helpers/memory_preferences_store.dart';
 
 void main() {
+  setUp(() => registerFakeFeatureDependencies(getIt));
+  tearDown(() => getIt.reset());
+
   AuthSession session({bool signedIn = true}) {
     final auth = FakeAuthRepository()..currentUser = signedIn ? testUser : null;
     final session = AuthSession(auth);
@@ -103,7 +107,6 @@ void main() {
     getIt
       ..registerFactory(() => LoginCubit(SignIn(auth, FakeProfileRepository())))
       ..registerFactory(() => PasswordResetCubit(auth));
-    addTearDown(getIt.reset);
 
     await tester.pumpWidget(
       App(

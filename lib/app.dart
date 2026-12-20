@@ -13,6 +13,10 @@ import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:aqdy/features/auth/auth_routes.dart';
 import 'package:aqdy/features/auth/auth_session.dart';
+import 'package:aqdy/features/chat/chat_routes.dart';
+import 'package:aqdy/features/history/history_drawer.dart';
+import 'package:aqdy/features/notifications/notifications_routes.dart';
+import 'package:aqdy/features/reminders/reminders_routes.dart';
 import 'package:aqdy/features/settings/l10n/generated/settings_l10n_extension.dart';
 import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:aqdy/features/settings/presentation/widgets/settings_header_avatar.dart';
@@ -69,6 +73,12 @@ class _AppState extends State<App> {
             : onSubscription
             ? context.subscriptionL10n.subscriptionTitle
             : null,
+        history: HistoryDrawer(
+          onOpenChat: (chatId) => context.go(AppRoutes.chatFor(chatId)),
+        ),
+        onNewChat: () => context.go(AppRoutes.chat),
+        onNotifications: () => context.go(AppRoutes.notifications),
+        onRemindMe: () => context.go(AppRoutes.reminders),
         avatar: widget.settingsCubit == null
             ? null
             : SettingsHeaderAvatar(onTap: () => context.go(AppRoutes.settings)),
@@ -91,6 +101,9 @@ class _AppState extends State<App> {
     },
     standaloneRoutes: authRoutes,
     shellRoutes: [
+      ...chatRoutes,
+      ...remindersRoutes,
+      ...notificationsRoutes,
       if (widget.settingsCubit != null && widget.themeModeCubit != null)
         ...settingsRoutes(
           settingsCubit: widget.settingsCubit!,
