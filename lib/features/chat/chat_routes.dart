@@ -16,4 +16,14 @@ final List<RouteBase> chatRoutes = [
       child: ChatPage(attachmentPicker: getIt<AttachmentPicker>()),
     ),
   ),
+  GoRoute(
+    path: AppRoutes.chatWithId,
+    builder: (context, state) {
+      final chatId = state.pathParameters['id']!;
+      return BlocProvider(
+        create: (_) => getIt<ChatCubit>()..openChat(chatId),
+        child: ChatPage(attachmentPicker: getIt<AttachmentPicker>()),
+      );
+    },
+  ),
 ];

@@ -20,6 +20,7 @@ final class UserMessage extends ChatMessage {
     required super.createdAt,
     this.text,
     this.attachments = const [],
+    this.fileCount = 0,
   });
 
   /// Null when the user sent files without a question.
@@ -27,8 +28,13 @@ final class UserMessage extends ChatMessage {
 
   final List<ChatAttachment> attachments;
 
+  /// Files attached to a message reopened from history. Names and sizes are
+  /// not kept by the server, so only the count is known; 0 for messages sent
+  /// in this session (see [attachments]).
+  final int fileCount;
+
   @override
-  List<Object?> get props => [...super.props, text, attachments];
+  List<Object?> get props => [...super.props, text, attachments, fileCount];
 }
 
 /// The parts of an analysis received so far while the job streams.

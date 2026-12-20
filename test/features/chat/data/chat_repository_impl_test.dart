@@ -9,8 +9,10 @@ import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_conversation.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';
@@ -24,6 +26,27 @@ class _StubSource implements ChatDataSource {
   Uint8List? exportResponse;
   Object? exportError;
   String? lastExportAnalysisId;
+  Map<String, dynamic>? chatResponse;
+  Object? chatError;
+  final analysisResponses = <String, Map<String, dynamic>>{};
+  final analysisErrors = <String, Object>{};
+  String? lastChatId;
+  final analysisCalls = <String>[];
+
+  @override
+  Future<Map<String, dynamic>> fetchChat(String chatId) async {
+    lastChatId = chatId;
+    if (chatError != null) throw chatError!;
+    return chatResponse!;
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchAnalysis(String analysisId) async {
+    analysisCalls.add(analysisId);
+    final error = analysisErrors[analysisId];
+    if (error != null) throw error;
+    return analysisResponses[analysisId]!;
+  }
 
   @override
   Future<Map<String, dynamic>> sendMessage({
@@ -49,6 +72,11 @@ class _StubSource implements ChatDataSource {
     return exportResponse!;
   }
 }
+
+T _success<T>(Result<T> result) => switch (result) {
+  Success(:final value) => value,
+  ResultFailure(:final failure) => throw StateError('Failure: $failure'),
+};
 
 void main() {
   late _StubSource source;
@@ -321,6 +349,227 @@ void main() {
       expect(await repository.jobEvents('job-1').toList(), const [
         ChatErrorEvent(ChatErrorCode.network),
       ]);
+    });
+  });
+
+  group('fetchChat', () {
+    Map<String, dynamic> storedAnalysis() => {
+      'schema_version': 1,
+      'prompt_version': 'analysis-1',
+      'contract_title': 'Residential Lease',
+      'contract_type': 'rental',
+      'contract_language': 'en',
+      'user_side': 'tenant',
+      'risk_level': 'danger',
+      'summary': 'One sided lease.',
+      'parties': [
+        {'role': 'Landlord', 'description': 'Owns the flat.'},
+        {'role': 'Tenant', 'description': 'Rents the flat.'},
+      ],
+      'party_balance': {'favors': 0, 'reason': 'Favors the landlord.'},
+      'flagged_clauses': [
+        {
+          'title': 'Late payment penalty',
+          'quote': 'A late fee applies.',
+          'issue': 'The fee is too high.',
+          'suggestion': 'Cap the fee at 2%.',
+          'severity': 'high',
+          'category': 'hidden_fee',
+        },
+      ],
+      'key_dates': [
+        {'label': 'Renewal', 'date': '2027-06-30', 'kind': 'renewal'},
+      ],
+      'explanation_md': '## Summary\n\nOne sided.',
+      'analysis_id': 'analysis-1',
+      'chat_id': 'chat-1',
+      'created_at': '2026-12-17T10:01:00Z',
+    };
+
+    Map<String, dynamic> savedChat({String? pendingJobId}) => {
+      'chat_id': 'chat-1',
+      'title': 'Residential Lease',
+      'created_at': '2026-12-17T10:00:00Z',
+      'messages': <dynamic>[
+        {
+          'message_id': 'msg-1',
+          'role': 'user',
+          'text': 'Review this',
+          'file_count': 2,
+          'created_at': '2026-12-17T10:00:00Z',
+        },
+        {
+          'message_id': 'msg-2',
+          'role': 'assistant',
+          'kind': 'analysis',
+          'analysis_id': 'analysis-1',
+          'created_at': '2026-12-17T10:01:00Z',
+        },
+        {
+          'message_id': 'msg-3',
+          'role': 'user',
+          'text': 'What about the deposit?',
+          'file_count': 0,
+          'created_at': '2026-12-17T10:02:00Z',
+        },
+        {
+          'message_id': 'msg-4',
+          'role': 'assistant',
+          'kind': 'follow_up',
+          'md': 'Ask for an itemized list.',
+          'created_at': '2026-12-17T10:03:00Z',
+        },
+      ],
+      'pending_job_id': pendingJobId,
+    };
+
+    test('maps messages and fetches each stored analysis', () async {
+      source.chatResponse = savedChat();
+      source.analysisResponses['analysis-1'] = storedAnalysis();
+
+      final result = await repository.fetchChat('chat-1');
+
+      expect(source.lastChatId, 'chat-1');
+      expect(source.analysisCalls, ['analysis-1']);
+      final conversation = _success(result);
+      expect(conversation.chatId, 'chat-1');
+      expect(conversation.title, 'Residential Lease');
+      expect(conversation.pendingJobId, isNull);
+      expect(conversation.pendingJobKind, isNull);
+      expect(conversation.messages, hasLength(4));
+
+      final user = conversation.messages[0] as UserMessage;
+      expect(user.id, 'msg-1');
+      expect(user.text, 'Review this');
+      expect(user.attachments, isEmpty);
+      expect(user.fileCount, 2);
+      expect(user.createdAt, DateTime.utc(2026, 12, 17, 10));
+
+      final analysis = conversation.messages[1] as AnalysisMessage;
+      expect(analysis.id, 'msg-2');
+      expect(analysis.analysisId, 'analysis-1');
+      expect(analysis.isComplete, isTrue);
+      final risk = analysis.draft.risk!;
+      expect(risk.contractTitle, 'Residential Lease');
+      expect(risk.riskLevel, RiskLevel.danger);
+      expect(risk.parties.map((p) => p.role), ['Landlord', 'Tenant']);
+      expect(risk.partyBalance.favoredIndex, 0);
+      expect(analysis.draft.clauses.single.title, 'Late payment penalty');
+      expect(analysis.draft.clauses.single.category, ClauseCategory.hiddenFee);
+      expect(analysis.draft.keyDates!.single.kind, KeyDateKind.renewal);
+      expect(analysis.draft.explanationMd, '## Summary\n\nOne sided.');
+
+      final followUpQuestion = conversation.messages[2] as UserMessage;
+      expect(followUpQuestion.fileCount, 0);
+
+      final answer = conversation.messages[3] as FollowUpMessage;
+      expect(answer.id, 'msg-4');
+      expect(answer.markdown, 'Ask for an itemized list.');
+      expect(answer.isComplete, isTrue);
+      expect(answer.createdAt, DateTime.utc(2026, 12, 17, 10, 3));
+    });
+
+    test('derives the pending job kind from the last user message', () async {
+      final analysisChat = savedChat(pendingJobId: 'job-9');
+      analysisChat['messages'] = [
+        {
+          'message_id': 'msg-1',
+          'role': 'user',
+          'text': 'Review this',
+          'file_count': 2,
+          'created_at': '2026-12-17T10:00:00Z',
+        },
+      ];
+      source.chatResponse = analysisChat;
+
+      final analysisResult = _success(await repository.fetchChat('chat-1'));
+      expect(analysisResult.pendingJobId, 'job-9');
+      expect(analysisResult.pendingJobKind, ChatJobKind.analysis);
+
+      final followUpChat = savedChat(pendingJobId: 'job-10');
+      followUpChat['messages'] = [
+        {
+          'message_id': 'msg-3',
+          'role': 'user',
+          'text': 'What about it?',
+          'file_count': 0,
+          'created_at': '2026-12-17T10:02:00Z',
+        },
+      ];
+      source.chatResponse = followUpChat;
+
+      final followUpResult = _success(await repository.fetchChat('chat-1'));
+      expect(followUpResult.pendingJobId, 'job-10');
+      expect(followUpResult.pendingJobKind, ChatJobKind.followUp);
+    });
+
+    test(
+      'an analysis message without a stored analysis stays a skeleton',
+      () async {
+        final chat = savedChat();
+        (chat['messages'] as List)[1] = {
+          'message_id': 'msg-2',
+          'role': 'assistant',
+          'kind': 'analysis',
+          'analysis_id': null,
+          'created_at': '2026-12-17T10:01:00Z',
+        };
+        source.chatResponse = chat;
+
+        final result = await repository.fetchChat('chat-1');
+
+        expect(source.analysisCalls, isEmpty);
+        final analysis = _success(result).messages[1] as AnalysisMessage;
+        expect(analysis.isComplete, isFalse);
+        expect(analysis.analysisId, isNull);
+        expect(analysis.draft, const AnalysisDraft());
+      },
+    );
+
+    test('maps HTTP and network failures to chat codes', () async {
+      final cases = <(Object, ChatErrorCode)>[
+        (ServerException('missing', statusCode: 404), ChatErrorCode.notFound),
+        (ServerException('bad', statusCode: 401), ChatErrorCode.unauthorized),
+        (NetworkException('offline'), ChatErrorCode.network),
+        (StateError('unexpected'), ChatErrorCode.unknown),
+      ];
+
+      for (final (error, expectedCode) in cases) {
+        source.chatError = error;
+        final result = await repository.fetchChat('chat-1');
+        expect(
+          result,
+          Result<ChatConversation>.failure(ChatFailure(expectedCode)),
+          reason: '$error',
+        );
+      }
+    });
+
+    test('a failed analysis fetch fails the whole open', () async {
+      source.chatResponse = savedChat();
+      source.analysisErrors['analysis-1'] = const NetworkException('offline');
+
+      final result = await repository.fetchChat('chat-1');
+
+      expect(
+        result,
+        const Result<ChatConversation>.failure(
+          ChatFailure(ChatErrorCode.network),
+        ),
+      );
+    });
+
+    test('a malformed chat body becomes an unknown failure', () async {
+      source.chatResponse = {'chat_id': '', 'messages': []};
+
+      final result = await repository.fetchChat('chat-1');
+
+      expect(
+        result,
+        const Result<ChatConversation>.failure(
+          ChatFailure(ChatErrorCode.unknown),
+        ),
+      );
     });
   });
 

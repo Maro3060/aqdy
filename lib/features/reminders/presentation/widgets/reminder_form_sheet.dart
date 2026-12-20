@@ -18,10 +18,42 @@ Future<bool> showReminderFormSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) =>
-        BlocProvider.value(value: cubit, child: const ReminderFormSheet()),
+    builder: (_) => BlocProvider.value(
+      value: cubit,
+      child: BlocBuilder<ReminderFormCubit, ReminderFormState>(
+        buildWhen: (previous, current) =>
+            previous.submitting != current.submitting,
+        builder: (context, state) => PopScope(
+          canPop: !state.submitting,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              const ReminderFormSheet(),
+              if (state.submitting)
+                const Positioned.fill(child: _SubmittingShield()),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
   return saved ?? false;
+}
+
+/// Swallows taps and drags on the sheet while a submit is in flight, so the
+/// modal cannot be dismissed before the list reload after a successful save.
+class _SubmittingShield extends StatelessWidget {
+  const _SubmittingShield();
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (_) {},
+      onVerticalDragUpdate: (_) {},
+      child: const SizedBox.expand(),
+    );
+  }
 }
 
 /// The body of the create/edit reminder modal. Expects a
@@ -173,13 +205,21 @@ class _ReminderFormSheetState extends State<ReminderFormSheet> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            for (final suggestion in state.suggestions)
+                            for (
+                              var index = 0;
+                              index < state.suggestions.length;
+                              index++
+                            )
                               ActionChip(
-                                key: ValueKey('suggestion-${suggestion.label}'),
-                                label: Text(suggestion.label),
+                                key: ValueKey(
+                                  'suggestion-$index-${state.suggestions[index].label}',
+                                ),
+                                label: Text(state.suggestions[index].label),
                                 onPressed: state.submitting
                                     ? null
-                                    : () => cubit.applySuggestion(suggestion),
+                                    : () => cubit.applySuggestion(
+                                        state.suggestions[index],
+                                      ),
                               ),
                           ],
                         ),

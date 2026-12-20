@@ -227,4 +227,19 @@ class ChatL10nAr extends ChatL10n {
 
   @override
   String get exportPdfSaved => 'تم حفظ ملف PDF';
+
+  @override
+  String filesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ملف',
+      many: '$count ملفًا',
+      few: '$count ملفات',
+      two: 'ملفان',
+      one: 'ملف واحد',
+      zero: 'لا توجد ملفات',
+    );
+    return '$_temp0';
+  }
 }

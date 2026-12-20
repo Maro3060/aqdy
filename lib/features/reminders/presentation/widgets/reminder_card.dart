@@ -208,11 +208,21 @@ _StatusLabel _statusOf(RemindersL10n l10n, Reminder reminder, DateTime now) {
   if (remaining <= Duration.zero) {
     return _StatusLabel(_PillKind.dueNow, l10n.statusDueNow);
   }
+  if (remaining < const Duration(days: 1)) {
+    if (remaining < const Duration(hours: 1)) {
+      final minutes =
+          (remaining.inMicroseconds / Duration.microsecondsPerMinute).ceil();
+      return _StatusLabel(
+        _PillKind.upcoming,
+        l10n.statusInMinutes(minutes < 1 ? 1 : minutes),
+      );
+    }
+    final hours = (remaining.inMicroseconds / Duration.microsecondsPerHour)
+        .ceil();
+    return _StatusLabel(_PillKind.upcoming, l10n.statusInHours(hours));
+  }
   final days = (remaining.inMicroseconds / Duration.microsecondsPerDay).ceil();
-  return _StatusLabel(
-    _PillKind.upcoming,
-    l10n.statusInDays(days < 1 ? 1 : days),
-  );
+  return _StatusLabel(_PillKind.upcoming, l10n.statusInDays(days));
 }
 
 class _StatusPill extends StatelessWidget {

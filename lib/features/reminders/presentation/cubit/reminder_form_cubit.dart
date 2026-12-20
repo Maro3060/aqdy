@@ -104,9 +104,13 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
   /// keeping the current time of day.
   void applySuggestion(KeyDate suggestion) {
     final current = state.scheduledAt;
+    final label = suggestion.label;
+    final name = label.length > maxReminderNameLength
+        ? label.substring(0, maxReminderNameLength)
+        : label;
     _emit(
       state.copyWith(
-        name: suggestion.label,
+        name: name,
         scheduledAt: DateTime(
           suggestion.date.year,
           suggestion.date.month,
