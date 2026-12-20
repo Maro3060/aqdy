@@ -30,7 +30,7 @@ None.
 ## Steps / TODO
 
 - [x] 1. Tests, failing because `refund_use` does not exist
-- [ ] 2. Implement `refund_use`
+- [x] 2. Implement `refund_use`
 - [ ] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
