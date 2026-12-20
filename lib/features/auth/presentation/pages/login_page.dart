@@ -85,12 +85,14 @@ class _LoginPageState extends State<LoginPage> {
                 onPressed: busy ? null : _forgotPassword,
                 style: TextButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.primary,
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(l10n.forgotPassword),
               ),
             ),
             AuthErrorText(l10n.errorText(state.formError)),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
             AppPrimaryButton(
               label: l10n.loginButton,
               onPressed: busy ? null : submit,
