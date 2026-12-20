@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
 import 'package:aqdy/features/reminders/domain/reminders_failure.dart';
@@ -42,24 +44,57 @@ class RemindersPage extends StatefulWidget {
   State<RemindersPage> createState() => _RemindersPageState();
 }
 
-class _RemindersPageState extends State<RemindersPage> {
+class _RemindersPageState extends State<RemindersPage>
+    with WidgetsBindingObserver {
+  static const _tickInterval = Duration(minutes: 1);
+
   final _scrollController = ScrollController();
+  Timer? _ticker;
 
   DateTime _now() => (widget.clock ?? DateTime.now)();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _ticker = Timer.periodic(_tickInterval, _onTick);
     _scrollController.addListener(_onScroll);
     context.read<RemindersCubit>().load();
   }
 
   @override
   void dispose() {
+    _ticker?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final cubit = context.read<RemindersCubit>();
+    setState(() {});
+    unawaited(cubit.refreshSilently());
+  }
+
+  void _onTick(Timer timer) {
+    if (!mounted) return;
+    final cubit = context.read<RemindersCubit>();
+    final state = cubit.state;
+    final now = _now();
+    setState(() {});
+    if (state is RemindersLoaded &&
+        state.status == ReminderStatus.upcoming &&
+        !state.loadingMore &&
+        state.items.any(
+          (reminder) =>
+              !reminder.sent && !reminder.remindAt.toUtc().isAfter(now.toUtc()),
+        )) {
+      unawaited(cubit.refreshSilently());
+    }
   }
 
   void _onScroll() {

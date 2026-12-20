@@ -116,6 +116,38 @@ class RemindersCubit extends Cubit<RemindersState> {
   /// Reloads the current tab from its first page.
   Future<void> refresh() => load();
 
+  /// Reloads the current tab without replacing the loaded list while waiting.
+  ///
+  /// Used for background refreshes (app resume, due-time ticks): the existing
+  /// items stay visible and a failed request leaves them untouched.
+  Future<void> refreshSilently() async {
+    final current = state;
+    if (current is RemindersLoading) return;
+    if (current is! RemindersLoaded || current.status != _status) {
+      await load();
+      return;
+    }
+    if (current.loadingMore) return;
+
+    final status = _status;
+    final requestId = ++_requestId;
+    final result = await _repository.getReminders(status: status);
+    if (isClosed || requestId != _requestId) return;
+    result.when(
+      success: (page) {
+        if (state is! RemindersLoaded || _status != status) return;
+        emit(
+          RemindersLoaded(
+            status: status,
+            items: page.items,
+            nextCursor: page.nextCursor,
+          ),
+        );
+      },
+      failure: (_) {},
+    );
+  }
+
   Future<void> loadMore() async {
     final current = state;
     if (current is! RemindersLoaded) return;
