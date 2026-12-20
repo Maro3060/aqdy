@@ -31,7 +31,7 @@ None.
 
 - [x] 1. Tests, failing because `refund_use` does not exist
 - [x] 2. Implement `refund_use`
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -45,3 +45,7 @@ None.
 ## Observed issues (not fixed)
 
 _None yet._
+
+## Progress log
+
+- 2026-12-20: Tests first (7 failing), then `refund_use`. Full backend `pytest`: 403 passed, with the test database.
