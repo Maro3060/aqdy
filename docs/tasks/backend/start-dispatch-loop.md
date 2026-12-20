@@ -29,7 +29,7 @@ None.
 
 - [x] 1. Tests (fail first), then the `create_app()` hook
 - [x] 2. README: Render environment settings
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
