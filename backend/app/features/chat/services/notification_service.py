@@ -8,8 +8,3 @@ def send_to_user(user_id: str, data: dict[str, str], notification: dict | None =
 def add_notification(user_id: str, type: str, chat_id: str, reminder_id: str | None = None) -> str:
     # TODO: Implement/call app.features.notifications.services.fcm.add_notification
     return "mock-notification-id"
-
-
-def refund_use(user_id: str, kind: str, period: str) -> None:
-    # TODO: Replace with app.features.me.services.limits.refund_use once MazenGomaa lands it (#81).
-    pass

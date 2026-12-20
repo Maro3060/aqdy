@@ -205,7 +205,8 @@ def test_run_job_analysis_gemini_fails():
     user_message.id = message_id
     user_message.text = "Analyze this contract"
 
-    with patch("app.features.chat.services.db") as mock_db:
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use"):
         chat = MagicMock()
         chat.id = chat_id
         _mock_db(mock_db, job, chat=chat, user_message=user_message)
@@ -235,6 +236,7 @@ def test_run_job_analysis_save_fails_marks_failed_and_cleans_files():
     mock_gs.analyze_contract.return_value = {"risk_level": "safe", "contract_type": "other"}
 
     with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use"), \
          patch("app.features.chat.services.FilesService.cleanup_file") as cleanup:
         _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
         # Commit 1 is the claim; commit 2 (the Analysis row) fails, e.g. a DataError.
