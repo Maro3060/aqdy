@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'auth_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -100,8 +99,7 @@ class AuthL10nAr extends AuthL10n {
   String get errorAgeRange => 'أدخل عمرًا بين 13 و120';
 
   @override
-  String get errorInvalidCredentials =>
-      'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+  String get errorInvalidCredentials => 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
 
   @override
   String get errorEmailInUse => 'يوجد حساب يستخدم هذا البريد الإلكتروني بالفعل';
@@ -119,8 +117,7 @@ class AuthL10nAr extends AuthL10n {
   String get errorUnknown => 'حدث خطأ ما. حاول مرة أخرى';
 
   @override
-  String get errorProfileNotSaved =>
-      'تم إنشاء حسابك، لكن لم تُحفظ بياناتك. حاول مرة أخرى';
+  String get errorProfileNotSaved => 'تم إنشاء حسابك، لكن لم تُحفظ بياناتك. حاول مرة أخرى';
 
   @override
   String get forgotPassword => 'نسيت كلمة المرور؟';
@@ -129,15 +126,13 @@ class AuthL10nAr extends AuthL10n {
   String get resetPasswordTitle => 'إعادة تعيين كلمة المرور';
 
   @override
-  String get resetPasswordBody =>
-      'أدخل بريدك الإلكتروني وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.';
+  String get resetPasswordBody => 'أدخل بريدك الإلكتروني وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.';
 
   @override
   String get sendResetLink => 'إرسال رابط إعادة التعيين';
 
   @override
-  String get resetLinkSent =>
-      'إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور';
+  String get resetLinkSent => 'إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور';
 
   @override
   String get emailHint => 'name@example.com';
@@ -153,7 +148,4 @@ class AuthL10nAr extends AuthL10n {
 
   @override
   String get ageHint => 'مثال: 30';
-
-  @override
-  String get brandTagline => 'عقدي للذكاء القانوني';
 }
