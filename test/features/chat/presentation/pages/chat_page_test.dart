@@ -16,7 +16,6 @@ import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_markdown.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
 import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
-import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -342,42 +341,6 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('bottom nav shows the four tabs and reports taps', (
-      tester,
-    ) async {
-      final repository = FakeChatRepository();
-      var historyTaps = 0;
-      var reminderTaps = 0;
-      var settingsTaps = 0;
-      await pumpChat(
-        tester,
-        repository,
-        onHistory: () => historyTaps++,
-        onRemindMe: () => reminderTaps++,
-        onSettings: () => settingsTaps++,
-      );
-
-      expect(find.byType(AppBottomNav), findsOneWidget);
-      final nav = tester.widget<AppBottomNav>(find.byType(AppBottomNav));
-      expect(nav.currentIndex, 0);
-      expect(nav.items.map((item) => item.label), [
-        'Chat',
-        'History',
-        'Remind me',
-        'Settings',
-      ]);
-
-      await tester.tap(find.text('Chat'));
-      await tester.tap(find.text('History'));
-      await tester.tap(find.text('Remind me'));
-      await tester.tap(find.text('Settings'));
-      await tester.pump();
-
-      expect(historyTaps, 1);
-      expect(reminderTaps, 1);
-      expect(settingsTaps, 1);
-    });
-
     testWidgets('composer stays above the keyboard inset', (tester) async {
       final repository = FakeChatRepository();
       await pumpChat(
@@ -392,7 +355,7 @@ void main() {
       expect(scaffold.bottomNavigationBar, isNull);
     });
 
-    testWidgets('bottom nav fills to the edge and pads above the system nav', (
+    testWidgets('composer pads above the system navigation bar', (
       tester,
     ) async {
       // FakeViewPadding is in physical pixels; the test view uses dpr 3, so
@@ -404,10 +367,17 @@ void main() {
 
       await pumpChat(tester, FakeChatRepository());
 
-      final navRect = tester.getRect(find.byType(AppBottomNav));
-      expect(navRect.bottom, tester.view.physicalSize.height / 3);
-      final labelBottom = tester.getBottomLeft(find.text('Chat')).dy;
-      expect(labelBottom, lessThanOrEqualTo(navRect.bottom - 24));
+      final screenBottom = tester.view.physicalSize.height / 3;
+      final composerBottom = tester
+          .getBottomLeft(find.byType(AppChatInputBar))
+          .dy;
+      expect(composerBottom, lessThanOrEqualTo(screenBottom - 24));
+    });
+
+    testWidgets('has no bottom navigation bar', (tester) async {
+      await pumpChat(tester, FakeChatRepository());
+
+      expect(find.byType(BottomNavigationBar), findsNothing);
     });
   });
 
@@ -850,9 +820,6 @@ void main() {
       final element = tester.element(find.text('أهلًا.'));
       expect(Directionality.of(element), TextDirection.rtl);
       expect(find.byType(AppChatInputBar), findsOneWidget);
-      expect(find.byType(AppBottomNav), findsOneWidget);
-      expect(find.text('المحادثة'), findsOneWidget);
-      expect(find.text('السجل'), findsOneWidget);
     });
 
     testWidgets('attach menu shows Arabic options', (tester) async {

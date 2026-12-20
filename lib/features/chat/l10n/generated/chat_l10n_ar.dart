@@ -220,9 +220,6 @@ class ChatL10nAr extends ChatL10n {
   String get attachMenuCancel => 'إلغاء';
 
   @override
-  String get navChatLabel => 'المحادثة';
-
-  @override
   String get exportPdf => 'تصدير PDF';
 
   @override

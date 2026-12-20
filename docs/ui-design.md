@@ -98,7 +98,7 @@ The theme picks the family from the locale, so features never set a font.
 ## Shared widgets (hh11909)
 
 Already in `lib/shared/widgets` (from the design): `AppHeader`, `AppHeaderAction`, `AppDrawer`, `AppShell`,
-`AppChatInputBar`, `AppPrimaryButton`, `AppTextField`, `OutlinedCard`, `AppBottomNav`.
+`AppChatInputBar`, `AppPrimaryButton`, `AppTextField`, `OutlinedCard`.
 
 Needed by more than one feature, so G6 adds or adjusts them (features use them, never copy them):
 
@@ -117,7 +117,7 @@ Needed by more than one feature, so G6 adds or adjusts them (features use them, 
    severity, "In 22 days").
 5. **Section card**: titled card with icon used by settings and the subscription tiers (or a variant of
    `OutlinedCard`).
-6. `AppBottomNav`: not used (drawer only). Keep or delete: hh11909's call.
+6. `AppBottomNav`: deleted (drawer only).
 7. `ConnectionBanner`: not in the frames. A bar above every screen, only while the server cannot be reached:
    icon, "No internet connection" or "Can't reach the server", and "Retry". Error container colors.
 

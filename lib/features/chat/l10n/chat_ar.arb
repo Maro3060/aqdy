@@ -281,10 +281,6 @@
   "@attachMenuCancel": {
     "description": "Button that closes the attach source menu without picking a source."
   },
-  "navChatLabel": "المحادثة",
-  "@navChatLabel": {
-    "description": "Label of the chat item in the bottom navigation bar."
-  },
   "exportPdf": "تصدير PDF",
   "@exportPdf": {
     "description": "Button on a finished analysis card that downloads and saves the report as a flattened PDF."
