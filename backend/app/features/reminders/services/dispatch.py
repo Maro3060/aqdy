@@ -6,7 +6,9 @@ from datetime import datetime, timezone
 import hmac
 import logging
 import os
+import threading
 
+from flask import Flask
 from sqlalchemy import select, update
 
 from app.core.db import session
@@ -18,6 +20,11 @@ from app.features.reminders.services.notifications import add_notification, send
 logger = logging.getLogger(__name__)
 
 SECRET_ENV = "REMINDERS_DISPATCH_SECRET"
+
+# In-process dispatch loop (R4 Option B): run every 5 minutes (docs/api-contract.md: tunable).
+DEFAULT_DISPATCH_INTERVAL_SECONDS = 5 * 60
+_LOOP_EXTENSION_KEY = "reminders_dispatch_loop"
+_loop_lock = threading.Lock()
 
 # Visible push text in the user's locale (`users.locale`): dispatch is triggered by an
 # external scheduler, not a user request with an `Accept-Language` header. The app builds the
@@ -98,3 +105,54 @@ def dispatch_due_reminders() -> int:
             )
 
     return dispatched
+
+
+def _dispatch_loop(
+    app: Flask,
+    interval_seconds: float,
+    stop_event: threading.Event,
+) -> None:
+    """Run dispatch once, then every `interval_seconds` until `stop_event` is set.
+
+    Any failure is logged by exception type only and never stops later runs.
+    """
+    while not stop_event.is_set():
+        try:
+            with app.app_context():
+                dispatched = dispatch_due_reminders()
+            logger.info("reminders dispatch: dispatched %s", dispatched)
+        except Exception as exc:
+            # Log the exception type only: never reminder names, contract text or secrets.
+            logger.error("reminders dispatch loop failed: %s", type(exc).__name__)
+        finally:
+            # Background threads have their own scoped session; clear it after each run.
+            session.remove()
+        if stop_event.wait(interval_seconds):
+            return
+
+
+def start_dispatch_loop(
+    app: Flask,
+    interval_seconds: float = DEFAULT_DISPATCH_INTERVAL_SECONDS,
+    *,
+    stop_event: threading.Event | None = None,
+) -> threading.Thread | None:
+    """Start one in-process reminder dispatch loop per app (R4 Option B).
+
+    Returns the started background thread, or None if a live loop already exists for `app`.
+    The thread is a daemon so it exits with the process; pass `stop_event` to stop it early.
+    """
+    with _loop_lock:
+        existing = app.extensions.get(_LOOP_EXTENSION_KEY)
+        if isinstance(existing, threading.Thread) and existing.is_alive():
+            return None
+        stop = stop_event if stop_event is not None else threading.Event()
+        thread = threading.Thread(
+            target=_dispatch_loop,
+            args=(app, interval_seconds, stop),
+            name="reminders-dispatch",
+            daemon=True,
+        )
+        app.extensions[_LOOP_EXTENSION_KEY] = thread
+        thread.start()
+        return thread
