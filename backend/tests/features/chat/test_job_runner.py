@@ -591,6 +591,51 @@ def test_run_follow_up_429_sets_rate_limited_and_logs_safely(caplog):
     assert "SENSITIVE_USER_Q" not in caplog.text
 
 
+def _daily_quota_error():
+    import httpx
+    from google.genai import errors as genai_errors
+
+    body = {"error": {"code": 429, "message": "SENSITIVE_QUOTA_MARKER", "status": "RESOURCE_EXHAUSTED",
+                      "details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                                   "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}
+    return genai_errors.ClientError(429, httpx.Response(429, json=body))
+
+
+def test_run_analysis_daily_quota_sets_quota_exhausted_and_refunds():
+    job, user_message = _analysis_job_and_message()
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.side_effect = _daily_quota_error()
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"), \
+         patch("app.features.chat.services.FilesService.cleanup_file"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    assert job.status == "failed"
+    assert job.error_code == "quota_exhausted"
+    refund.assert_called_once()
+
+
+def test_run_follow_up_daily_quota_sets_quota_exhausted():
+    job = _make_job(str(uuid.uuid4()), kind="follow_up")
+    user_message = MagicMock(text="q", created_at=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc))
+    analysis = MagicMock(data={"contract_title": "Test", "risk_level": "safe"})
+    mock_gs = MagicMock()
+    mock_gs.follow_up.side_effect = _daily_quota_error()
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message, analysis=analysis)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    assert job.status == "failed"
+    assert job.error_code == "quota_exhausted"
+
+
 def test_run_follow_up_empty_response_does_not_save_message():
     job = _make_job(str(uuid.uuid4()), kind="follow_up")
     user_message = MagicMock(text="q", created_at=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc))

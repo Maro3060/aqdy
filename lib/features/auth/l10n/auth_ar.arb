@@ -187,9 +187,5 @@
   "ageHint": "مثال: 30",
   "@ageHint": {
     "description": "Placeholder inside the age field."
-  },
-  "brandTagline": "عقدي للذكاء القانوني",
-  "@brandTagline": {
-    "description": "Brand line under the app name on the auth screens; Arabic in both languages, as in docs/ui-design.md \"Login\" item 2."
   }
 }

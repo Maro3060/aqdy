@@ -46,6 +46,7 @@ extension ChatMessagesText on ChatL10n {
     ChatErrorCode.fileTooLarge => errorFileTooLarge,
     ChatErrorCode.invalidFileType => errorInvalidFileType,
     ChatErrorCode.rateLimited => errorRateLimited,
+    ChatErrorCode.quotaExhausted => errorQuotaExhausted,
     ChatErrorCode.internal => errorInternal,
     ChatErrorCode.aiFailed => errorAiFailed,
     ChatErrorCode.network => errorNetwork,

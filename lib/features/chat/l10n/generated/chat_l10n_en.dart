@@ -159,7 +159,15 @@ class ChatL10nEn extends ChatL10n {
   String get errorInvalidFileType => 'Only JPG, PNG, HEIC and PDF files are accepted';
 
   @override
-  String get errorRateLimited => 'Too many requests. Try again shortly';
+  String get errorRateLimited => 'The AI is busy right now (Gemini free tier per-minute limit). Try again in a minute';
+
+  @override
+  String get errorQuotaExhausted => 'Aqdy\'s free AI limit for today (Gemini free tier) is used up. It resets in a few hours. Try again then';
+
+  @override
+  String errorQuotaExhaustedAt(String time) {
+    return 'Aqdy\'s free AI limit for today (Gemini free tier) is used up. It resets at $time. Try again then';
+  }
 
   @override
   String get errorInternal => 'Something went wrong. Try again';
@@ -216,9 +224,6 @@ class ChatL10nEn extends ChatL10n {
 
   @override
   String get attachMenuCancel => 'Cancel';
-
-  @override
-  String get navChatLabel => 'Chat';
 
   @override
   String get exportPdf => 'Export PDF';

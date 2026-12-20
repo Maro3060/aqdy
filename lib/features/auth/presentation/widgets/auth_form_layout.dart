@@ -1,4 +1,3 @@
-import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/features/auth/l10n/generated/auth_l10n_extension.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +44,7 @@ class AuthFormLayout extends StatelessWidget {
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 32),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 440),
                     child: AutofillGroup(
@@ -53,7 +52,7 @@ class AuthFormLayout extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const _BrandBlock(),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
                           Text(
                             title,
                             textAlign: TextAlign.center,
@@ -61,7 +60,7 @@ class AuthFormLayout extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           Text(
                             subtitle,
                             textAlign: TextAlign.center,
@@ -69,7 +68,7 @@ class AuthFormLayout extends StatelessWidget {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
                           if (inCard) AuthCard(child: form) else form,
                         ],
                       ),
@@ -85,49 +84,31 @@ class AuthFormLayout extends StatelessWidget {
   }
 }
 
-/// Logo tile, app name and the Arabic brand line.
+/// Logo tile; the header already shows the app name.
 class _BrandBlock extends StatelessWidget {
   const _BrandBlock();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Column(
-      children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: colors.outlineVariant),
-            boxShadow: [
-              BoxShadow(
-                color: colors.primary.withValues(alpha: 0.12),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Icon(Icons.gavel_rounded, size: 36, color: colors.primary),
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colors.outlineVariant),
+          boxShadow: [
+            BoxShadow(
+              color: colors.primary.withValues(alpha: 0.12),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          context.sharedL10n.appTitle,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          context.authL10n.brandTagline,
-          textDirection: TextDirection.rtl,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      ],
+        child: Icon(Icons.gavel_rounded, size: 28, color: colors.primary),
+      ),
     );
   }
 }
@@ -211,7 +192,7 @@ class OrDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(vertical: 20),
+      padding: const EdgeInsetsDirectional.symmetric(vertical: 8),
       child: Row(
         children: [
           const Expanded(child: Divider()),
@@ -281,7 +262,7 @@ class SwitchAuthLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 24),
+      padding: const EdgeInsetsDirectional.only(top: 8),
       child: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,

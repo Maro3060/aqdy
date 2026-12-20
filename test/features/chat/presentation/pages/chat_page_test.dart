@@ -16,10 +16,10 @@ import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_markdown.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
 import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
-import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fakes.dart';
@@ -342,42 +342,6 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('bottom nav shows the four tabs and reports taps', (
-      tester,
-    ) async {
-      final repository = FakeChatRepository();
-      var historyTaps = 0;
-      var reminderTaps = 0;
-      var settingsTaps = 0;
-      await pumpChat(
-        tester,
-        repository,
-        onHistory: () => historyTaps++,
-        onRemindMe: () => reminderTaps++,
-        onSettings: () => settingsTaps++,
-      );
-
-      expect(find.byType(AppBottomNav), findsOneWidget);
-      final nav = tester.widget<AppBottomNav>(find.byType(AppBottomNav));
-      expect(nav.currentIndex, 0);
-      expect(nav.items.map((item) => item.label), [
-        'Chat',
-        'History',
-        'Remind me',
-        'Settings',
-      ]);
-
-      await tester.tap(find.text('Chat'));
-      await tester.tap(find.text('History'));
-      await tester.tap(find.text('Remind me'));
-      await tester.tap(find.text('Settings'));
-      await tester.pump();
-
-      expect(historyTaps, 1);
-      expect(reminderTaps, 1);
-      expect(settingsTaps, 1);
-    });
-
     testWidgets('composer stays above the keyboard inset', (tester) async {
       final repository = FakeChatRepository();
       await pumpChat(
@@ -392,7 +356,7 @@ void main() {
       expect(scaffold.bottomNavigationBar, isNull);
     });
 
-    testWidgets('bottom nav fills to the edge and pads above the system nav', (
+    testWidgets('composer pads above the system navigation bar', (
       tester,
     ) async {
       // FakeViewPadding is in physical pixels; the test view uses dpr 3, so
@@ -404,10 +368,17 @@ void main() {
 
       await pumpChat(tester, FakeChatRepository());
 
-      final navRect = tester.getRect(find.byType(AppBottomNav));
-      expect(navRect.bottom, tester.view.physicalSize.height / 3);
-      final labelBottom = tester.getBottomLeft(find.text('Chat')).dy;
-      expect(labelBottom, lessThanOrEqualTo(navRect.bottom - 24));
+      final screenBottom = tester.view.physicalSize.height / 3;
+      final composerBottom = tester
+          .getBottomLeft(find.byType(AppChatInputBar))
+          .dy;
+      expect(composerBottom, lessThanOrEqualTo(screenBottom - 24));
+    });
+
+    testWidgets('has no bottom navigation bar', (tester) async {
+      await pumpChat(tester, FakeChatRepository());
+
+      expect(find.byType(BottomNavigationBar), findsNothing);
     });
   });
 
@@ -575,6 +546,38 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Danger'), findsNothing);
+    });
+
+    testWidgets('a quota error says the AI limit resets at a local time', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      final reset = DateTime.utc(2026, 12, 21, 8);
+      controller.add(
+        ChatErrorEvent(ChatErrorCode.quotaExhausted, retryAt: reset),
+      );
+      await tester.pumpAndSettle();
+
+      final time = DateFormat.jm('en').format(reset.toLocal());
+      expect(
+        find.text(
+          "Aqdy's free AI limit for today (Gemini free tier) is used up. "
+          'It resets at $time. Try again then',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('error messages follow errors are cleared on the next send', (
@@ -850,9 +853,6 @@ void main() {
       final element = tester.element(find.text('أهلًا.'));
       expect(Directionality.of(element), TextDirection.rtl);
       expect(find.byType(AppChatInputBar), findsOneWidget);
-      expect(find.byType(AppBottomNav), findsOneWidget);
-      expect(find.text('المحادثة'), findsOneWidget);
-      expect(find.text('السجل'), findsOneWidget);
     });
 
     testWidgets('attach menu shows Arabic options', (tester) async {

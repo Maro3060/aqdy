@@ -193,9 +193,22 @@
   "@errorInvalidFileType": {
     "description": "Error card text for code invalid_file_type."
   },
-  "errorRateLimited": "طلبات كثيرة جدًا. حاول بعد قليل",
+  "errorRateLimited": "الذكاء الاصطناعي مشغول الآن (حد الدقيقة في باقة Gemini المجانية). حاول بعد دقيقة",
   "@errorRateLimited": {
     "description": "Error card text for code rate_limited."
+  },
+  "errorQuotaExhausted": "انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد بعد بضع ساعات. حاول مرة أخرى حينها",
+  "@errorQuotaExhausted": {
+    "description": "Error card text for code quota_exhausted when the reset time is unknown."
+  },
+  "errorQuotaExhaustedAt": "انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد الساعة {time}. حاول مرة أخرى حينها",
+  "@errorQuotaExhaustedAt": {
+    "description": "Error card text for code quota_exhausted; time is the local reset time, e.g. 10:00 AM.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "errorInternal": "حدث خطأ ما. حاول مرة أخرى",
   "@errorInternal": {
@@ -280,10 +293,6 @@
   "attachMenuCancel": "إلغاء",
   "@attachMenuCancel": {
     "description": "Button that closes the attach source menu without picking a source."
-  },
-  "navChatLabel": "المحادثة",
-  "@navChatLabel": {
-    "description": "Label of the chat item in the bottom navigation bar."
   },
   "exportPdf": "تصدير PDF",
   "@exportPdf": {

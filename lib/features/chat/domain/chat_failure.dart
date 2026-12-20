@@ -9,6 +9,9 @@ enum ChatErrorCode {
   fileTooLarge,
   invalidFileType,
   rateLimited,
+
+  /// The Gemini daily free-tier quota is used up until its reset.
+  quotaExhausted,
   internal,
   aiFailed,
   network,
@@ -24,6 +27,7 @@ ChatErrorCode chatErrorCodeFromName(String? code) => switch (code) {
   'file_too_large' => ChatErrorCode.fileTooLarge,
   'invalid_file_type' => ChatErrorCode.invalidFileType,
   'rate_limited' => ChatErrorCode.rateLimited,
+  'quota_exhausted' => ChatErrorCode.quotaExhausted,
   'internal' => ChatErrorCode.internal,
   'ai_failed' => ChatErrorCode.aiFailed,
   _ => ChatErrorCode.unknown,

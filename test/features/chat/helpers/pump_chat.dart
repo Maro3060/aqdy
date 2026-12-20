@@ -18,9 +18,6 @@ Future<ChatCubit> pumpChat(
   EdgeInsets viewInsets = EdgeInsets.zero,
   FakeAttachmentPicker? attachmentPicker,
   FakePdfFileSaver? pdfFileSaver,
-  VoidCallback? onHistory,
-  VoidCallback? onRemindMe,
-  VoidCallback? onSettings,
 }) async {
   final picker = attachmentPicker ?? FakeAttachmentPicker();
   final saver = pdfFileSaver ?? FakePdfFileSaver();
@@ -38,14 +35,7 @@ Future<ChatCubit> pumpChat(
 
   final page = BlocProvider.value(
     value: cubit,
-    child: Scaffold(
-      body: ChatPage(
-        attachmentPicker: picker,
-        onHistory: onHistory,
-        onRemindMe: onRemindMe,
-        onSettings: onSettings,
-      ),
-    ),
+    child: Scaffold(body: ChatPage(attachmentPicker: picker)),
   );
   final home = viewInsets == EdgeInsets.zero
       ? page

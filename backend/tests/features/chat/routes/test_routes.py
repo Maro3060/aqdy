@@ -1,7 +1,7 @@
 import io
 import pytest
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
 from firebase_admin import auth as fb_auth
@@ -795,6 +795,14 @@ def test_stream_failed_job_sends_error(client, mock_session, fake_firebase, auth
     job = _ended_job("analysis", status="failed", error_code="ai_failed")
     events = _stream(client, mock_session, auth_header, job, None)
     assert events == [("error", {"code": "ai_failed", "message": "Job failed"})]
+
+
+def test_stream_quota_exhausted_job_sends_reset_time(client, mock_session, fake_firebase, auth_header):
+    job = _ended_job("follow_up", status="failed", error_code="quota_exhausted")
+    job.updated_at = datetime(2026, 12, 20, 22, 53, tzinfo=timezone.utc)
+    events = _stream(client, mock_session, auth_header, job, None)
+    assert events == [("error", {"code": "quota_exhausted", "message": "Job failed",
+                                 "retry_at": "2026-12-21T08:00:00Z"})]
 
 
 def test_stream_stale_job_fails_with_internal(client, mock_session, fake_firebase, auth_header):

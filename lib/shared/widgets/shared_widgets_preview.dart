@@ -6,7 +6,6 @@
 import 'package:aqdy/core/l10n/l10n.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/core/services/storage/shared_preferences_store.dart';
-import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:aqdy/shared/widgets/outlined_card.dart';
@@ -64,29 +63,6 @@ class SharedWidgetsPreview extends StatelessWidget {
   }
 }
 
-const _tabs = <AppBottomNavItem>[
-  AppBottomNavItem(
-    label: 'Chat',
-    icon: Icons.chat_bubble_outline,
-    selectedIcon: Icons.chat_bubble,
-  ),
-  AppBottomNavItem(
-    label: 'History',
-    icon: Icons.history_outlined,
-    selectedIcon: Icons.history,
-  ),
-  AppBottomNavItem(
-    label: 'Reminders',
-    icon: Icons.alarm_outlined,
-    selectedIcon: Icons.alarm,
-  ),
-  AppBottomNavItem(
-    label: 'Settings',
-    icon: Icons.settings_outlined,
-    selectedIcon: Icons.settings,
-  ),
-];
-
 class _PreviewHome extends StatefulWidget {
   const _PreviewHome();
 
@@ -95,7 +71,6 @@ class _PreviewHome extends StatefulWidget {
 }
 
 class _PreviewHomeState extends State<_PreviewHome> {
-  int _index = 0;
   final _composerController = TextEditingController();
   final _emailController = TextEditingController();
 
@@ -108,7 +83,6 @@ class _PreviewHomeState extends State<_PreviewHome> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isArabic = context.watch<LocaleCubit>().state.languageCode == 'ar';
 
     return Scaffold(
@@ -135,22 +109,6 @@ class _PreviewHomeState extends State<_PreviewHome> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        _tabs[_index].selectedIcon,
-                        size: 72,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _tabs[_index].label,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Selected index: $_index',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 32),
                       Padding(
                         padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: 24,
@@ -200,35 +158,29 @@ class _PreviewHomeState extends State<_PreviewHome> {
             // in Scaffold.bottomNavigationBar is pinned to the bottom of the
             // screen and gets covered by the on-screen keyboard, while the
             // body is resized above it.
-            if (_index == 0)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
-                child: AppChatInputBar(
-                  controller: _composerController,
-                  hintText: isArabic
-                      ? 'اسأل عقدي عن البنود والشروط'
-                      : 'Ask Aqdy about the terms',
-                  onSend: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(_composerController.text)),
-                    );
-                    _composerController.clear();
-                  },
-                  onAttach: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Attach tapped')),
-                    );
-                  },
-                  onMic: () {},
-                ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+              child: AppChatInputBar(
+                controller: _composerController,
+                hintText: isArabic
+                    ? 'اسأل عقدي عن البنود والشروط'
+                    : 'Ask Aqdy about the terms',
+                onSend: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(_composerController.text)),
+                  );
+                  _composerController.clear();
+                },
+                onAttach: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Attach tapped')),
+                  );
+                },
+                onMic: () {},
               ),
+            ),
           ],
         ),
-      ),
-      bottomNavigationBar: AppBottomNav(
-        items: _tabs,
-        currentIndex: _index,
-        onTap: (index) => setState(() => _index = index),
       ),
     );
   }
