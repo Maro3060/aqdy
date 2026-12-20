@@ -589,3 +589,46 @@ def test_run_follow_up_429_sets_rate_limited_and_logs_safely(caplog):
     assert "429" in caplog.text
     assert "SENSITIVE_QUOTA_MARKER" not in caplog.text
     assert "SENSITIVE_USER_Q" not in caplog.text
+
+
+def test_run_follow_up_empty_response_does_not_save_message():
+    job = _make_job(str(uuid.uuid4()), kind="follow_up")
+    user_message = MagicMock(text="q", created_at=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc))
+    analysis = MagicMock(data={"contract_title": "Test", "risk_level": "safe"})
+    mock_gs = MagicMock()
+    mock_gs.follow_up.side_effect = ValueError("Empty response")
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message, analysis=analysis)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    assert job.status == "failed"
+    assert job.error_code == "ai_failed"
+    mock_db.add.assert_not_called()
+
+
+def test_run_follow_up_503_marks_ai_failed_and_logs_safely(caplog):
+    import logging
+
+    job = _make_job(str(uuid.uuid4()), kind="follow_up")
+    user_message = MagicMock(text="SECRET_Q", created_at=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc))
+    analysis = MagicMock(data={"contract_title": "Test", "risk_level": "safe"})
+    mock_gs = MagicMock()
+    mock_gs.follow_up.side_effect = _make_api_error(503, "SECRET_503_BODY")
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message, analysis=analysis)
+        with caplog.at_level(logging.ERROR):
+            JobRunner.run_job(str(job.id), mock_gs)
+
+    assert job.status == "failed"
+    assert job.error_code == "ai_failed"
+    assert str(job.id) in caplog.text
+    assert "ServerError" in caplog.text
+    assert "503" in caplog.text
+    assert "SECRET_503_BODY" not in caplog.text
+    assert "SECRET_Q" not in caplog.text

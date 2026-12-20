@@ -180,7 +180,7 @@ def test_follow_up_uses_chat_prompt_and_history(monkeypatch):
         assert "What does section 5 mean?" in contents
 
 
-def test_follow_up_returns_empty_on_no_text(monkeypatch):
+def test_follow_up_returns_empty_on_no_text(monkeypatch, caplog):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     with patch("google.genai.Client") as mock_client_cls:
         mock_client = MagicMock()
@@ -190,7 +190,112 @@ def test_follow_up_returns_empty_on_no_text(monkeypatch):
         mock_client.models.generate_content.return_value = mock_response
 
         service = GeminiService()
-        assert service.follow_up({}, [], "q") == ""
+        with caplog.at_level(logging.WARNING):
+            with pytest.raises(ValueError, match="Empty response"):
+                service.follow_up({}, [], "SECRET_Q")
+
+    assert mock_client.models.generate_content.call_count == 2
+    assert "EMPTY_RESPONSE" in caplog.text
+    assert "SECRET_Q" not in caplog.text
+
+
+def _api_error(code: int, message: str = "SECRET_BODY"):
+    import httpx
+    from google.genai import errors as genai_errors
+
+    cls = genai_errors.ClientError if 400 <= code < 500 else genai_errors.ServerError
+    return cls(code, httpx.Response(code, json={"error": {"message": message, "status": "ERR"}}))
+
+
+def test_follow_up_retries_once_on_503_then_succeeds(monkeypatch, caplog):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_client.models.generate_content.side_effect = [
+            _api_error(503, "SECRET_503"),
+            _response("Recovered answer."),
+        ]
+
+        with caplog.at_level(logging.WARNING):
+            result = GeminiService().follow_up({}, [], "SECRET_Q")
+
+    assert result == "Recovered answer."
+    assert mock_client.models.generate_content.call_count == 2
+    assert "503" in caplog.text
+    assert "SECRET_503" not in caplog.text
+    assert "SECRET_Q" not in caplog.text
+    assert "Recovered answer." not in caplog.text
+
+
+def test_follow_up_retries_once_on_timeout_then_succeeds(monkeypatch):
+    import httpx
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    for err in (httpx.ReadTimeout("timed out"), TimeoutError("timed out")):
+        with patch("google.genai.Client") as mock_client_cls:
+            mock_client = MagicMock()
+            mock_client_cls.return_value = mock_client
+            mock_client.models.generate_content.side_effect = [err, _response("After timeout.")]
+            result = GeminiService().follow_up({}, [], "q")
+
+        assert result == "After timeout."
+        assert mock_client.models.generate_content.call_count == 2
+
+
+def test_follow_up_raises_after_two_503s(monkeypatch):
+    from google.genai import errors as genai_errors
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_client.models.generate_content.side_effect = [_api_error(503), _api_error(503)]
+        with pytest.raises(genai_errors.ServerError):
+            GeminiService().follow_up({}, [], "q")
+
+    assert mock_client.models.generate_content.call_count == 2
+
+
+def test_follow_up_does_not_retry_429(monkeypatch):
+    from google.genai import errors as genai_errors
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_client.models.generate_content.side_effect = _api_error(429)
+        with pytest.raises(genai_errors.ClientError):
+            GeminiService().follow_up({}, [], "q")
+
+    assert mock_client.models.generate_content.call_count == 1
+
+
+def test_follow_up_does_not_retry_other_errors(monkeypatch):
+    from google.genai import errors as genai_errors
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    for code in (400, 500, 502, 504):
+        with patch("google.genai.Client") as mock_client_cls:
+            mock_client = MagicMock()
+            mock_client_cls.return_value = mock_client
+            mock_client.models.generate_content.side_effect = _api_error(code)
+            with pytest.raises(genai_errors.APIError):
+                GeminiService().follow_up({}, [], "q")
+
+        assert mock_client.models.generate_content.call_count == 1
+
+
+def test_follow_up_retries_once_on_empty_or_whitespace(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_client.models.generate_content.side_effect = [_response("   \n\t "), _response("Real answer.")]
+        result = GeminiService().follow_up({}, [], "q")
+
+    assert result == "Real answer."
+    assert mock_client.models.generate_content.call_count == 2
 
 
 def _keys(node) -> set:
