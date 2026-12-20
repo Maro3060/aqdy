@@ -103,7 +103,9 @@ class _AppState extends State<App> {
     shellRoutes: [
       ...chatRoutes,
       ...remindersRoutes,
-      ...notificationsRoutes,
+      ...notificationsRoutes(
+        onOpenChat: (chatId) => _appRouter.router.go(AppRoutes.chatFor(chatId)),
+      ),
       if (widget.settingsCubit != null && widget.themeModeCubit != null)
         ...settingsRoutes(
           settingsCubit: widget.settingsCubit!,
