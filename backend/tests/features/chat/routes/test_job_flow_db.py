@@ -109,6 +109,7 @@ def test_failed_analysis_refunds_scan_in_db(client, db, fake_firebase, auth_head
     job = db.get(Job, created["job_id"])
     assert (job.status, job.error_code) == ("failed", "ai_failed")
     assert client.get("/v1/me", headers=auth_header).get_json()["usage"]["scans"] == 0
+    assert client.get(f"/v1/chats/{created['chat_id']}", headers=auth_header).get_json()["title"] is None
 
 
 def test_completed_analysis_keeps_scan_count_in_db(client, db, fake_firebase, auth_header, inline_jobs):
@@ -126,6 +127,7 @@ def test_completed_analysis_keeps_scan_count_in_db(client, db, fake_firebase, au
     job = db.get(Job, created["job_id"])
     assert job.status == "completed"
     assert client.get("/v1/me", headers=auth_header).get_json()["usage"]["scans"] == 1
+    assert client.get(f"/v1/chats/{created['chat_id']}", headers=auth_header).get_json()["title"] == "Lease"
 
 
 def test_completed_analysis_creates_notification_row_in_db(client, db, fake_firebase, auth_header, inline_jobs):

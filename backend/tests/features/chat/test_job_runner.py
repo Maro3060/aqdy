@@ -632,3 +632,86 @@ def test_run_follow_up_503_marks_ai_failed_and_logs_safely(caplog):
     assert "503" in caplog.text
     assert "SECRET_503_BODY" not in caplog.text
     assert "SECRET_Q" not in caplog.text
+
+
+def test_run_analysis_sets_and_replaces_chat_title():
+    for initial_title in (None, "New Chat"):
+        job, user_message = _analysis_job_and_message()
+        chat = MagicMock(title=initial_title)
+        mock_gs = MagicMock()
+        mock_gs.analyze_contract.return_value = {"contract_title": "  Rental Agreement  ", "prompt_version": "analysis-1"}
+
+        with patch("app.features.chat.services.db") as mock_db, \
+             patch("app.features.chat.services.add_notification", return_value="n1"), \
+             patch("app.features.chat.services.send_to_user"), \
+             patch("app.features.chat.services.FilesService.cleanup_file"):
+            _mock_db(mock_db, job, chat=chat, user_message=user_message)
+            JobRunner.run_job(str(job.id), mock_gs)
+
+        assert chat.title == "Rental Agreement"
+
+
+def test_run_analysis_truncates_long_chat_title():
+    job, user_message = _analysis_job_and_message()
+    chat = MagicMock(title=None)
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.return_value = {"contract_title": "A" * 350, "prompt_version": "analysis-1"}
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"), \
+         patch("app.features.chat.services.FilesService.cleanup_file"):
+        _mock_db(mock_db, job, chat=chat, user_message=user_message)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    assert chat.title == "A" * 300
+
+
+def test_run_analysis_ignores_blank_or_non_string_title():
+    for bad_title in ("", "   ", None, 123):
+        job, user_message = _analysis_job_and_message()
+        chat = MagicMock(title="Existing Title")
+        mock_gs = MagicMock()
+        mock_gs.analyze_contract.return_value = {"contract_title": bad_title, "prompt_version": "analysis-1"}
+
+        with patch("app.features.chat.services.db") as mock_db, \
+             patch("app.features.chat.services.add_notification", return_value="n1"), \
+             patch("app.features.chat.services.send_to_user"), \
+             patch("app.features.chat.services.FilesService.cleanup_file"):
+            _mock_db(mock_db, job, chat=chat, user_message=user_message)
+            JobRunner.run_job(str(job.id), mock_gs)
+
+        assert chat.title == "Existing Title"
+
+
+def test_run_analysis_failure_leaves_chat_title_unchanged():
+    job, user_message = _analysis_job_and_message()
+    chat = MagicMock(title=None)
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.side_effect = RuntimeError("boom")
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use"), \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"), \
+         patch("app.features.chat.services.FilesService.cleanup_file"):
+        _mock_db(mock_db, job, chat=chat, user_message=user_message)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    assert chat.title is None
+
+
+def test_run_analysis_later_analysis_updates_chat_title():
+    job, user_message = _analysis_job_and_message()
+    chat = MagicMock(title="First Contract")
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.return_value = {"contract_title": "Amended Contract", "prompt_version": "analysis-1"}
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"), \
+         patch("app.features.chat.services.FilesService.cleanup_file"):
+        _mock_db(mock_db, job, chat=chat, user_message=user_message)
+        JobRunner.run_job(str(job.id), mock_gs)
+
+    assert chat.title == "Amended Contract"

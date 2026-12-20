@@ -50,7 +50,7 @@ def create_chat():
 
     file_paths = _save_files(files)
 
-    chat = Chat(user_id=user_id, title="New Chat")
+    chat = Chat(user_id=user_id)
     session.add(chat)
     session.flush() 
     

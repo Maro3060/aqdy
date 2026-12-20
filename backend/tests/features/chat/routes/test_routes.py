@@ -127,6 +127,29 @@ def test_create_chat_success(client, mock_session, mock_files_service, mock_gemi
     mock_gemini_service.analyze_contract.assert_called_once()
 
 
+def test_create_chat_starts_with_null_title(client, mock_session, mock_files_service, mock_gemini_service,
+                                            mock_scan_count, fake_firebase, auth_header):
+    added = []
+
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+        added.append(obj)
+
+    mock_session.add.side_effect = mock_add
+    with patch("app.features.chat.routes.JobRunner.start"):
+        r = client.post(
+            "/v1/chats",
+            data={"files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")},
+            content_type="multipart/form-data",
+            headers=auth_header,
+        )
+
+    assert r.status_code == 202
+    created_chat = next(obj for obj in added if isinstance(obj, Chat))
+    assert created_chat.title is None
+
+
 def test_create_chat_analysis_ai_failed(client, mock_session, mock_files_service, mock_gemini_service,
                                         mock_scan_count, fake_firebase, auth_header):
     def mock_add(obj):
