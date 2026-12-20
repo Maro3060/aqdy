@@ -38,6 +38,28 @@ class RemindersL10nEn extends RemindersL10n {
   }
 
   @override
+  String statusInHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count hours',
+      one: 'In 1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statusInMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count minutes',
+      one: 'In 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get linkedContractLabel => 'Linked contract';
 
   @override

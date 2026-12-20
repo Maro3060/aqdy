@@ -78,6 +78,9 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 4. `RemindersCubit` and `ReminderFormCubit` with sealed states (tests first).
 - [x] 5. `RemindersPage`, reminder card, form sheet, delete dialog, `reminders_routes.dart` (tests first).
 - [x] 6. Definition of done (AGENTS.md section 11), full checks, push.
+- [x] 7. Post-merge review fixes: index in suggestion chip keys, block sheet dismissal
+      while submitting, truncate suggested labels to `maxReminderNameLength`, show
+      minutes/hours below one day with EN/AR strings, plus regression tests.
 
 ## Definition of done
 
@@ -162,3 +165,8 @@ shared widgets after G6 merges.
 - 2026-12-18: step 6 DoD verified: `flutter analyze --no-pub`, 97 reminders tests and full 364-test
   suite pass; `tool/gen_l10n.sh --check` passes; lane diff checked; shared-code proposals ready for the
   PR description (no `gh` CLI available to open a draft PR).
+- 2026-12-20: branch fast-forwarded to `origin/develop` (`9f5f1eb`); post-merge review
+  fixes (all uncommitted): unique suggestion chip keys, no sheet dismissal while
+  submitting, suggestion label truncation to 100 chars, minutes/hours status pills
+  with EN/AR strings and regression tests. `tool/gen_l10n.sh reminders` also rewrote
+  the protected `lib/core/l10n/l10n.dart` registry ordering (no new delegate).
