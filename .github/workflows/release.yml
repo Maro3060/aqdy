@@ -17,6 +17,16 @@ on:
         description: 'Build one APK per CPU architecture (smaller files)'
         type: boolean
         default: false
+      env:
+        description: 'App environment (dev, staging, prod)'
+        type: choice
+        options: [prod, staging, dev]
+        default: prod
+      base_url:
+        description: 'Override BASE_URL (optional; defaults to repo variable/secret BASE_URL)'
+        type: string
+        required: false
+        default: ''
 
 # A newer push to the same branch/tag cancels the older build.
 concurrency:
@@ -127,8 +137,24 @@ jobs:
         env:
           SPLIT: ${{ inputs.split_per_abi && '--split-per-abi' || '' }}
           ARGS: ${{ steps.ver.outputs.args }}
+          APP_ENV: ${{ inputs.env || vars.APP_ENV || 'prod' }}
+          BASE_URL: ${{ inputs.base_url || vars.BASE_URL || secrets.BASE_URL }}
         # Add --flavor <name> here if you use flavors.
-        run: flutter build apk --release $SPLIT $ARGS
+        run: |
+          if [ "$APP_ENV" = "prod" ] && [ -z "$BASE_URL" ]; then
+            echo "::error::BASE_URL is required when ENV=prod. Set vars.BASE_URL, secrets.BASE_URL, or the base_url input."
+            exit 1
+          fi
+          if [ "$APP_ENV" != "dev" ] && [ -n "$BASE_URL" ]; then
+            case "$BASE_URL" in
+              https://*) ;;
+              *)
+                echo "::error::BASE_URL must start with https:// when ENV=$APP_ENV."
+                exit 1
+                ;;
+            esac
+          fi
+          flutter build apk --release $SPLIT $ARGS --dart-define=ENV="$APP_ENV" --dart-define=BASE_URL="$BASE_URL"
 
       - name: Collect APKs
         env:
