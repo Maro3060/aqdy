@@ -531,3 +531,61 @@ def test_notification_service_forwards_to_fcm():
     assert nid == "real-id"
     real_add.assert_called_once_with("u1", "analysis_done", "c1", None)
     real_send.assert_called_once_with("u1", {"chat_id": "c1"}, {"title": "t", "body": "b"})
+
+
+def _make_api_error(code: int, message: str = "SECRET_ERR_BODY"):
+    import httpx
+    from google.genai import errors as genai_errors
+
+    cls = genai_errors.ClientError if 400 <= code < 500 else genai_errors.ServerError
+    return cls(code, httpx.Response(code, json={"error": {"message": message, "status": "ERR"}}))
+
+
+def test_run_analysis_429_sets_rate_limited_and_logs_safely(caplog):
+    import logging
+
+    job, user_message = _analysis_job_and_message()
+    mock_gs = MagicMock()
+    mock_gs.analyze_contract.side_effect = _make_api_error(429, "SENSITIVE_CONTRACT_MARKER")
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"), \
+         patch("app.features.chat.services.FilesService.cleanup_file"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
+        with caplog.at_level(logging.ERROR):
+            JobRunner.run_job(str(job.id), mock_gs)
+
+    assert job.status == "failed"
+    assert job.error_code == "rate_limited"
+    refund.assert_called_once()
+    assert str(job.id) in caplog.text
+    assert "ClientError" in caplog.text
+    assert "429" in caplog.text
+    assert "SENSITIVE_CONTRACT_MARKER" not in caplog.text
+
+
+def test_run_follow_up_429_sets_rate_limited_and_logs_safely(caplog):
+    import logging
+
+    job = _make_job(str(uuid.uuid4()), kind="follow_up")
+    user_message = MagicMock(text="SENSITIVE_USER_Q", created_at=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc))
+    analysis = MagicMock(data={"contract_title": "Test", "risk_level": "safe"})
+    mock_gs = MagicMock()
+    mock_gs.follow_up.side_effect = _make_api_error(429, "SENSITIVE_QUOTA_MARKER")
+
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message, analysis=analysis)
+        with caplog.at_level(logging.ERROR):
+            JobRunner.run_job(str(job.id), mock_gs)
+
+    assert job.status == "failed"
+    assert job.error_code == "rate_limited"
+    assert str(job.id) in caplog.text
+    assert "ClientError" in caplog.text
+    assert "429" in caplog.text
+    assert "SENSITIVE_QUOTA_MARKER" not in caplog.text
+    assert "SENSITIVE_USER_Q" not in caplog.text
