@@ -50,3 +50,6 @@ None.
 - 2026-12-20: added the failing test (listener breaks at `done`), moved `_finishJob` / `_abortJob`
   before yielding the terminal event. `flutter analyze` clean; `flutter test test/features/chat`
   123 passed.
+- 2026-12-20: verified on the emulator preview (`Medium_Phone_API_37.0`): after the analysis
+  finishes, Export PDF opens the system save dialog; SAVE writes a 654 B `%PDF-1.4` file and
+  shows the "PDF saved" snackbar. Follow-up and analysis rendering still work.
