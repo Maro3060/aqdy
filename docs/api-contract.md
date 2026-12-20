@@ -42,11 +42,12 @@ Every error has this body:
 | 404 | `not_found` | id does not exist or belongs to another user |
 | 413 | `file_too_large` | upload over the size limit |
 | 415 | `invalid_file_type` | file is not JPG, PNG, HEIC or PDF (checked by content, not only by name) |
-| 429 | `rate_limited` | too many requests, or the Gemini free tier is busy; retry later |
+| 429 | `rate_limited` | too many requests, or the Gemini per-minute free-tier limit; retry in a minute |
 | 500 | `internal` | anything else (details only in server logs, never contract text) |
 
 Job failures arrive as an `error` event on the job stream (below), with the same codes plus `ai_failed`
-(Gemini failed or returned invalid JSON twice).
+(Gemini failed or returned invalid JSON twice) and `quota_exhausted` (the Gemini daily free-tier quota is
+used up; the event adds `retry_at`, the UTC time it resets: the next midnight Pacific time).
 
 ## Health
 
@@ -125,7 +126,7 @@ Analysis job:
 | `key_dates` | `{"key_dates": [...]}` |
 | `explanation` | `{"md": "next Markdown chunk"}` (append in order) |
 | `done` | `{"analysis_id": "uuid", "message_id": "uuid"}` |
-| `error` | `{"code": "...", "message": "..."}` |
+| `error` | `{"code": "...", "message": "..."}`; `quota_exhausted` adds `"retry_at": "2026-12-21T08:00:00Z"` |
 
 Follow-up job: `answer` events `{"md": "next chunk"}`, then `done` `{"message_id": "uuid"}` or `error`.
 

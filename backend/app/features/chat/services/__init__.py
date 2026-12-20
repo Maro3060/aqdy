@@ -13,7 +13,7 @@ from google.genai import errors as genai_errors
 from app.core.db import session as db
 from app.features.chat.models import Chat, Job, Message, Analysis
 from app.features.chat.services.notification_service import add_notification, send_to_user
-from app.features.chat.gemini_service import GeminiService, is_rate_limited
+from app.features.chat.gemini_service import GeminiService, is_daily_quota, is_rate_limited
 from app.features.me.models import User
 from app.features.me.services.limits import current_period, refund_use
 
@@ -38,6 +38,8 @@ def _push_message(notif_type: str, locale: str | None) -> dict[str, str]:
 
 
 def _gemini_error_code(exc: Exception) -> str:
+    if is_daily_quota(exc):
+        return "quota_exhausted"
     return "rate_limited" if is_rate_limited(exc) else "ai_failed"
 
 

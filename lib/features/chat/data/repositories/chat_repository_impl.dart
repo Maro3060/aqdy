@@ -192,6 +192,7 @@ class ChatRepositoryImpl implements ChatRepository {
       ),
       'error' => ChatErrorEvent(
         chatErrorCodeFromName(_optionalString(data['code'])),
+        retryAt: DateTime.tryParse(_optionalString(data['retry_at']) ?? ''),
       ),
       _ => null,
     };

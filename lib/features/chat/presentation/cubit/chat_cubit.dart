@@ -230,8 +230,8 @@ class ChatCubit extends Cubit<ChatState> {
           );
           emit(state.copyWith(isBusy: false));
           return;
-        case ChatErrorEvent(:final code):
-          _failJob(assistantId, code);
+        case ChatErrorEvent(:final code, :final retryAt):
+          _failJob(assistantId, code, retryAt: retryAt);
           return;
       }
     }
@@ -310,7 +310,7 @@ class ChatCubit extends Cubit<ChatState> {
     );
   }
 
-  void _failJob(String assistantId, ChatErrorCode code) {
+  void _failJob(String assistantId, ChatErrorCode code, {DateTime? retryAt}) {
     if (isClosed) return;
     emit(
       state.copyWith(
@@ -319,6 +319,7 @@ class ChatCubit extends Cubit<ChatState> {
             .toList(growable: false),
         isBusy: false,
         errorCode: code,
+        quotaResetAt: retryAt,
       ),
     );
   }
