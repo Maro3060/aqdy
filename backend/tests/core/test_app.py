@@ -46,3 +46,30 @@ def test_create_app_without_database_url_is_clear(monkeypatch):
     monkeypatch.setenv("FIREBASE_PROJECT_ID", "proj")
     with pytest.raises(RuntimeError, match="DATABASE_URL is not set"):
         create_app()
+
+
+def _settings(testing: bool) -> Settings:
+    return Settings(
+        database_url="postgresql+psycopg://test:test@localhost:5432/test",
+        firebase_project_id="test-project",
+        firebase_credentials=None,
+        testing=testing,
+    )
+
+
+def test_create_app_starts_dispatch_loop_outside_tests(monkeypatch):
+    from app import create_app
+
+    started = []
+    monkeypatch.setattr("app.start_dispatch_loop", started.append)
+    app = create_app(_settings(testing=False))
+    assert started == [app]
+
+
+def test_create_app_does_not_start_dispatch_loop_in_tests(monkeypatch):
+    from app import create_app
+
+    started = []
+    monkeypatch.setattr("app.start_dispatch_loop", started.append, raising=False)
+    create_app(_settings(testing=True))
+    assert started == []
