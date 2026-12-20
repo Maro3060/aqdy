@@ -1,3 +1,4 @@
+import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:aqdy/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:aqdy/features/subscription/domain/subscription_failure.dart';
 import 'package:aqdy/features/subscription/l10n/generated/subscription_l10n.dart';
@@ -31,13 +32,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   Future<void> _upgradePlan(PlanTier plan) async {
     final cubit = context.read<SubscriptionCubit>();
+    final onPlanChanged = widget.onPlanChanged;
     if (cubit.state.isBusy) return;
     final ok = await cubit.upgradePlan(
       plan == PlanTier.pro ? 'pro' : 'standard',
     );
-    if (ok && mounted) {
-      widget.onPlanChanged?.call();
-    }
+    if (ok) onPlanChanged?.call();
   }
 
   @override
@@ -213,6 +213,7 @@ class _TierCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final brand = theme.extension<AppBrandColors>() ?? AppBrandColors.brand;
     final l10n = context.subscriptionL10n;
 
     final isHighlighted = isPro;
@@ -259,7 +260,7 @@ class _TierCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: colors.primary,
+                            gradient: brand.gradient,
                             borderRadius: const BorderRadius.all(
                               Radius.circular(12),
                             ),
@@ -267,7 +268,7 @@ class _TierCard extends StatelessWidget {
                           child: Text(
                             l10n.planMostPopular,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.onPrimary,
+                              color: brand.onGradient,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

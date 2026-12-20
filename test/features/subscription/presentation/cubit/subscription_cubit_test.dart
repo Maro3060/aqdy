@@ -160,48 +160,111 @@ void main() {
     expect(cubit.state.actionError, isNull);
   });
 
-  test('load clears a busy upgrade so later plan changes work', () async {
+  test('load waits for a pending upgrade before re-reading the plan', () async {
     await cubit.load();
     final updateGate = source.updateGate = Completer<void>();
     final upgrading = cubit.upgradePlan('pro');
     expect(cubit.state.busyAction, SubscriptionAction.upgradePlan);
 
-    final loadGate = source.getGate = Completer<void>();
     final loading = cubit.load();
+    await Future<void>.delayed(Duration.zero);
 
-    expect(cubit.state.status, SubscriptionStatus.loading);
-    expect(cubit.state.busyAction, isNull);
+    expect(source.calls, ['getPlan', 'upgradePlan:pro']);
+    expect(cubit.state.busyAction, SubscriptionAction.upgradePlan);
 
     source.updateGate = null;
-    source.getGate = null;
     updateGate.complete();
-    expect(await upgrading, isFalse);
-    loadGate.complete();
+    expect(await upgrading, isTrue);
     await loading;
 
+    expect(source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
     expect(cubit.state.busyAction, isNull);
     expect(cubit.state.status, SubscriptionStatus.loaded);
+    expect(cubit.state.plan?.plan, PlanTier.pro);
+  });
+
+  test(
+    'a stale upgrade result after reset does not leave the cubit busy',
+    () async {
+      await cubit.load();
+      final updateGate = source.updateGate = Completer<void>();
+      final upgrading = cubit.upgradePlan('pro');
+
+      cubit.reset();
+      updateGate.complete();
+
+      expect(await upgrading, isFalse);
+      expect(cubit.state, const SubscriptionState());
+
+      source.updateGate = null;
+      await cubit.load();
+      expect(await cubit.upgradePlan('pro'), isTrue);
+      expect(cubit.state.plan?.plan, PlanTier.pro);
+    },
+  );
+
+  test(
+    'network failure re-reads the plan and succeeds if the server saved it',
+    () async {
+      await cubit.load();
+      source
+        ..updateError = const NetworkException('connection reset')
+        ..persistUpdateBeforeError = true;
+
+      final ok = await cubit.upgradePlan('pro');
+
+      expect(ok, isTrue);
+      expect(source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
+      expect(cubit.state.plan?.plan, PlanTier.pro);
+      expect(cubit.state.actionError, isNull);
+      expect(cubit.state.busyAction, isNull);
+    },
+  );
+
+  test(
+    'network failure keeps the error when the re-read still shows the old plan',
+    () async {
+      await cubit.load();
+      source.updateError = const NetworkException('offline');
+
+      final ok = await cubit.upgradePlan('pro');
+
+      expect(ok, isFalse);
+      expect(source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
+      expect(cubit.state.plan?.plan, PlanTier.standard);
+      expect(cubit.state.actionError, SubscriptionErrorCode.network);
+      expect(cubit.state.busyAction, isNull);
+    },
+  );
+
+  test('network failure keeps the error when the re-read also fails', () async {
+    await cubit.load();
+    source
+      ..updateError = const NetworkException('offline')
+      ..getError = const NetworkException('offline');
 
     final ok = await cubit.upgradePlan('pro');
 
-    expect(ok, isTrue);
-    expect(cubit.state.plan?.plan, PlanTier.pro);
+    expect(ok, isFalse);
+    expect(source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
+    expect(cubit.state.plan?.plan, PlanTier.standard);
+    expect(cubit.state.actionError, SubscriptionErrorCode.network);
+    expect(cubit.state.busyAction, isNull);
   });
 
-  test('a stale upgrade result does not leave the cubit busy', () async {
-    await cubit.load();
-    final updateGate = source.updateGate = Completer<void>();
-    final upgrading = cubit.upgradePlan('pro');
+  test(
+    'load keeps an action error from an upgrade that failed off-screen',
+    () async {
+      await cubit.load();
+      source.updateError = const NetworkException('offline');
+      await cubit.upgradePlan('pro');
+      expect(cubit.state.actionError, SubscriptionErrorCode.network);
 
-    cubit.reset();
-    updateGate.complete();
+      source.updateError = null;
+      await cubit.load();
 
-    expect(await upgrading, isFalse);
-    expect(cubit.state, const SubscriptionState());
-
-    source.updateGate = null;
-    await cubit.load();
-    expect(await cubit.upgradePlan('pro'), isTrue);
-    expect(cubit.state.plan?.plan, PlanTier.pro);
-  });
+      expect(cubit.state.status, SubscriptionStatus.loaded);
+      expect(cubit.state.actionError, SubscriptionErrorCode.network);
+    },
+  );
 }

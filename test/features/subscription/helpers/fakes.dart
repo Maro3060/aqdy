@@ -37,6 +37,10 @@ class FakeSubscriptionDataSource implements SubscriptionDataSource {
 
   Object? getError;
   Object? updateError;
+
+  /// When true, a failing upgrade still saves the new plan before throwing,
+  /// simulating a lost response after the server committed the change.
+  bool persistUpdateBeforeError = false;
   final calls = <String>[];
 
   /// When set, `getPlan` waits for this gate before answering.
@@ -63,9 +67,14 @@ class FakeSubscriptionDataSource implements SubscriptionDataSource {
     calls.add('upgradePlan:$plan');
     final gate = updateGate;
     if (gate != null) await gate.future;
-    if (updateError != null) throw updateError!;
     final current = this.plan ?? samplePlan;
     final newPlan = plan == 'pro' ? PlanTier.pro : PlanTier.standard;
+    if (updateError != null) {
+      if (persistUpdateBeforeError) {
+        this.plan = current.copyWith(plan: newPlan);
+      }
+      throw updateError!;
+    }
     return this.plan = current.copyWith(plan: newPlan);
   }
 }

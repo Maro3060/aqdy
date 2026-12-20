@@ -16,8 +16,11 @@ import 'fakes.dart';
 /// Pumps the subscription page with a fake source, locale cubit and a tall
 /// surface so the whole page is laid out in tests.
 class SubscriptionHarness {
-  SubscriptionHarness({String language = 'en', bool pro = false})
-    : prefs = MemoryPreferencesStore() {
+  SubscriptionHarness({
+    String language = 'en',
+    bool pro = false,
+    ThemeData? theme,
+  }) : prefs = MemoryPreferencesStore() {
     source = FakeSubscriptionDataSource(
       initialPlan: pro ? samplePlan.copyWith(plan: PlanTier.pro) : null,
     );
@@ -25,12 +28,14 @@ class SubscriptionHarness {
     cubit = SubscriptionCubit(
       SubscriptionRepositoryImpl(source, const FailureMapper()),
     );
+    this.theme = theme ?? AppTheme.light;
   }
 
   final MemoryPreferencesStore prefs;
   late final FakeSubscriptionDataSource source;
   late final LocaleCubit localeCubit;
   late final SubscriptionCubit cubit;
+  late final ThemeData theme;
   int planChangedTaps = 0;
 
   Future<void> pump(WidgetTester tester, {Widget? page}) async {
@@ -47,7 +52,7 @@ class SubscriptionHarness {
         child: localizedApp(
           localeCubit: localeCubit,
           home: Theme(
-            data: AppTheme.light,
+            data: theme,
             child: Scaffold(body: content),
           ),
         ),

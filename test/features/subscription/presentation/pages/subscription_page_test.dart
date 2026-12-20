@@ -1,11 +1,21 @@
 import 'dart:async';
 
 import 'package:aqdy/core/error/exceptions.dart';
+import 'package:aqdy/core/theme/app_brand_colors.dart';
+import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/shared/widgets/app_primary_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/subscription_harness.dart';
+
+double _contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final light = la > lb ? la : lb;
+  final dark = la > lb ? lb : la;
+  return (light + 0.05) / (dark + 0.05);
+}
 
 void main() {
   late SubscriptionHarness harness;
@@ -143,6 +153,132 @@ void main() {
 
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('leaving before the upgrade finishes still calls onPlanChanged', (
+    tester,
+  ) async {
+    harness = SubscriptionHarness();
+    final gate = harness.source.updateGate = Completer<void>();
+    await harness.pump(tester);
+
+    await tester.tap(find.byType(AppPrimaryButton));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(harness.planChangedTaps, 1);
+    expect(harness.cubit.state.plan?.isPro, isTrue);
+  });
+
+  testWidgets('reopening mid-upgrade waits and then shows the upgraded plan', (
+    tester,
+  ) async {
+    harness = SubscriptionHarness();
+    final gate = harness.source.updateGate = Completer<void>();
+    await harness.pump(tester);
+
+    await tester.tap(find.byType(AppPrimaryButton));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    await harness.pump(tester);
+    expect(harness.source.calls, ['getPlan', 'upgradePlan:pro']);
+    expect(find.text('Upgrade to Pro'), findsOneWidget);
+    expect(find.text('Switch to Standard'), findsNothing);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(harness.source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
+    expect(find.text('Switch to Standard'), findsOneWidget);
+    expect(find.text('Current plan'), findsOneWidget);
+    expect(harness.planChangedTaps, 1);
+  });
+
+  testWidgets('a failed upgrade while away shows its error on reopen', (
+    tester,
+  ) async {
+    harness = SubscriptionHarness();
+    final gate = harness.source.updateGate = Completer<void>();
+    harness.source.updateError = const NetworkException('offline');
+    await harness.pump(tester);
+
+    await tester.tap(find.byType(AppPrimaryButton));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    await harness.pump(tester);
+
+    expect(
+      find.text('No connection. Check your internet and try again'),
+      findsOneWidget,
+    );
+    expect(harness.planChangedTaps, 0);
+    expect(harness.cubit.state.plan?.isPro, isFalse);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a dropped upgrade response reconciles to the saved Pro plan', (
+    tester,
+  ) async {
+    harness = SubscriptionHarness();
+    harness.source
+      ..updateError = const NetworkException('connection reset')
+      ..persistUpdateBeforeError = true;
+    await harness.pump(tester);
+
+    await tester.tap(find.byType(AppPrimaryButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Switch to Standard'), findsOneWidget);
+    expect(harness.planChangedTaps, 1);
+    expect(
+      find.text('No connection. Check your internet and try again'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('dark mode Most popular badge uses brand gradient contrast', (
+    tester,
+  ) async {
+    harness = SubscriptionHarness(theme: AppTheme.dark);
+    await harness.pump(tester);
+
+    final brand = AppBrandColors.brand;
+    final badgeText = tester.widget<Text>(find.text('Most popular'));
+    expect(badgeText.style?.color, brand.onGradient);
+
+    final containers = tester.widgetList<Container>(
+      find.ancestor(
+        of: find.text('Most popular'),
+        matching: find.byType(Container),
+      ),
+    );
+    final badge = containers.firstWhere((container) {
+      final decoration = container.decoration;
+      return decoration is BoxDecoration && decoration.gradient != null;
+    });
+    final gradient =
+        (badge.decoration! as BoxDecoration).gradient! as LinearGradient;
+    expect(gradient.colors, [brand.gradientStart, brand.gradientEnd]);
+    expect(
+      _contrastRatio(brand.onGradient, brand.gradientStart),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrastRatio(brand.onGradient, brand.gradientEnd),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 
   testWidgets('load failure shows retry and retry loads the plan', (

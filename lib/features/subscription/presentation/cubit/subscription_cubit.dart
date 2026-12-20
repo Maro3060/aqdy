@@ -1,4 +1,5 @@
 import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:aqdy/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:aqdy/features/subscription/domain/subscription_failure.dart';
 import 'package:aqdy/features/subscription/presentation/cubit/subscription_state.dart';
@@ -11,22 +12,35 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
   final SubscriptionRepository _repository;
 
-  /// Bumped by [load] so a stale response cannot overwrite newer state.
-  int _generation = 0;
+  /// Bumped by [reset] so responses from an old session are ignored.
+  int _sessionGeneration = 0;
+
+  /// Bumped by [load] so a stale GET cannot overwrite a newer load.
+  int _loadGeneration = 0;
+
+  /// The running upgrade, if any; [load] waits for it before re-reading.
+  Future<bool>? _pendingUpgrade;
 
   /// `GET /v1/me`.
   Future<void> load() async {
-    final generation = ++_generation;
+    final session = _sessionGeneration;
+    final pending = _pendingUpgrade;
+    if (pending != null) {
+      await pending;
+      if (isClosed || session != _sessionGeneration) return;
+    }
+    final load = ++_loadGeneration;
     emit(
       state.copyWith(
         status: SubscriptionStatus.loading,
         clearLoadError: true,
-        clearActionError: true,
         clearBusyAction: true,
       ),
     );
     final result = await _repository.getPlan();
-    if (isClosed || generation != _generation) return;
+    if (isClosed || session != _sessionGeneration || load != _loadGeneration) {
+      return;
+    }
     switch (result) {
       case Success(:final value):
         emit(
@@ -50,14 +64,30 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
   /// Clears the plan and errors back to the initial state.
   void reset() {
-    _generation++;
+    _sessionGeneration++;
+    _loadGeneration++;
+    _pendingUpgrade = null;
     if (state != const SubscriptionState()) emit(const SubscriptionState());
   }
 
   /// `PUT /v1/me/plan` — switches to [plan].
-  Future<bool> upgradePlan(String plan) async {
-    if (state.isBusy) return false;
-    final generation = _generation;
+  Future<bool> upgradePlan(String plan) {
+    if (state.isBusy) return Future.value(false);
+    final future = _performUpgrade(plan);
+    _pendingUpgrade = future;
+    return _awaitUpgrade(future);
+  }
+
+  Future<bool> _awaitUpgrade(Future<bool> future) async {
+    try {
+      return await future;
+    } finally {
+      if (identical(_pendingUpgrade, future)) _pendingUpgrade = null;
+    }
+  }
+
+  Future<bool> _performUpgrade(String plan) async {
+    final session = _sessionGeneration;
     emit(
       state.copyWith(
         busyAction: SubscriptionAction.upgradePlan,
@@ -65,27 +95,49 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       ),
     );
     final result = await _repository.upgradePlan(plan);
-    if (isClosed) return false;
-    if (generation != _generation) {
-      if (state.busyAction == SubscriptionAction.upgradePlan) {
-        emit(state.copyWith(clearBusyAction: true));
-      }
-      return false;
-    }
+    if (isClosed || session != _sessionGeneration) return false;
     switch (result) {
       case Success(:final value):
         emit(state.copyWith(plan: value, clearBusyAction: true));
         return true;
       case ResultFailure(:final failure):
+        final code = subscriptionErrorCodeOf(failure);
+        if (code == SubscriptionErrorCode.network) {
+          return _reconcileAfterNetworkFailure(plan, session);
+        }
+        emit(state.copyWith(actionError: code, clearBusyAction: true));
+        return false;
+    }
+  }
+
+  Future<bool> _reconcileAfterNetworkFailure(String plan, int session) async {
+    final result = await _repository.getPlan();
+    if (isClosed || session != _sessionGeneration) return false;
+    switch (result) {
+      case Success(:final value):
+        final reachedTarget = _targetTier(plan) == value.plan;
         emit(
           state.copyWith(
-            actionError: subscriptionErrorCodeOf(failure),
+            plan: value,
+            clearBusyAction: true,
+            actionError: reachedTarget ? null : SubscriptionErrorCode.network,
+            clearActionError: reachedTarget,
+          ),
+        );
+        return reachedTarget;
+      case ResultFailure():
+        emit(
+          state.copyWith(
+            actionError: SubscriptionErrorCode.network,
             clearBusyAction: true,
           ),
         );
         return false;
     }
   }
+
+  PlanTier _targetTier(String plan) =>
+      plan == 'pro' ? PlanTier.pro : PlanTier.standard;
 
   /// Dismisses the current action error after the screen shows it.
   void clearActionError() {

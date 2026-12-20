@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aqdy/app.dart';
 import 'package:aqdy/core/di/injection.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
@@ -133,6 +135,53 @@ void main() {
       expect(find.byType(SubscriptionPage), findsNothing);
     },
   );
+
+  testWidgets('system back on subscription returns to settings', (
+    tester,
+  ) async {
+    final harness = _AppHarness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+
+    GoRouter.of(tester.element(find.byType(AppShell))).go(AppRoutes.settings);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage plan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SubscriptionPage), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(SubscriptionPage), findsNothing);
+  });
+
+  testWidgets('leaving subscription mid-upgrade refreshes settings later', (
+    tester,
+  ) async {
+    final harness = _AppHarness();
+    addTearDown(harness.dispose);
+    final gate = harness.subscriptionSource.updateGate = Completer<void>();
+    await harness.pump(tester);
+
+    GoRouter.of(tester.element(find.byType(AppShell))).go(AppRoutes.settings);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage plan'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(AppPrimaryButton));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    final afterBack = harness.settingsSource.calls.length;
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(harness.settingsSource.calls.length, afterBack + 1);
+    expect(harness.subscriptionCubit.state.plan?.isPro, isTrue);
+  });
 
   testWidgets('upgrading refreshes the settings profile', (tester) async {
     final harness = _AppHarness();
