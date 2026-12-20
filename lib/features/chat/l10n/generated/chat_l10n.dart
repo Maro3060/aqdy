@@ -476,12 +476,6 @@ abstract class ChatL10n {
   /// **'Cancel'**
   String get attachMenuCancel;
 
-  /// Label of the chat item in the bottom navigation bar.
-  ///
-  /// In en, this message translates to:
-  /// **'Chat'**
-  String get navChatLabel;
-
   /// Button on a finished analysis card that downloads and saves the report as a flattened PDF.
   ///
   /// In en, this message translates to:
