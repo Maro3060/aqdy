@@ -92,8 +92,20 @@ class _NotificationsView extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final loaded = state as NotificationsLoaded;
-    final items = loaded.filteredItems;
+    NotificationFilter filter;
+    List<NotificationItem> items;
+    switch (state) {
+      case NotificationsLoaded():
+        filter = state.filter;
+        items = state.page.items;
+        break;
+      case NotificationsReadSaved():
+        filter = NotificationFilter.all;
+        items = state.page.items;
+        break;
+      default:
+        throw Exception('Unexpected state: ${state.runtimeType}');
+    }
 
     if (items.isEmpty) {
       return Center(
@@ -114,7 +126,7 @@ class _NotificationsView extends StatelessWidget {
         itemCount: items.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
-            return _FilterChips(cubit: cubit, currentFilter: loaded.filter);
+            return _FilterChips(cubit: cubit, currentFilter: filter);
           }
           final item = items[index - 1];
           return NotificationItemCard(

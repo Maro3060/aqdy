@@ -94,4 +94,13 @@ class SharedL10nAr extends SharedL10n {
 
   @override
   String get routeNotFound => 'هذه الصفحة غير موجودة.';
+
+  @override
+  String get connectionOffline => 'لا يوجد اتصال بالإنترنت';
+
+  @override
+  String get connectionServerDown => 'تعذّر الوصول إلى الخادم';
+
+  @override
+  String get connectionRetry => 'إعادة المحاولة';
 }

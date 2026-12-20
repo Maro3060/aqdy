@@ -1,10 +1,10 @@
-"""Monthly plan limits and usage. check_and_count is shared with chat (scan) and pdf (export)."""
+"""Monthly plan limits and usage. check_and_count is shared with chat (scan) and pdf (export), refund_use with chat."""
 
 from datetime import datetime, timezone
 from typing import Literal
 
 from flask import current_app
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.db import session
@@ -66,6 +66,21 @@ def check_and_count(user_id: str, kind: Kind) -> None:
     ).returning(column)
     if session.execute(stmt).first() is None:
         raise _limit_reached(kind)
+
+
+def refund_use(user_id: str, kind: Kind, period: str) -> None:
+    """Gives back one use of `kind` counted in `period` (YYYY-MM), never below 0. No usage row: does nothing.
+
+    Runs inside the caller's transaction and does not commit. The caller makes sure each use is refunded once.
+    """
+    if kind not in _COLUMNS:
+        raise ValueError(f"unknown kind: {kind!r}")
+    column = getattr(Usage, _COLUMNS[kind])
+    session.execute(
+        update(Usage)
+        .where(Usage.user_id == user_id, Usage.period == period, column > 0)
+        .values({column: column - 1})
+    )
 
 
 def _limit_reached(kind: str) -> ApiError:

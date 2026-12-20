@@ -8,20 +8,21 @@ import 'package:go_router/go_router.dart';
 /// The notifications screen inside the app shell. app.dart passes this to
 /// `AppRouter(shellRoutes: ...)`.
 ///
-/// `onOpenChat` is provided by the composition root: it marks the notification
+/// [onOpenChat] is provided by the composition root: it marks the notification
 /// read and opens the chat via `AppRoutes.chatFor(chatId)` without importing
 /// chat feature code.
-final List<RouteBase> notificationsRoutes = [
-  GoRoute(
-    path: AppRoutes.notifications,
-    builder: (context, state) => BlocProvider.value(
-      value: getIt<NotificationsCubit>(),
-      child: NotificationsPage(
-        onOpenChat: (chatId) {
-          // The composition root overrides this to navigate to the chat.
-          // Default: no-op; chat navigation is a shared route concern.
-        },
+List<RouteBase> notificationsRoutes({
+  required void Function(String chatId) onOpenChat,
+}) {
+  return [
+    GoRoute(
+      path: AppRoutes.notifications,
+      builder: (context, state) => BlocProvider.value(
+        value: getIt<NotificationsCubit>(),
+        child: NotificationsPage(
+          onOpenChat: onOpenChat,
+        ),
       ),
     ),
-  ),
-];
+  ];
+}

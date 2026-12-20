@@ -59,12 +59,13 @@ https://aqdy.onrender.com. It sleeps after 15 minutes idle; the first request th
 | Root directory | `backend` |
 | Build command | `pip install -r requirements.txt` |
 | Start command | `alembic upgrade head && gunicorn --bind 0.0.0.0:$PORT --timeout 120 --threads 8 "app:create_app()"` |
-| Environment | `PYTHON_VERSION`, `DATABASE_URL` (shared Supabase pooler), `FIREBASE_PROJECT_ID`, `GEMINI_API_KEY` |
+| Environment | `PYTHON_VERSION`, `DATABASE_URL` (shared Supabase pooler), `FIREBASE_PROJECT_ID`, `GEMINI_API_KEY`, `FIREBASE_CREDENTIALS` (path of the service-account JSON, added as a Render secret file: `/etc/secrets/<file>`; without it no push is sent), `REMINDERS_DISPATCH_SECRET` (optional: only for calling `POST /internal/reminders/dispatch` by hand or from an outside scheduler) |
 
 The start command applies new migrations on every deploy. `--threads 8` matters: each open job stream
 (`GET /v1/jobs/{id}/events`) holds a thread until the job ends, so a single-threaded worker would block
 every other request meanwhile. Jobs themselves run in a background thread of the web process
-(`JobRunner.start`). A restart or sleep kills running jobs and their temp files: the job stream reports
+(`JobRunner.start`). Due reminders are sent by a loop in another background thread, every 5 minutes
+(`start_dispatch_loop`); it sleeps with the service, so a reminder can go out late. A restart or sleep kills running jobs and their temp files: the job stream reports
 such a job (no change for 10 minutes) as `error` `internal`, and the user uploads again. gunicorn does not run on Windows; use
 `flask run` locally. Only the backend lead changes the service settings; ask them for the values.
 

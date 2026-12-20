@@ -31,9 +31,15 @@ class AppDrawer extends StatelessWidget {
   final VoidCallback? onSettings;
 
   /// Closes the drawer, then runs [onTap].
+  ///
+  /// [Navigator.maybePop] is asynchronous: it starts the close animation and
+  /// returns immediately, so [onTap] is deferred to the next frame with
+  /// [WidgetsBinding.instance.addPostFrameCallback]. Running the navigation
+  /// synchronously in the same frame mutates the route stack mid-pop and can
+  /// cause go_router to silently drop or misroute the navigation.
   void _select(BuildContext context, VoidCallback onTap) {
     Navigator.of(context).maybePop();
-    onTap();
+    WidgetsBinding.instance.addPostFrameCallback((_) => onTap());
   }
 
   @override

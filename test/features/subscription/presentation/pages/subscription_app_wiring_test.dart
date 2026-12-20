@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../helpers/fake_feature_dependencies.dart';
 import '../../../../helpers/memory_preferences_store.dart';
 import '../../../auth/helpers/fakes.dart';
 import '../../../settings/helpers/fakes.dart' as settings_fakes;
@@ -59,6 +60,7 @@ class _AppHarness {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    registerFakeFeatureDependencies(getIt);
     getIt
       ..registerSingleton<SettingsCubit>(settingsCubit)
       ..registerFactory(() => LoginCubit(SignIn(auth, FakeProfileRepository())))

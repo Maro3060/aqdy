@@ -3,6 +3,7 @@ import 'package:aqdy/features/auth/domain/auth_failure.dart';
 import 'package:aqdy/features/auth/domain/entities/auth_user.dart';
 import 'package:aqdy/features/auth/domain/repositories/auth_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 /// Maps a [FirebaseAuthException.code] to an [AuthErrorCode].
 AuthErrorCode mapFirebaseAuthCode(String code) => switch (code) {
@@ -22,12 +23,17 @@ AuthErrorCode mapFirebaseAuthCode(String code) => switch (code) {
   _ => AuthErrorCode.unknown,
 };
 
-/// [AuthRepository] on Firebase Auth. Google uses `signInWithProvider`, so no
-/// extra package is needed (a browser sheet instead of the native picker).
+/// [AuthRepository] on Firebase Auth. With a [GoogleSignIn], Google uses the
+/// native account picker; without one, `signInWithProvider` (a browser page).
 class FirebaseAuthRepository implements AuthRepository {
-  const FirebaseAuthRepository(this._auth);
+  FirebaseAuthRepository(this._auth, {GoogleSignIn? googleSignIn})
+    : _google = googleSignIn;
 
   final FirebaseAuth _auth;
+  final GoogleSignIn? _google;
+
+  /// The plugin must be initialized exactly once, before any other call.
+  late final Future<void>? _googleReady = _google?.initialize();
 
   @override
   AuthUser? get currentUser => switch (_auth.currentUser) {
@@ -63,8 +69,17 @@ class FirebaseAuthRepository implements AuthRepository {
   );
 
   @override
-  Future<Result<AuthUser>> signInWithGoogle() =>
-      _guard(() => _auth.signInWithProvider(GoogleAuthProvider()));
+  Future<Result<AuthUser>> signInWithGoogle() => _guard(() async {
+    final google = _google;
+    if (google == null) return _auth.signInWithProvider(GoogleAuthProvider());
+
+    await _googleReady;
+    final idToken = (await google.authenticate()).authentication.idToken;
+    if (idToken == null) throw StateError('No Google ID token.');
+    return _auth.signInWithCredential(
+      GoogleAuthProvider.credential(idToken: idToken),
+    );
+  });
 
   @override
   Future<Result<void>> sendPasswordReset({required String email}) async {
@@ -91,6 +106,14 @@ class FirebaseAuthRepository implements AuthRepository {
       return Result.success(_toAuthUser(user));
     } on FirebaseAuthException catch (e) {
       return Result.failure(AuthFailure(mapFirebaseAuthCode(e.code)));
+    } on GoogleSignInException catch (e) {
+      return Result.failure(
+        AuthFailure(
+          e.code == GoogleSignInExceptionCode.canceled
+              ? AuthErrorCode.cancelled
+              : AuthErrorCode.unknown,
+        ),
+      );
     } catch (_) {
       return const Result.failure(AuthFailure(AuthErrorCode.unknown));
     }

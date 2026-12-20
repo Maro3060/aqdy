@@ -198,3 +198,70 @@ def test_two_concurrent_calls_with_one_use_left_only_one_passes(settings, db_eng
             core_db.session.commit()
             core_db.session.remove()
         core_db.session.configure(bind=None)
+
+
+# --- refund_use --------------------------------------------------------------------------------------
+
+
+def test_refund_gives_back_one_use_of_that_kind_only(ctx):
+    _add_user(ctx)
+    for kind in ("scan", "scan", "export"):
+        limits.check_and_count("u1", kind)
+    limits.refund_use("u1", "scan", limits.current_period())
+    assert _usage(ctx) == (1, 1)
+    limits.refund_use("u1", "export", limits.current_period())
+    assert _usage(ctx) == (1, 0)
+
+
+def test_refund_never_goes_below_zero(ctx):
+    _add_user(ctx)
+    limits.check_and_count("u1", "scan")
+    limits.refund_use("u1", "scan", limits.current_period())
+    limits.refund_use("u1", "scan", limits.current_period())
+    assert _usage(ctx) == (0, 0)
+
+
+def test_refund_without_a_usage_row_does_nothing(ctx):
+    _add_user(ctx)
+    limits.refund_use("u1", "scan", limits.current_period())
+    assert _usage(ctx) is None
+
+
+def test_refund_changes_only_the_given_user_and_month(ctx):
+    _add_user(ctx)
+    _add_user(ctx, uid="u2")
+    ctx.execute(
+        text(
+            "insert into usage (user_id, period, scans) values"
+            " ('u1', '2026-11', 3), ('u1', '2026-12', 3), ('u2', '2026-11', 3)"
+        )
+    )
+    limits.refund_use("u1", "scan", "2026-11")
+    assert _usage(ctx, period="2026-11") == (2, 0)
+    assert _usage(ctx, period="2026-12") == (3, 0)
+    assert _usage(ctx, uid="u2", period="2026-11") == (3, 0)
+
+
+def test_refund_at_the_limit_allows_one_more_use(ctx):
+    _add_user(ctx)
+    for _ in range(5):
+        limits.check_and_count("u1", "export")
+    limits.refund_use("u1", "export", limits.current_period())
+    limits.check_and_count("u1", "export")
+    with pytest.raises(ApiError) as exc_info:
+        limits.check_and_count("u1", "export")
+    _assert_limit_error(exc_info)
+
+
+def test_refund_does_not_commit_so_a_caller_rollback_undoes_it(ctx):
+    _add_user(ctx)
+    limits.check_and_count("u1", "scan")
+    ctx.commit()  # kept (a savepoint inside the test's transaction)
+    limits.refund_use("u1", "scan", limits.current_period())
+    ctx.rollback()
+    assert _usage(ctx) == (1, 0)
+
+
+def test_refund_rejects_an_unknown_kind(ctx):
+    with pytest.raises(ValueError):
+        limits.refund_use("u1", "upload", limits.current_period())
