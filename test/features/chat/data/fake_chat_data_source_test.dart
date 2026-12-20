@@ -125,7 +125,8 @@ void main() {
 
     final done = events.last.data;
     expect(done['analysis_id'], isA<String>());
-    expect(done['message_id'], response['message_id']);
+    expect(done['message_id'], isA<String>());
+    expect(done['message_id'], isNot(response['message_id']));
   });
 
   test('a follow-up reuses the chat and streams answer events', () async {
@@ -201,5 +202,97 @@ void main() {
         isA<ServerException>().having((e) => e.statusCode, 'status', 413),
       ),
     );
+  });
+
+  group('fetchChat and fetchAnalysis', () {
+    test('a pending chat lists only the user message and the job id', () async {
+      final sent = await source.sendMessage(
+        chatId: null,
+        text: 'Review this lease',
+        attachments: const [pdfAttachment, imageAttachment],
+      );
+      final chatId = sent['chat_id'] as String;
+
+      final chat = await source.fetchChat(chatId);
+
+      expect(chat['chat_id'], chatId);
+      expect(chat['title'], isA<String>());
+      expect(chat['pending_job_id'], sent['job_id']);
+      final messages = chat['messages'] as List;
+      expect(messages, hasLength(1));
+      expect(messages.single, containsPair('role', 'user'));
+      expect(messages.single, containsPair('text', 'Review this lease'));
+      expect(messages.single, containsPair('file_count', 2));
+    });
+
+    test('a finished analysis is listed with its analysis id', () async {
+      final sent = await source.sendMessage(
+        chatId: null,
+        text: 'Review this lease',
+        attachments: const [pdfAttachment],
+      );
+      final chatId = sent['chat_id'] as String;
+      final jobId = sent['job_id'] as String;
+      final done = (await source.jobEvents(jobId).toList()).last;
+      final analysisId = done.data['analysis_id'] as String;
+
+      final chat = await source.fetchChat(chatId);
+
+      expect(chat['pending_job_id'], isNull);
+      final messages = chat['messages'] as List;
+      expect(messages, hasLength(2));
+      expect(messages[1], containsPair('kind', 'analysis'));
+      expect(messages[1], containsPair('analysis_id', analysisId));
+      expect((messages[1] as Map).containsKey('md'), isFalse);
+
+      final analysis = await source.fetchAnalysis(analysisId);
+      expect(analysis['analysis_id'], analysisId);
+      expect(analysis['chat_id'], chatId);
+      expect(analysis['risk_level'], 'danger');
+      expect(analysis['flagged_clauses'], isA<List>());
+      expect(analysis['key_dates'], isA<List>());
+      expect(analysis['explanation_md'], isA<String>());
+    });
+
+    test('a follow-up answer is stored as markdown', () async {
+      final first = await source.sendMessage(
+        chatId: null,
+        text: 'Review this',
+        attachments: const [pdfAttachment],
+      );
+      final chatId = first['chat_id'] as String;
+      await source.jobEvents(first['job_id'] as String).toList();
+
+      final second = await source.sendMessage(
+        chatId: chatId,
+        text: 'What about the deposit?',
+        attachments: const [],
+      );
+      await source.jobEvents(second['job_id'] as String).toList();
+
+      final chat = await source.fetchChat(chatId);
+      final messages = chat['messages'] as List;
+      expect(messages, hasLength(4));
+      expect(messages[3], containsPair('kind', 'follow_up'));
+      expect(messages[3], containsPair('role', 'assistant'));
+      expect((messages[3] as Map)['md'], isA<String>());
+      expect((messages[3] as Map)['md'], isNotEmpty);
+      expect(chat['pending_job_id'], isNull);
+    });
+
+    test('unknown chat and analysis ids fail with not_found', () async {
+      await expectLater(
+        source.fetchChat('missing'),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+      await expectLater(
+        source.fetchAnalysis('missing'),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+    });
   });
 }

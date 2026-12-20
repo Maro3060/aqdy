@@ -7,8 +7,10 @@ import 'package:aqdy/features/chat/data/datasources/chat_data_source.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_conversation.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
 
 /// Turns the raw endpoints and SSE events into domain results and events.
@@ -34,6 +36,105 @@ class ChatRepositoryImpl implements ChatRepository {
     } catch (error) {
       return Result.failure(ChatFailure(chatErrorCodeOf(_mapper.map(error))));
     }
+  }
+
+  @override
+  Future<Result<ChatConversation>> fetchChat(String chatId) async {
+    try {
+      final json = await _source.fetchChat(chatId);
+      return Result.success(await _toConversation(json));
+    } catch (error) {
+      return Result.failure(ChatFailure(chatErrorCodeOf(_mapper.map(error))));
+    }
+  }
+
+  Future<ChatConversation> _toConversation(Map<String, dynamic> json) async {
+    final chatId = _requiredString(json['chat_id']);
+    final title = _string(json['title']);
+    final rawMessages = json['messages'];
+    if (rawMessages is! List) {
+      throw const FormatException('Missing messages.');
+    }
+    final messages = <ChatMessage>[];
+    for (final entry in rawMessages) {
+      if (entry is! Map) {
+        throw const FormatException('Invalid message.');
+      }
+      messages.add(await _toMessage(entry.cast<String, dynamic>()));
+    }
+    final pendingJobId = _optionalString(json['pending_job_id']);
+    final last = messages.isEmpty ? null : messages.last;
+    return ChatConversation(
+      chatId: chatId,
+      title: title,
+      messages: List.unmodifiable(messages),
+      pendingJobId: pendingJobId,
+      pendingJobKind: pendingJobId == null
+          ? null
+          : last is UserMessage && last.fileCount > 0
+          ? ChatJobKind.analysis
+          : ChatJobKind.followUp,
+    );
+  }
+
+  Future<ChatMessage> _toMessage(Map<String, dynamic> json) async {
+    final id = _requiredString(json['message_id']);
+    final createdAt = _requiredDate(json['created_at']);
+    final role = _string(json['role']);
+    if (role == 'user') {
+      return UserMessage(
+        id: id,
+        createdAt: createdAt,
+        text: _optionalString(json['text']),
+        fileCount: _int(json['file_count']),
+      );
+    }
+    if (role != 'assistant') {
+      throw const FormatException('Unknown message role.');
+    }
+    final kind = _string(json['kind']);
+    if (kind == 'analysis') {
+      final analysisId = _optionalString(json['analysis_id']);
+      if (analysisId == null) {
+        // The analysis is still being produced; nothing stored yet.
+        return AnalysisMessage(id: id, createdAt: createdAt);
+      }
+      final analysis = await _source.fetchAnalysis(analysisId);
+      return AnalysisMessage(
+        id: id,
+        createdAt: createdAt,
+        draft: _toDraft(analysis),
+        isComplete: true,
+        analysisId: analysisId,
+      );
+    }
+    if (kind == 'follow_up') {
+      return FollowUpMessage(
+        id: id,
+        createdAt: createdAt,
+        markdown: _string(json['md']),
+        isComplete: true,
+      );
+    }
+    throw const FormatException('Unknown assistant message kind.');
+  }
+
+  static AnalysisDraft _toDraft(Map<String, dynamic> analysis) {
+    final rawClauses = analysis['flagged_clauses'];
+    final clauses = <FlaggedClause>[];
+    if (rawClauses is List) {
+      for (final entry in rawClauses) {
+        if (entry is Map) {
+          clauses.add(_parseClause(entry.cast<String, dynamic>()));
+        }
+      }
+    }
+    return AnalysisDraft(
+      risk: _parseRisk(analysis),
+      clauses: List.unmodifiable(clauses),
+      keyDates: _parseKeyDates(analysis['key_dates']),
+      explanationMd: _string(analysis['explanation_md']),
+    );
   }
 
   @override
@@ -191,6 +292,13 @@ class ChatRepositoryImpl implements ChatRepository {
 
   static String? _optionalString(Object? value) =>
       value is String && value.isNotEmpty ? value : null;
+
+  static int _int(Object? value) => value is num ? value.toInt() : 0;
+
+  static DateTime _requiredDate(Object? value) {
+    if (value is String) return DateTime.parse(value);
+    throw const FormatException('Missing required date.');
+  }
 
   static String _requiredString(Object? value) {
     if (value is String && value.isNotEmpty) return value;

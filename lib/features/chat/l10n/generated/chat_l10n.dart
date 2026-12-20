@@ -493,6 +493,12 @@ abstract class ChatL10n {
   /// In en, this message translates to:
   /// **'PDF saved'**
   String get exportPdfSaved;
+
+  /// File count card on a user message reopened from history, where only the number of attached files is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String filesCount(int count);
 }
 
 class _ChatL10nDelegate extends LocalizationsDelegate<ChatL10n> {
