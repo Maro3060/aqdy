@@ -244,6 +244,9 @@ class JobRunner:
             contract_type=data.get("contract_type"),
         )
         db.add(analysis)
+        title = data.get("contract_title")
+        if isinstance(title, str) and title.strip():
+            chat.title = title.strip()[:300]
         db.commit()
         db.refresh(analysis)
         cls.update_job_status(str(job.id), "completed")
