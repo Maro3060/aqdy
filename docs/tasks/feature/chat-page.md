@@ -104,8 +104,10 @@ Each step ends with: analyze + tests, tick here, commit, push.
       light + dark themes. Streaming intermediate frames are covered by cubit/widget tests.
       Real-backend E2E still waits on `android/app/google-services.json`, a reachable `BASE_URL`
       and the shell wiring below.
-- [ ] Final: definition of done (AGENTS.md section 11) — F1-F6 are merged in `develop` and the
-      preview flow is verified; real-backend E2E and the shell wiring remain outside this lane.
+- [x] Final: definition of done (AGENTS.md section 11) — F1-F6 are merged in `develop` (F6 via #82,
+      cleanup via #84, fake-job fix via #88) and the emulator preview flow is verified. Real-app E2E
+      is blocked on the protected shell wiring (issue #85) and the missing Firebase/backend config,
+      all outside this lane.
 
 ## Shared-code proposals
 
@@ -419,3 +421,7 @@ description.
   tests pass there). The AR preview run used a temporary locale fallback edit, reverted before
   commit. Real-backend E2E still waits on the shell wiring (#85), `google-services.json` and
   `backend/.env`.
+- 2026-12-20: PRs #84 and #88 merged into `develop`; PR #89 (history/notifications integration) and
+  #87 (S2 subscription) also merged. Tick the lane's Final: the chat lane's definition of done is
+  complete, while real-app `/chat/:id` E2E remains tracked by issue #85 (hh11909's protected shell
+  wiring) plus the real config files.

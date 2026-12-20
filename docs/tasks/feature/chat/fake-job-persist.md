@@ -31,7 +31,8 @@ None. Data-source ordering bug found while verifying the chat preview on the emu
 
 - [x] 1. Task file and failing test.
 - [x] 2. Move `_finishJob` / `_abortJob` before yielding the terminal `done` / `error` event.
-- [ ] Final: definition of done (AGENTS.md section 11) — local checks pass; push/PR await dev approval.
+- [x] Final: definition of done (AGENTS.md section 11) — local checks pass and PR #88 was merged
+      into `develop` (`b409334`).
 
 ## Shared-code proposals
 
@@ -53,3 +54,4 @@ None.
 - 2026-12-20: verified on the emulator preview (`Medium_Phone_API_37.0`): after the analysis
   finishes, Export PDF opens the system save dialog; SAVE writes a 654 B `%PDF-1.4` file and
   shows the "PDF saved" snackbar. Follow-up and analysis rendering still work.
+- 2026-12-20: PR #88 merged into `develop` (`b409334`); ticked Final.
