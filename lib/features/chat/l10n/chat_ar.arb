@@ -292,5 +292,14 @@
   "exportPdfSaved": "تم حفظ ملف PDF",
   "@exportPdfSaved": {
     "description": "Snackbar shown after the analysis PDF was saved to the device."
+  },
+  "filesCount": "{count, plural, =0{لا توجد ملفات} =1{ملف واحد} =2{ملفان} few{{count} ملفات} many{{count} ملفًا} other{{count} ملف}}",
+  "@filesCount": {
+    "description": "File count card on a user message reopened from history, where only the number of attached files is kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
