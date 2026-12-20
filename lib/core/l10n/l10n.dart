@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:aqdy/core/l10n/generated/shared_l10n.dart';
 import 'package:aqdy/features/auth/l10n/generated/auth_l10n.dart';
 import 'package:aqdy/features/chat/l10n/generated/chat_l10n.dart';
-import 'package:aqdy/features/notifications/l10n/generated/notifications_l10n.dart';
 import 'package:aqdy/features/history/l10n/generated/history_l10n.dart';
 import 'package:aqdy/features/notifications/l10n/generated/notifications_l10n.dart';
 import 'package:aqdy/features/reminders/l10n/generated/reminders_l10n.dart';
@@ -19,7 +18,6 @@ const List<LocalizationsDelegate<dynamic>> featureL10nDelegates = [
   SharedL10n.delegate,
   AuthL10n.delegate,
   ChatL10n.delegate,
-  NotificationsL10n.delegate,
   HistoryL10n.delegate,
   NotificationsL10n.delegate,
   RemindersL10n.delegate,
