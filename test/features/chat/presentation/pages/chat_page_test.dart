@@ -6,6 +6,7 @@ import 'package:aqdy/features/chat/domain/attachment_rules.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_conversation.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
@@ -717,6 +718,125 @@ void main() {
       expect(saver.calls, hasLength(1));
       expect(find.text('PDF saved'), findsNothing);
       expect(find.byType(ChatErrorCard), findsNothing);
+    });
+  });
+
+  group('reopen chat', () {
+    final savedAt = DateTime.utc(2026, 12, 17, 10);
+
+    ChatConversation savedChat({int fileCount = 2}) => ChatConversation(
+      chatId: 'chat-1',
+      title: 'Residential Lease',
+      messages: [
+        UserMessage(
+          id: 'msg-1',
+          createdAt: savedAt,
+          text: 'Review this lease',
+          fileCount: fileCount,
+        ),
+      ],
+    );
+
+    testWidgets('a reopened message shows one files-count card', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(Result.success(savedChat(fileCount: 2)));
+      final cubit = await pumpChat(tester, repository);
+
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+
+      expect(repository.fetchCalls, ['chat-1']);
+      expect(find.text('Review this lease'), findsOneWidget);
+      expect(find.text('2 files'), findsOneWidget);
+      expect(find.text('lease.pdf'), findsNothing);
+    });
+
+    testWidgets('a single reopened file uses the singular', (tester) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(Result.success(savedChat(fileCount: 1)));
+      final cubit = await pumpChat(tester, repository);
+
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 file'), findsOneWidget);
+    });
+
+    testWidgets('the files-count card is localized and RTL in Arabic', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(Result.success(savedChat(fileCount: 2)));
+      final cubit = await pumpChat(tester, repository, language: 'ar');
+
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+
+      expect(find.text('ملفان'), findsOneWidget);
+      final element = tester.element(find.text('ملفان'));
+      expect(Directionality.of(element), TextDirection.rtl);
+    });
+
+    testWidgets('shows the error card when opening fails with no messages', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.notFound)),
+      );
+      final cubit = await pumpChat(tester, repository);
+
+      await cubit.openChat('missing');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatErrorCard), findsOneWidget);
+      expect(find.text('This chat no longer exists'), findsOneWidget);
+    });
+
+    testWidgets('shows a skeleton while the saved chat loads', (tester) async {
+      final repository = FakeChatRepository();
+      repository.pendingFetch = Completer<Result<ChatConversation>>();
+      final cubit = await pumpChat(tester, repository);
+
+      final opening = cubit.openChat('chat-1');
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(ChatSkeletonBox), findsWidgets);
+      expect(find.text('Hello.'), findsNothing);
+
+      repository.pendingFetch!.complete(Result.success(savedChat()));
+      await opening;
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatSkeletonBox), findsNothing);
+      expect(find.text('Review this lease'), findsOneWidget);
+    });
+
+    testWidgets('a follow-up sent after reopening uses the saved chat id', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(Result.success(savedChat(fileCount: 1)));
+      repository.sendResults.add(const Result.success(followUpJob));
+      repository.streams[followUpJob.jobId] = Stream.fromIterable(const [
+        ChatAnswerEvent('Ask for an itemized list.'),
+        ChatDoneEvent(messageId: 'assistant-2'),
+      ]);
+      final cubit = await pumpChat(tester, repository);
+
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'What about the deposit?');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls.single['chatId'], 'chat-1');
+      expect(repository.calls.single['text'], 'What about the deposit?');
+      expect(find.text('Ask for an itemized list.'), findsWidgets);
     });
   });
 

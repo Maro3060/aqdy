@@ -10,6 +10,7 @@ import 'package:aqdy/features/chat/presentation/widgets/attachment_source_sheet.
 import 'package:aqdy/features/chat/presentation/widgets/chat_composer.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_empty_state.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
+import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
 import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
 import 'package:aqdy/features/chat/presentation/widgets/user_message_view.dart';
 import 'package:aqdy/shared/widgets/app_bottom_nav.dart';
@@ -170,7 +171,9 @@ class _ChatPageState extends State<ChatPage> {
           child: Column(
             children: [
               Expanded(
-                child: state.messages.isEmpty
+                child: state.isLoadingChat
+                    ? const _ChatLoadingSkeleton()
+                    : state.messages.isEmpty && state.errorCode == null
                     ? ChatEmptyState(onSuggestionTap: _fillComposer)
                     : ListView(
                         controller: _scrollController,
@@ -210,6 +213,28 @@ class _ChatPageState extends State<ChatPage> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Skeleton shown while a saved chat is loading from the server.
+class _ChatLoadingSkeleton extends StatelessWidget {
+  const _ChatLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+      children: const [
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: ChatSkeletonBox(width: 180, height: 44, radius: 16),
+        ),
+        SizedBox(height: 16),
+        ChatSkeletonBox(height: 120, radius: 16),
+        SizedBox(height: 16),
+        ChatSkeletonLines(lines: 4),
+      ],
     );
   }
 }

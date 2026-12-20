@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_conversation.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
@@ -62,9 +63,20 @@ class FakeAttachmentPicker implements AttachmentPicker {
 class FakeChatRepository implements ChatRepository {
   final sendResults = <Result<ChatJob>>[];
   final exportResults = <Result<Uint8List>>[];
+  final fetchResults = <Result<ChatConversation>>[];
   final streams = <String, Stream<ChatEvent>>{};
   final calls = <Map<String, Object?>>[];
   final exportCalls = <String>[];
+  final fetchCalls = <String>[];
+  Completer<Result<ChatConversation>>? pendingFetch;
+
+  @override
+  Future<Result<ChatConversation>> fetchChat(String chatId) async {
+    fetchCalls.add(chatId);
+    final pending = pendingFetch;
+    if (pending != null) return pending.future;
+    return fetchResults.removeAt(0);
+  }
 
   @override
   Future<Result<ChatJob>> sendMessage({

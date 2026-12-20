@@ -5,7 +5,9 @@ import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_conversation.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
@@ -284,6 +286,191 @@ void main() {
       await sending;
       expect(cubit.state.isBusy, isFalse);
     });
+  });
+
+  group('open chat', () {
+    final savedAt = DateTime.utc(2026, 12, 17, 10);
+    final savedConversation = ChatConversation(
+      chatId: 'chat-1',
+      title: 'Residential Lease',
+      messages: [
+        UserMessage(
+          id: 'msg-1',
+          createdAt: savedAt,
+          text: 'Review this lease',
+          fileCount: 2,
+        ),
+        AnalysisMessage(
+          id: 'msg-2',
+          createdAt: savedAt.add(const Duration(minutes: 1)),
+          draft: const AnalysisDraft(
+            risk: _risk,
+            clauses: [_clause],
+            keyDates: [
+              KeyDate(
+                label: 'Renewal',
+                date: '2027-06-30',
+                kind: KeyDateKind.renewal,
+              ),
+            ],
+            explanationMd: '## Summary\n\nOne sided.',
+          ),
+          isComplete: true,
+          analysisId: 'analysis-1',
+        ),
+        FollowUpMessage(
+          id: 'msg-4',
+          createdAt: savedAt.add(const Duration(minutes: 3)),
+          markdown: 'Ask for an itemized list.',
+          isComplete: true,
+        ),
+      ],
+    );
+
+    test('loads chat id, title and messages', () async {
+      repository.fetchResults.add(Result.success(savedConversation));
+
+      await cubit.openChat('chat-1');
+
+      expect(repository.fetchCalls, ['chat-1']);
+      expect(cubit.state.chatId, 'chat-1');
+      expect(cubit.state.title, 'Residential Lease');
+      expect(cubit.state.messages, savedConversation.messages);
+      expect(cubit.state.isLoadingChat, isFalse);
+      expect(cubit.state.isBusy, isFalse);
+      expect(cubit.state.errorCode, isNull);
+    });
+
+    test('a failed load sets the error code and clears loading', () async {
+      repository.fetchResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.notFound)),
+      );
+
+      await cubit.openChat('missing');
+
+      expect(cubit.state.chatId, isNull);
+      expect(cubit.state.messages, isEmpty);
+      expect(cubit.state.isLoadingChat, isFalse);
+      expect(cubit.state.errorCode, ChatErrorCode.notFound);
+    });
+
+    test('loading is ignored by send and reports isLoadingChat', () async {
+      repository.pendingFetch = Completer<Result<ChatConversation>>();
+
+      final opening = cubit.openChat('chat-1');
+      await pumpEventQueue();
+
+      expect(cubit.state.isLoadingChat, isTrue);
+      await cubit.send(text: 'Hello');
+      expect(repository.calls, isEmpty);
+      expect(cubit.state.messages, isEmpty);
+
+      repository.pendingFetch!.complete(Result.success(savedConversation));
+      await opening;
+
+      expect(cubit.state.isLoadingChat, isFalse);
+      expect(cubit.state.messages, hasLength(3));
+    });
+
+    test('resumes a pending follow-up job from its job id', () async {
+      final conversation = ChatConversation(
+        chatId: 'chat-1',
+        title: 'Residential Lease',
+        messages: [
+          UserMessage(
+            id: 'msg-3',
+            createdAt: savedAt,
+            text: 'What about the deposit?',
+            fileCount: 0,
+          ),
+        ],
+        pendingJobId: 'job-2',
+        pendingJobKind: ChatJobKind.followUp,
+      );
+      repository.fetchResults.add(Result.success(conversation));
+      repository.streams['job-2'] = Stream.fromIterable(const [
+        ChatAnswerEvent('Ask for '),
+        ChatAnswerEvent('an itemized list.'),
+        ChatDoneEvent(messageId: 'msg-4'),
+      ]);
+
+      await cubit.openChat('chat-1');
+
+      expect(cubit.state.isBusy, isFalse);
+      expect(cubit.state.errorCode, isNull);
+      expect(cubit.state.messages, hasLength(2));
+      expect(cubit.state.messages.first, conversation.messages.single);
+      final answer = cubit.state.messages.last as FollowUpMessage;
+      expect(answer.markdown, 'Ask for an itemized list.');
+      expect(answer.isComplete, isTrue);
+    });
+
+    test('resumes a pending analysis job into a complete analysis', () async {
+      final conversation = ChatConversation(
+        chatId: 'chat-1',
+        title: 'Residential Lease',
+        messages: [
+          UserMessage(
+            id: 'msg-1',
+            createdAt: savedAt,
+            text: 'Review this',
+            fileCount: 1,
+          ),
+        ],
+        pendingJobId: 'job-1',
+        pendingJobKind: ChatJobKind.analysis,
+      );
+      repository.fetchResults.add(Result.success(conversation));
+      repository.streams['job-1'] = Stream.fromIterable(const [
+        ChatRiskEvent(_risk),
+        ChatClauseEvent(_clause),
+        ChatKeyDatesEvent([]),
+        ChatExplanationEvent('## Summary'),
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'msg-2'),
+      ]);
+
+      await cubit.openChat('chat-1');
+
+      expect(cubit.state.messages, hasLength(2));
+      final analysis = cubit.state.messages.last as AnalysisMessage;
+      expect(analysis.isComplete, isTrue);
+      expect(analysis.analysisId, 'analysis-1');
+      expect(analysis.draft.risk, _risk);
+      expect(analysis.draft.clauses, [_clause]);
+      expect(analysis.draft.keyDates, isEmpty);
+      expect(analysis.draft.explanationMd, '## Summary');
+      expect(cubit.state.isBusy, isFalse);
+    });
+
+    test(
+      'a pending job error removes the placeholder and shows the code',
+      () async {
+        final conversation = ChatConversation(
+          chatId: 'chat-1',
+          title: 'Residential Lease',
+          messages: [
+            UserMessage(
+              id: 'msg-1',
+              createdAt: savedAt,
+              text: 'Review this',
+              fileCount: 1,
+            ),
+          ],
+          pendingJobId: 'job-1',
+          pendingJobKind: ChatJobKind.analysis,
+        );
+        repository.fetchResults.add(Result.success(conversation));
+        repository.streams['job-1'] = Stream.fromIterable(const [
+          ChatErrorEvent(ChatErrorCode.aiFailed),
+        ]);
+
+        await cubit.openChat('chat-1');
+
+        expect(cubit.state.messages, conversation.messages);
+        expect(cubit.state.isBusy, isFalse);
+        expect(cubit.state.errorCode, ChatErrorCode.aiFailed);
+      },
+    );
   });
 
   group('export pdf', () {

@@ -258,6 +258,92 @@ void main() {
     });
   });
 
+  group('fetchChat and fetchAnalysis', () {
+    test('gets the chat with the contract path and language header', () async {
+      const chat = {
+        'chat_id': 'chat-1',
+        'title': 'Lease',
+        'created_at': '2026-12-17T10:00:00Z',
+        'messages': <Object>[],
+        'pending_job_id': null,
+      };
+      handler = (_) async => _jsonResponse(chat);
+
+      final json = await source.fetchChat('chat 1');
+
+      expect(json, chat);
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.path, '/v1/chats/chat%201');
+      expect(request.responseType, ResponseType.plain);
+      expect(_header(request, 'accept-language'), 'ar');
+    });
+
+    test('gets a stored analysis by id', () async {
+      const analysis = {
+        'analysis_id': 'analysis-1',
+        'chat_id': 'chat-1',
+        'risk_level': 'danger',
+      };
+      handler = (_) async => _jsonResponse(analysis);
+
+      final json = await source.fetchAnalysis('analysis-1');
+
+      expect(json, analysis);
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.path, '/v1/analyses/analysis-1');
+      expect(_header(request, 'accept-language'), 'ar');
+    });
+
+    test('maps HTTP errors and network failures to core exceptions', () async {
+      handler = (_) async => _jsonResponse({
+        'error': {'code': 'not_found', 'message': 'x'},
+      }, 404);
+
+      await expectLater(
+        source.fetchChat('missing'),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+      await expectLater(
+        source.fetchAnalysis('missing'),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+
+      handler = (options) async => throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+      );
+      await expectLater(
+        source.fetchChat('chat-1'),
+        throwsA(isA<NetworkException>()),
+      );
+    });
+
+    test('rejects malformed response bodies', () async {
+      handler = (_) async => ResponseBody.fromString(
+        'not-json',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+
+      await expectLater(
+        source.fetchChat('chat-1'),
+        throwsA(isA<ServerException>()),
+      );
+      await expectLater(
+        source.fetchAnalysis('analysis-1'),
+        throwsA(isA<ServerException>()),
+      );
+    });
+  });
+
   group('exportAnalysisPdf', () {
     test('downloads PDF bytes with the contract headers', () async {
       handler = (_) async => _bytesResponse([37, 80, 68, 70]);

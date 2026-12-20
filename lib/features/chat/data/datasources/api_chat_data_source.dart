@@ -103,7 +103,7 @@ class ApiChatDataSource implements ChatDataSource {
           headers: {'Accept-Language': languageCode()},
         ),
       );
-      return _decodeCreated(response.data);
+      return _decodeObject(response.data);
     } on DioException catch (error) {
       throw _mapper.map(error);
     } on FormatException {
@@ -111,7 +111,32 @@ class ApiChatDataSource implements ChatDataSource {
     }
   }
 
-  static Map<String, dynamic> _decodeCreated(String? body) {
+  @override
+  Future<Map<String, dynamic>> fetchChat(String chatId) =>
+      _getObject('/v1/chats/${Uri.encodeComponent(chatId)}');
+
+  @override
+  Future<Map<String, dynamic>> fetchAnalysis(String analysisId) =>
+      _getObject('/v1/analyses/${Uri.encodeComponent(analysisId)}');
+
+  Future<Map<String, dynamic>> _getObject(String path) async {
+    try {
+      final response = await _dio.get<String>(
+        path,
+        options: Options(
+          responseType: ResponseType.plain,
+          headers: {'Accept-Language': languageCode()},
+        ),
+      );
+      return _decodeObject(response.data);
+    } on DioException catch (error) {
+      throw _mapper.map(error);
+    } on FormatException {
+      throw const ServerException('The server returned an invalid response.');
+    }
+  }
+
+  static Map<String, dynamic> _decodeObject(String? body) {
     if (body == null || body.isEmpty) {
       throw const ServerException('The server returned an invalid response.');
     }
