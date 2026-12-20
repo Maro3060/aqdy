@@ -97,12 +97,15 @@ Each step ends with: analyze + tests, tick here, commit, push.
       `chat_preview.dart` for device verification
 - [x] 8. Add `AppBottomNav` to `ChatPage` (Chat, History, Remind me, Settings) on dev request;
       ARB + generated l10n updated (`navChatLabel`) + widget tests
-- [ ] 7. Verify on emulator (EN + AR, light/dark, typing → streaming → done) — only the F6 reopen
-      states were checked (temporary preview entrypoint with a placeholder `google-services.json`,
-      removed afterwards). Full flow is blocked on `android/app/google-services.json`, a reachable
-      backend (`BASE_URL`) and the shell wiring below.
-- [ ] Final: definition of done (AGENTS.md section 11) — F1-F6 are merged in `develop`; step 7 is
-      still blocked outside this lane.
+- [x] 7. Verify on emulator (`Medium_Phone_API_37.0`, `chat_preview.dart` + fake source, temporary
+      placeholder `google-services.json`, removed afterwards): EN + AR (RTL) empty state, attach
+      menu + device picker, PDF attachment chip, send → analysis card, Export PDF via the system
+      save dialog (654 B `%PDF-1.4` file, "PDF saved"), follow-up question → Markdown answer, and
+      light + dark themes. Streaming intermediate frames are covered by cubit/widget tests.
+      Real-backend E2E still waits on `android/app/google-services.json`, a reachable `BASE_URL`
+      and the shell wiring below.
+- [ ] Final: definition of done (AGENTS.md section 11) — F1-F6 are merged in `develop` and the
+      preview flow is verified; real-backend E2E and the shell wiring remain outside this lane.
 
 ## Shared-code proposals
 
@@ -405,3 +408,14 @@ description.
   up. Not pushed.
 - 2026-12-20: refreshed step 7/Final notes and the `/chat/:id` observed issue after F6 merged
   (PR #82); fake count error aligned with the API in `feature/chat/fake-validation-cleanup`.
+- 2026-12-20: verified the chat preview on `Medium_Phone_API_37.0` using a temporary git-ignored
+  placeholder `android/app/google-services.json` (removed afterwards; the real config is still
+  needed for the app). EN and AR/RTL: empty state, attach menu + system picker, PDF chip, send →
+  analysis card, Export PDF → system save dialog → 654 B `%PDF-1.4` file + "PDF saved", follow-up
+  → Markdown answer. Light and dark themes both rendered (screenshot mean brightness ~236 light
+  vs ~31 dark). Found and fixed a fake-only bug: `ChatCubit` stops reading `jobEvents` at `done`,
+  so the fake's `_finishJob` after `yield` never ran and Export PDF returned 404; fixed with a
+  regression test on local branch `feature/chat/fake-job-persist` (`1e6f8e8`, not pushed; 123 chat
+  tests pass there). The AR preview run used a temporary locale fallback edit, reverted before
+  commit. Real-backend E2E still waits on the shell wiring (#85), `google-services.json` and
+  `backend/.env`.
