@@ -241,3 +241,29 @@ def test_both_calls_use_an_existing_model(monkeypatch, tmp_path):
         mock_client.models.generate_content.return_value = _response("answer")
         GeminiService().follow_up({}, [], "q")
     assert mock_client.models.generate_content.call_args.kwargs["model"] == "gemini-flash-latest"
+
+
+def test_analyze_contract_429_does_not_retry(monkeypatch, tmp_path, caplog):
+    import httpx
+    from google.genai import errors as genai_errors
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    pdf = tmp_path / "contract.pdf"
+    pdf.write_bytes(b"%PDF-1.4 test contract")
+    err_429 = genai_errors.ClientError(
+        429, httpx.Response(429, json={"error": {"message": "SECRET_QUOTA_MSG", "status": "RESOURCE_EXHAUSTED"}})
+    )
+
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+        mock_client.models.generate_content.side_effect = err_429
+
+        with caplog.at_level(logging.WARNING):
+            with pytest.raises(genai_errors.APIError) as exc_info:
+                GeminiService().analyze_contract([str(pdf)], "review this")
+
+    assert exc_info.value.code == 429
+    assert mock_client.models.generate_content.call_count == 1
+    assert "429" in caplog.text
+    assert "SECRET_QUOTA_MSG" not in caplog.text

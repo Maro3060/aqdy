@@ -4,6 +4,7 @@ import json
 import logging
 from typing import Optional
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 logger = logging.getLogger(__name__)
@@ -11,6 +12,10 @@ logger = logging.getLogger(__name__)
 # Per-call limit so a hung Gemini request fails the job (ai_failed) instead of hanging it forever.
 GEMINI_TIMEOUT_MS = 90_000
 GEMINI_MODEL = "gemini-flash-latest"
+
+
+def is_rate_limited(exc: Exception) -> bool:
+    return isinstance(exc, genai_errors.APIError) and exc.code == 429
 
 
 class GeminiService:
@@ -165,7 +170,10 @@ class GeminiService:
                 if attempt == 1:
                     raise ValueError("Validation failed after retry")
 
-            except Exception:
+            except Exception as exc:
+                if is_rate_limited(exc):
+                    logger.warning("Gemini analysis call failed: attempt=%d code=429", attempt + 1)
+                    raise
                 logger.warning("Gemini analysis call failed: attempt=%d code=GEN_API_ERR", attempt + 1)
                 if attempt == 1:
                     raise

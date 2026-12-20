@@ -8,10 +8,12 @@ from flask import current_app
 from sqlalchemy import select, update
 from werkzeug.datastructures import FileStorage
 
+from google.genai import errors as genai_errors
+
 from app.core.db import session as db
 from app.features.chat.models import Chat, Job, Message, Analysis
 from app.features.chat.services.notification_service import add_notification, send_to_user
-from app.features.chat.gemini_service import GeminiService
+from app.features.chat.gemini_service import GeminiService, is_rate_limited
 from app.features.me.models import User
 from app.features.me.services.limits import current_period, refund_use
 
@@ -33,6 +35,10 @@ def _push_message(notif_type: str, locale: str | None) -> dict[str, str]:
     texts = _PUSH_TEXT[notif_type]
     title, body = texts.get(locale or "", texts["en"])
     return {"title": title, "body": body}
+
+
+def _gemini_error_code(exc: Exception) -> str:
+    return "rate_limited" if is_rate_limited(exc) else "ai_failed"
 
 
 class JobRunner:
@@ -185,8 +191,10 @@ class JobRunner:
             markdown = gemini_service.follow_up(
                 analysis.data, chat_history, user_message.text or ""
             )
-        except Exception:
-            cls.update_job_status(str(job.id), "failed", "ai_failed")
+        except Exception as e:
+            status = e.code if isinstance(e, genai_errors.APIError) else None
+            logger.error("job %s: follow_up failed: %s status=%s", job.id, type(e).__name__, status)
+            cls.update_job_status(str(job.id), "failed", _gemini_error_code(e))
             return
 
         assistant = Message(
@@ -215,8 +223,10 @@ class JobRunner:
 
         try:
             data = gemini_service.analyze_contract(file_paths, user_message.text or "")
-        except Exception:
-            cls.update_job_status(str(job.id), "failed", "ai_failed")
+        except Exception as e:
+            status = e.code if isinstance(e, genai_errors.APIError) else None
+            logger.error("job %s: analysis failed: %s status=%s", job.id, type(e).__name__, status)
+            cls.update_job_status(str(job.id), "failed", _gemini_error_code(e))
             return
 
         # The assistant's analysis message: GET /v1/chats/{id} lists it with its analysis_id.
