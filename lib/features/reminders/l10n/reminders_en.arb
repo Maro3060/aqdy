@@ -1,0 +1,164 @@
+{
+  "@@locale": "en",
+  "screenTitle": "Remind me",
+  "@screenTitle": {
+    "description": "Title of the reminders screen and its drawer item."
+  },
+  "upcomingTab": "Upcoming",
+  "@upcomingTab": {
+    "description": "Tab showing reminders that have not been sent yet."
+  },
+  "pastTab": "Past",
+  "@pastTab": {
+    "description": "Tab showing reminders already sent."
+  },
+  "createReminderButton": "Create reminder",
+  "@createReminderButton": {
+    "description": "Floating button on the reminders screen and primary button of the create modal."
+  },
+  "statusSent": "Sent",
+  "@statusSent": {
+    "description": "Status pill on a reminder that has already been sent."
+  },
+  "statusDueNow": "Due now",
+  "@statusDueNow": {
+    "description": "Status pill on a reminder whose time has arrived while it waits to be dispatched."
+  },
+  "statusInDays": "{count, plural, =1{In 1 day} other{In {count} days}}",
+  "@statusInDays": {
+    "description": "Status pill on an upcoming reminder, counting whole days until it is due.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkedContractLabel": "Linked contract",
+  "@linkedContractLabel": {
+    "description": "Small label above the contract title in a reminder card."
+  },
+  "untitledContract": "Untitled contract",
+  "@untitledContract": {
+    "description": "Fallback contract title when a chat has no analysis title yet."
+  },
+  "moreOptionsTooltip": "More options",
+  "@moreOptionsTooltip": {
+    "description": "Accessibility label of the reminder card's kebab menu button."
+  },
+  "editAction": "Edit",
+  "@editAction": {
+    "description": "Menu item that opens the reminder in edit mode."
+  },
+  "deleteAction": "Delete",
+  "@deleteAction": {
+    "description": "Menu item and confirmation button that deletes a reminder."
+  },
+  "deleteDialogTitle": "Delete reminder?",
+  "@deleteDialogTitle": {
+    "description": "Title of the confirmation dialog before deleting a reminder."
+  },
+  "deleteDialogMessage": "This reminder will be deleted. This cannot be undone.",
+  "@deleteDialogMessage": {
+    "description": "Body of the confirmation dialog before deleting a reminder."
+  },
+  "cancelButton": "Cancel",
+  "@cancelButton": {
+    "description": "Button that cancels the delete dialog or closes the reminder modal."
+  },
+  "newReminderTitle": "New reminder",
+  "@newReminderTitle": {
+    "description": "Title of the modal when creating a reminder."
+  },
+  "editReminderTitle": "Edit reminder",
+  "@editReminderTitle": {
+    "description": "Title of the modal when editing a reminder."
+  },
+  "closeTooltip": "Close",
+  "@closeTooltip": {
+    "description": "Accessibility label of the modal's close button."
+  },
+  "reminderNameLabel": "Reminder name",
+  "@reminderNameLabel": {
+    "description": "Label above the reminder name field in the modal."
+  },
+  "reminderNameHint": "e.g. Renewal deadline",
+  "@reminderNameHint": {
+    "description": "Placeholder inside the reminder name field."
+  },
+  "selectContractLabel": "Select contract",
+  "@selectContractLabel": {
+    "description": "Label above the contract selector in the reminder modal."
+  },
+  "contractHint": "Pick a contract",
+  "@contractHint": {
+    "description": "Placeholder shown in the contract dropdown before one is chosen."
+  },
+  "contractLoading": "Loading contracts…",
+  "@contractLoading": {
+    "description": "Placeholder while the contract list loads in the reminder modal."
+  },
+  "contractsLoadError": "Couldn't load contracts",
+  "@contractsLoadError": {
+    "description": "Error shown when the contract list for the reminder modal fails to load."
+  },
+  "retryButton": "Try again",
+  "@retryButton": {
+    "description": "Button that retries the failed request on the reminders screen or modal."
+  },
+  "dateLabel": "Date",
+  "@dateLabel": {
+    "description": "Label above the date picker in the reminder modal."
+  },
+  "timeLabel": "Time",
+  "@timeLabel": {
+    "description": "Label above the time picker in the reminder modal."
+  },
+  "saveButton": "Save",
+  "@saveButton": {
+    "description": "Primary button of the reminder modal when editing."
+  },
+  "errorNameRequired": "Enter a reminder name",
+  "@errorNameRequired": {
+    "description": "Validation error when the reminder name is empty."
+  },
+  "errorNameTooLong": "Use 100 characters or fewer",
+  "@errorNameTooLong": {
+    "description": "Validation error when the reminder name is longer than 100 characters."
+  },
+  "errorContractRequired": "Choose a contract",
+  "@errorContractRequired": {
+    "description": "Validation error when no contract is selected for a new reminder."
+  },
+  "errorDateTimeNotFuture": "Choose a date and time in the future",
+  "@errorDateTimeNotFuture": {
+    "description": "Validation error when the chosen reminder date and time is not in the future."
+  },
+  "errorValidation": "Check the reminder details and try again",
+  "@errorValidation": {
+    "description": "Error message when the server rejects the reminder as invalid."
+  },
+  "errorNotFound": "The reminder or contract was not found",
+  "@errorNotFound": {
+    "description": "Error message when the reminder or its contract no longer exists."
+  },
+  "errorNetwork": "No connection. Check your internet and try again",
+  "@errorNetwork": {
+    "description": "Error message when the device is offline."
+  },
+  "errorGeneric": "Something went wrong. Try again",
+  "@errorGeneric": {
+    "description": "Generic error message for reminders."
+  },
+  "emptyUpcoming": "No upcoming reminders",
+  "@emptyUpcoming": {
+    "description": "Empty state of the Upcoming tab."
+  },
+  "emptyPast": "No past reminders",
+  "@emptyPast": {
+    "description": "Empty state of the Past tab."
+  },
+  "loadingLabel": "Loading reminders",
+  "@loadingLabel": {
+    "description": "Accessibility label of the loading spinner on the reminders screen."
+  }
+}
