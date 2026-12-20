@@ -12,9 +12,27 @@ from app.core.db import session as db
 from app.features.chat.models import Chat, Job, Message, Analysis
 from app.features.chat.services.notification_service import add_notification, send_to_user
 from app.features.chat.gemini_service import GeminiService
+from app.features.me.models import User
 from app.features.me.services.limits import current_period, refund_use
 
 logger = logging.getLogger(__name__)
+
+_PUSH_TEXT = {
+    "analysis_done": {
+        "en": ("Analysis complete", "Your contract analysis is ready."),
+        "ar": ("اكتمل التحليل", "تحليل عقدك جاهز."),
+    },
+    "analysis_failed": {
+        "en": ("Analysis failed", "We could not finish analyzing your contract."),
+        "ar": ("فشل التحليل", "تعذر إكمال تحليل عقدك."),
+    },
+}
+
+
+def _push_message(notif_type: str, locale: str | None) -> dict[str, str]:
+    texts = _PUSH_TEXT[notif_type]
+    title, body = texts.get(locale or "", texts["en"])
+    return {"title": title, "body": body}
 
 
 class JobRunner:
@@ -60,8 +78,15 @@ class JobRunner:
             # Notify user on completion or failure. The status is already saved: a failed push must not undo it.
             if status in ["completed", "failed"]:
                 try:
-                    notification_id = add_notification(job.user_id, "analysis_done" if status == "completed" else "analysis_failed", str(job.chat_id))
-                    send_to_user(job.user_id, {"chat_id": str(job.chat_id), "notification_id": notification_id})
+                    notif_type = "analysis_done" if status == "completed" else "analysis_failed"
+                    user = db.get(User, job.user_id)
+                    locale = user.locale if user else None
+                    notification_id = add_notification(job.user_id, notif_type, str(job.chat_id))
+                    send_to_user(
+                        job.user_id,
+                        {"chat_id": str(job.chat_id), "notification_id": notification_id},
+                        notification=_push_message(notif_type, locale),
+                    )
                 except Exception as e:
                     logger.error("job %s: notification failed: %s", job_id, type(e).__name__)
         elif job_id in cls._jobs:
