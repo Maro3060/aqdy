@@ -205,6 +205,24 @@ abstract class SharedL10n {
   /// In en, this message translates to:
   /// **'This page does not exist.'**
   String get routeNotFound;
+
+  /// Banner above every screen when the phone has no internet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection'**
+  String get connectionOffline;
+
+  /// Banner above every screen when the internet works but the app's server does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server'**
+  String get connectionServerDown;
+
+  /// Button in the connection banner that checks again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get connectionRetry;
 }
 
 class _SharedL10nDelegate extends LocalizationsDelegate<SharedL10n> {

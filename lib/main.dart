@@ -7,6 +7,7 @@ import 'package:aqdy/app.dart';
 import 'package:aqdy/bootstrap.dart';
 import 'package:aqdy/core/di/injection.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/core/network/connection_cubit.dart';
 import 'package:aqdy/core/theme/theme_mode_cubit.dart';
 import 'package:aqdy/features/auth/auth_session.dart';
 import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
@@ -17,6 +18,7 @@ Future<void> main() => bootstrap(
     localeCubit: getIt<LocaleCubit>(),
     authSession: getIt<AuthSession>(),
     themeModeCubit: getIt<ThemeModeCubit>(),
+    connectionCubit: getIt<ConnectionCubit>(),
     settingsCubit: getIt<SettingsCubit>(),
     subscriptionCubit: getIt<SubscriptionCubit>(),
   ),

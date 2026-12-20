@@ -88,4 +88,13 @@ class SharedL10nEn extends SharedL10n {
 
   @override
   String get routeNotFound => 'This page does not exist.';
+
+  @override
+  String get connectionOffline => 'No internet connection';
+
+  @override
+  String get connectionServerDown => 'Can\'t reach the server';
+
+  @override
+  String get connectionRetry => 'Retry';
 }
