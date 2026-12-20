@@ -1,4 +1,5 @@
 import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/core/error/failures.dart';
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/subscription/data/datasources/subscription_data_source.dart';
 import 'package:aqdy/features/subscription/domain/entities/subscription_plan.dart';
@@ -22,8 +23,12 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
     try {
       return Result.success(await call());
     } catch (e) {
+      final mapped = _mapper.map(e);
       return Result.failure(
-        SubscriptionFailure(subscriptionErrorCodeOf(_mapper.map(e))),
+        SubscriptionFailure(
+          subscriptionErrorCodeOf(mapped),
+          statusCode: mapped is ServerFailure ? mapped.statusCode : null,
+        ),
       );
     }
   }

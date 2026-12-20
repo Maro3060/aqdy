@@ -156,6 +156,34 @@ void main() {
     expect(find.byType(SubscriptionPage), findsNothing);
   });
 
+  testWidgets('system back closes an open drawer before leaving subscription', (
+    tester,
+  ) async {
+    final harness = _AppHarness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+
+    GoRouter.of(tester.element(find.byType(AppShell)))
+        .go(AppRoutes.subscription);
+    await tester.pumpAndSettle();
+    final scaffold = tester.state<ScaffoldState>(find.byType(Scaffold));
+    scaffold.openDrawer();
+    await tester.pumpAndSettle();
+    expect(scaffold.isDrawerOpen, isTrue);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubscriptionPage), findsOneWidget);
+    expect(scaffold.isDrawerOpen, isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(SubscriptionPage), findsNothing);
+  });
+
   testWidgets('leaving subscription mid-upgrade refreshes settings later', (
     tester,
   ) async {
@@ -182,6 +210,45 @@ void main() {
     expect(harness.settingsSource.calls.length, afterBack + 1);
     expect(harness.subscriptionCubit.state.plan?.isPro, isTrue);
   });
+
+  testWidgets(
+    'upgrade finishing during a language change keeps settings usable',
+    (tester) async {
+      final harness = _AppHarness();
+      addTearDown(harness.dispose);
+      final upgradeGate = harness.subscriptionSource.updateGate =
+          Completer<void>();
+      await harness.pump(tester);
+
+      GoRouter.of(tester.element(find.byType(AppShell))).go(AppRoutes.settings);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Manage plan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppPrimaryButton));
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+
+      final localeGate = harness.settingsSource.updateGate = Completer<void>();
+      await tester.tap(find.text('العربية'));
+      await tester.pump();
+      expect(harness.settingsCubit.state.isBusy, isTrue);
+
+      upgradeGate.complete();
+      await tester.pump();
+      expect(harness.localeCubit.state.languageCode, 'en');
+      expect(harness.settingsCubit.state.isBusy, isTrue);
+
+      localeGate.complete();
+      await tester.pumpAndSettle();
+
+      expect(harness.localeCubit.state, const Locale('ar'));
+      expect(harness.settingsCubit.state.isBusy, isFalse);
+      expect(harness.settingsCubit.state.profile?.locale, 'ar');
+    },
+  );
 
   testWidgets('upgrading refreshes the settings profile', (tester) async {
     final harness = _AppHarness();

@@ -267,4 +267,93 @@ void main() {
       expect(cubit.state.actionError, SubscriptionErrorCode.network);
     },
   );
+
+  test(
+    'load clears the old error once the server shows the target plan',
+    () async {
+      await cubit.load();
+      source
+        ..updateError = const NetworkException('offline')
+        ..getError = const NetworkException('offline')
+        ..persistUpdateBeforeError = true;
+
+      expect(await cubit.upgradePlan('pro'), isFalse);
+      expect(cubit.state.actionError, SubscriptionErrorCode.network);
+      expect(cubit.state.plan?.plan, PlanTier.standard);
+
+      source
+        ..updateError = null
+        ..getError = null;
+      await cubit.load();
+
+      expect(cubit.state.plan?.plan, PlanTier.pro);
+      expect(cubit.state.actionError, isNull);
+    },
+  );
+
+  test(
+    '5xx failure re-reads the plan and succeeds if the server saved it',
+    () async {
+      await cubit.load();
+      source
+        ..updateError = const ServerException('internal', statusCode: 500)
+        ..persistUpdateBeforeError = true;
+
+      final ok = await cubit.upgradePlan('pro');
+
+      expect(ok, isTrue);
+      expect(source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
+      expect(cubit.state.plan?.plan, PlanTier.pro);
+      expect(cubit.state.actionError, isNull);
+      expect(cubit.state.busyAction, isNull);
+    },
+  );
+
+  test(
+    '5xx failure keeps the unknown error when the re-read shows the old plan',
+    () async {
+      await cubit.load();
+      source.updateError = const ServerException(
+        'bad gateway',
+        statusCode: 502,
+      );
+
+      final ok = await cubit.upgradePlan('pro');
+
+      expect(ok, isFalse);
+      expect(source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
+      expect(cubit.state.plan?.plan, PlanTier.standard);
+      expect(cubit.state.actionError, SubscriptionErrorCode.unknown);
+      expect(cubit.state.busyAction, isNull);
+    },
+  );
+
+  test(
+    '5xx failure keeps the unknown error when the re-read also fails',
+    () async {
+      await cubit.load();
+      source
+        ..updateError = const ServerException('internal', statusCode: 500)
+        ..getError = const NetworkException('offline');
+
+      final ok = await cubit.upgradePlan('pro');
+
+      expect(ok, isFalse);
+      expect(source.calls, ['getPlan', 'upgradePlan:pro', 'getPlan']);
+      expect(cubit.state.actionError, SubscriptionErrorCode.unknown);
+      expect(cubit.state.busyAction, isNull);
+    },
+  );
+
+  test('4xx failure does not re-read the plan', () async {
+    await cubit.load();
+    source.updateError = const ServerException('bad request', statusCode: 400);
+
+    final ok = await cubit.upgradePlan('pro');
+
+    expect(ok, isFalse);
+    expect(source.calls, ['getPlan', 'upgradePlan:pro']);
+    expect(cubit.state.actionError, SubscriptionErrorCode.unknown);
+    expect(cubit.state.busyAction, isNull);
+  });
 }

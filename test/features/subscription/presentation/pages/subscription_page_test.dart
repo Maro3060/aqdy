@@ -228,6 +228,41 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('reopening after a saved dropped upgrade clears the old error', (
+    tester,
+  ) async {
+    harness = SubscriptionHarness();
+    await harness.pump(tester);
+
+    final gate = harness.source.updateGate = Completer<void>();
+    harness.source
+      ..updateError = const NetworkException('connection reset')
+      ..getError = const NetworkException('offline')
+      ..persistUpdateBeforeError = true;
+
+    await tester.tap(find.byType(AppPrimaryButton));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(harness.cubit.state.actionError, isNotNull);
+    expect(harness.cubit.state.plan?.isPro, isFalse);
+
+    harness.source
+      ..updateError = null
+      ..getError = null;
+    await harness.pump(tester);
+
+    expect(find.text('Switch to Standard'), findsOneWidget);
+    expect(
+      find.text('No connection. Check your internet and try again'),
+      findsNothing,
+    );
+    expect(harness.cubit.state.actionError, isNull);
+  });
+
   testWidgets('a dropped upgrade response reconciles to the saved Pro plan', (
     tester,
   ) async {

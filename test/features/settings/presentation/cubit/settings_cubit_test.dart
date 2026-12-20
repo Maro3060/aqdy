@@ -176,6 +176,41 @@ void main() {
     expect(cubit.state, const SettingsState());
   });
 
+  test('load waits for a pending locale update before re-reading', () async {
+    await cubit.load();
+    final gate = source.updateGate = Completer<void>();
+    final updating = cubit.updateLocale('ar');
+    expect(cubit.state.busyAction, SettingsAction.updateLocale);
+
+    final loading = cubit.load();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(source.calls, ['getMe', 'updateLocale:ar']);
+    expect(cubit.state.busyAction, SettingsAction.updateLocale);
+
+    source.updateGate = null;
+    gate.complete();
+    expect(await updating, isTrue);
+    await loading;
+
+    expect(source.calls, ['getMe', 'updateLocale:ar', 'getMe']);
+    expect(cubit.state.profile?.locale, 'ar');
+    expect(cubit.state.busyAction, isNull);
+    expect(cubit.state.status, SettingsStatus.loaded);
+  });
+
+  test('reset ignores a locale update that finishes afterwards', () async {
+    await cubit.load();
+    final gate = source.updateGate = Completer<void>();
+    final updating = cubit.updateLocale('ar');
+
+    cubit.reset();
+    gate.complete();
+
+    expect(await updating, isFalse);
+    expect(cubit.state, const SettingsState());
+  });
+
   test('signOut failure sets an action error', () async {
     await cubit.load();
     account.signOutError = StateError('boom');

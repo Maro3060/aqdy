@@ -1,3 +1,4 @@
+import 'package:aqdy/core/error/failures.dart';
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:aqdy/features/subscription/domain/repositories/subscription_repository.dart';
@@ -21,6 +22,10 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   /// The running upgrade, if any; [load] waits for it before re-reading.
   Future<bool>? _pendingUpgrade;
 
+  /// The plan a failed upgrade was trying to reach, until a later load shows
+  /// it is current. Used to clear an old error once the server caught up.
+  PlanTier? _unconfirmedTarget;
+
   /// `GET /v1/me`.
   Future<void> load() async {
     final session = _sessionGeneration;
@@ -43,11 +48,14 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
     }
     switch (result) {
       case Success(:final value):
+        final reachedTarget = _unconfirmedTarget == value.plan;
+        if (reachedTarget) _unconfirmedTarget = null;
         emit(
           state.copyWith(
             status: SubscriptionStatus.loaded,
             plan: value,
             clearLoadError: true,
+            clearActionError: reachedTarget,
           ),
         );
       case ResultFailure(:final failure):
@@ -67,6 +75,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
     _sessionGeneration++;
     _loadGeneration++;
     _pendingUpgrade = null;
+    _unconfirmedTarget = null;
     if (state != const SubscriptionState()) emit(const SubscriptionState());
   }
 
@@ -88,6 +97,8 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
 
   Future<bool> _performUpgrade(String plan) async {
     final session = _sessionGeneration;
+    final target = _targetTier(plan);
+    _unconfirmedTarget = null;
     emit(
       state.copyWith(
         busyAction: SubscriptionAction.upgradePlan,
@@ -98,43 +109,57 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
     if (isClosed || session != _sessionGeneration) return false;
     switch (result) {
       case Success(:final value):
+        _unconfirmedTarget = null;
         emit(state.copyWith(plan: value, clearBusyAction: true));
         return true;
       case ResultFailure(:final failure):
         final code = subscriptionErrorCodeOf(failure);
-        if (code == SubscriptionErrorCode.network) {
-          return _reconcileAfterNetworkFailure(plan, session);
+        if (_isReconcilable(failure)) {
+          return _reconcileAfterFailure(plan, session, code);
         }
+        _unconfirmedTarget = target;
         emit(state.copyWith(actionError: code, clearBusyAction: true));
         return false;
     }
   }
 
-  Future<bool> _reconcileAfterNetworkFailure(String plan, int session) async {
+  Future<bool> _reconcileAfterFailure(
+    String plan,
+    int session,
+    SubscriptionErrorCode code,
+  ) async {
+    final target = _targetTier(plan);
     final result = await _repository.getPlan();
     if (isClosed || session != _sessionGeneration) return false;
     switch (result) {
       case Success(:final value):
-        final reachedTarget = _targetTier(plan) == value.plan;
+        final reachedTarget = target == value.plan;
+        _unconfirmedTarget = reachedTarget ? null : target;
         emit(
           state.copyWith(
             plan: value,
             clearBusyAction: true,
-            actionError: reachedTarget ? null : SubscriptionErrorCode.network,
+            actionError: reachedTarget ? null : code,
             clearActionError: reachedTarget,
           ),
         );
         return reachedTarget;
       case ResultFailure():
-        emit(
-          state.copyWith(
-            actionError: SubscriptionErrorCode.network,
-            clearBusyAction: true,
-          ),
-        );
+        _unconfirmedTarget = target;
+        emit(state.copyWith(actionError: code, clearBusyAction: true));
         return false;
     }
   }
+
+  /// Whether a failed upgrade may still have been saved by the server, so the
+  /// plan should be re-read: a lost connection or a late 5xx response.
+  bool _isReconcilable(Failure failure) => switch (failure) {
+    SubscriptionFailure(:final code, :final statusCode) =>
+      code == SubscriptionErrorCode.network ||
+          (statusCode != null && statusCode >= 500 && statusCode < 600),
+    NetworkFailure() => true,
+    _ => false,
+  };
 
   PlanTier _targetTier(String plan) =>
       plan == 'pro' ? PlanTier.pro : PlanTier.standard;

@@ -6,6 +6,7 @@ import 'package:aqdy/features/subscription/domain/subscription_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fakes.dart';
+
 void main() {
   late FakeSubscriptionDataSource source;
   late SubscriptionRepositoryImpl repository;
@@ -59,6 +60,17 @@ void main() {
     expect(
       failureOf(result),
       const SubscriptionFailure(SubscriptionErrorCode.unknown),
+    );
+  });
+
+  test('upgradePlan keeps the server status for 5xx errors', () async {
+    source.updateError = const ServerException('internal', statusCode: 500);
+
+    final result = await repository.upgradePlan('pro');
+
+    expect(
+      failureOf(result),
+      const SubscriptionFailure(SubscriptionErrorCode.unknown, statusCode: 500),
     );
   });
 }
