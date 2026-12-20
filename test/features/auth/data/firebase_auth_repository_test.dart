@@ -4,6 +4,7 @@ import 'package:aqdy/features/auth/domain/auth_failure.dart';
 import 'package:aqdy/features/auth/domain/entities/auth_user.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class _FakeUser extends Fake implements User {
   _FakeUser(this.uid, this.email, this.displayName);
@@ -28,6 +29,7 @@ class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
   User? user = _FakeUser('uid-1', 'user@example.com', 'Sara Ali');
   final calls = <String>[];
   AuthProvider? provider;
+  AuthCredential? credential;
 
   Future<UserCredential> _answer() async {
     if (error != null) throw error!;
@@ -60,6 +62,13 @@ class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
   }
 
   @override
+  Future<UserCredential> signInWithCredential(AuthCredential credential) {
+    this.credential = credential;
+    calls.add('credential');
+    return _answer();
+  }
+
+  @override
   Future<void> sendPasswordResetEmail({
     required String email,
     ActionCodeSettings? actionCodeSettings,
@@ -73,6 +82,40 @@ class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
 
   @override
   User? get currentUser => user;
+}
+
+class _FakeGoogleAccount extends Fake implements GoogleSignInAccount {
+  _FakeGoogleAccount(this.idToken);
+
+  final String? idToken;
+
+  @override
+  GoogleSignInAuthentication get authentication =>
+      GoogleSignInAuthentication(idToken: idToken);
+}
+
+class _FakeGoogleSignIn extends Fake implements GoogleSignIn {
+  GoogleSignInExceptionCode? error;
+  String? idToken = 'google-id-token';
+  int initialized = 0;
+
+  @override
+  Future<void> initialize({
+    String? clientId,
+    String? serverClientId,
+    String? nonce,
+    String? hostedDomain,
+  }) async {
+    initialized++;
+  }
+
+  @override
+  Future<GoogleSignInAccount> authenticate({
+    List<String> scopeHint = const <String>[],
+  }) async {
+    if (error != null) throw GoogleSignInException(code: error!);
+    return _FakeGoogleAccount(idToken);
+  }
 }
 
 void main() {
@@ -134,7 +177,63 @@ void main() {
     expect(result, const Result.success(expectedUser));
   });
 
-  test('signInWithGoogle uses the Google provider', () async {
+  group('signInWithGoogle with the native picker', () {
+    late _FakeGoogleSignIn google;
+
+    setUp(() {
+      google = _FakeGoogleSignIn();
+      repository = FirebaseAuthRepository(firebase, googleSignIn: google);
+    });
+
+    test('signs in to Firebase with the Google ID token, no browser', () async {
+      final result = await repository.signInWithGoogle();
+
+      expect(firebase.calls, ['credential']);
+      expect(
+        (firebase.credential! as OAuthCredential).idToken,
+        'google-id-token',
+      );
+      expect(result, const Result.success(expectedUser));
+    });
+
+    test('initializes the plugin only once', () async {
+      await repository.signInWithGoogle();
+      await repository.signInWithGoogle();
+
+      expect(google.initialized, 1);
+    });
+
+    test('a closed picker is cancelled, not an error', () async {
+      google.error = GoogleSignInExceptionCode.canceled;
+
+      expect(
+        await repository.signInWithGoogle(),
+        const Result<AuthUser>.failure(AuthFailure(AuthErrorCode.cancelled)),
+      );
+      expect(firebase.calls, isEmpty);
+    });
+
+    test('any other picker error is unknown', () async {
+      google.error = GoogleSignInExceptionCode.clientConfigurationError;
+
+      expect(
+        await repository.signInWithGoogle(),
+        const Result<AuthUser>.failure(AuthFailure(AuthErrorCode.unknown)),
+      );
+    });
+
+    test('a missing ID token is unknown', () async {
+      google.idToken = null;
+
+      expect(
+        await repository.signInWithGoogle(),
+        const Result<AuthUser>.failure(AuthFailure(AuthErrorCode.unknown)),
+      );
+      expect(firebase.calls, isEmpty);
+    });
+  });
+
+  test('signInWithGoogle without the picker uses the provider', () async {
     final result = await repository.signInWithGoogle();
 
     expect(firebase.provider, isA<GoogleAuthProvider>());

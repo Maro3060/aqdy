@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
 import 'package:aqdy/features/auth/auth_session.dart';
@@ -15,13 +17,18 @@ import 'package:aqdy/features/auth/presentation/cubit/password_reset_cubit.dart'
 import 'package:aqdy/features/auth/presentation/cubit/sign_up_cubit.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 /// Registers the auth feature. Called from bootstrap.dart after the core
 /// dependencies.
 void registerAuthDependencies(GetIt getIt) {
   getIt
     ..registerLazySingleton<AuthRepository>(
-      () => FirebaseAuthRepository(FirebaseAuth.instance),
+      () => FirebaseAuthRepository(
+        FirebaseAuth.instance,
+        // iOS has no URL scheme for the native picker yet.
+        googleSignIn: Platform.isAndroid ? GoogleSignIn.instance : null,
+      ),
     )
     ..registerLazySingleton(() => AuthSession(getIt()))
     // The real GET/PUT /v1/me when the app has a BASE_URL; without one
