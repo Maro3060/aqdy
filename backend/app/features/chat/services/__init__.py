@@ -10,8 +10,9 @@ from werkzeug.datastructures import FileStorage
 
 from app.core.db import session as db
 from app.features.chat.models import Chat, Job, Message, Analysis
-from app.features.chat.services.notification_service import add_notification, send_to_user
+from app.features.chat.services.notification_service import add_notification, refund_use, send_to_user
 from app.features.chat.gemini_service import GeminiService
+from app.features.me.services.limits import current_period
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,21 @@ class JobRunner:
     def update_job_status(cls, job_id: str, status: str, error_code: str = None):
         job = db.get(Job, job_id)
         if job:
+            if status in ("completed", "failed"):
+                # Transition atomically so a job only ends once (no double refund, no completed -> failed).
+                updated = db.execute(
+                    update(Job)
+                    .where(Job.id == job.id, Job.status.in_(("queued", "running")))
+                    .values(status=status, error_code=error_code)
+                ).rowcount
+                if updated != 1:
+                    db.rollback()
+                    return
+                if status == "failed" and job.kind == "analysis":
+                    created_at = job.created_at
+                    if created_at is not None and created_at.tzinfo is None:
+                        created_at = created_at.replace(tzinfo=timezone.utc)
+                    refund_use(job.user_id, "scan", current_period(created_at))
             job.status = status
             job.error_code = error_code
             db.commit()
