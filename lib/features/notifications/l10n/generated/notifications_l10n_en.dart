@@ -23,6 +23,11 @@ class NotificationsL10nEn extends NotificationsL10n {
   }
 
   @override
+  String notificationReminderDueBody(String title) {
+    return 'Your reminder \"$title\" is due.';
+  }
+
+  @override
   String get notificationFailedGeneric => 'Analysis failed';
 
   @override

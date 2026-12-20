@@ -21,6 +21,15 @@
       }
     }
   },
+  "notificationReminderDueBody": "Your reminder \"{title}\" is due.",
+  "@notificationReminderDueBody": {
+    "description": "Body line for reminder_due notifications with the reminder name.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "notificationFailedGeneric": "Analysis failed",
   "@notificationFailedGeneric": {
     "description": "Generic body text for analysis_failed notifications (no title)."
