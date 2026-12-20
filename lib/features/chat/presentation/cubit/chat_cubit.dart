@@ -2,6 +2,7 @@ import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/chat/domain/attachment_rules.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/entities/chat_conversation.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
@@ -59,10 +60,64 @@ class ChatCubit extends Cubit<ChatState> {
     emit(state.copyWith(pendingAttachments: next, composerIssue: null));
   }
 
+  /// Loads a saved chat from the server, then follows its pending job stream
+  /// when one is still running. Ignored while busy or already loading.
+  Future<void> openChat(String chatId) async {
+    if (state.isBusy || state.isLoadingChat) return;
+    emit(state.copyWith(isLoadingChat: true, errorCode: null));
+
+    final result = await _repository.fetchChat(chatId);
+    if (isClosed) return;
+
+    final ChatConversation conversation;
+    switch (result) {
+      case Success(:final value):
+        conversation = value;
+      case ResultFailure(:final failure):
+        emit(
+          state.copyWith(
+            isLoadingChat: false,
+            errorCode: chatErrorCodeOf(failure),
+          ),
+        );
+        return;
+    }
+
+    emit(
+      state.copyWith(
+        chatId: conversation.chatId,
+        title: conversation.title,
+        messages: conversation.messages,
+        isLoadingChat: false,
+        errorCode: null,
+      ),
+    );
+
+    final pendingJobId = conversation.pendingJobId;
+    if (pendingJobId == null) return;
+
+    final assistantId = _nextLocalId();
+    final ChatMessage assistant = switch (conversation.pendingJobKind ??
+        ChatJobKind.followUp) {
+      ChatJobKind.analysis => AnalysisMessage(
+        id: assistantId,
+        createdAt: _now(),
+      ),
+      ChatJobKind.followUp => FollowUpMessage(
+        id: assistantId,
+        createdAt: _now(),
+      ),
+    };
+    emit(
+      state.copyWith(messages: [...state.messages, assistant], isBusy: true),
+    );
+    await _followJob(assistantId: assistantId, jobId: pendingJobId);
+  }
+
   /// Sends [text] with the pending files, then follows the job stream until
   /// `done` or `error`. Ignored while busy or when there is nothing to send.
   Future<void> send({required String text}) async {
-    if (state.isBusy) return;
+    if (state.isBusy || state.isLoadingChat) return;
     final trimmed = text.trim();
     final attachments = List<ChatAttachment>.unmodifiable(
       state.pendingAttachments,
@@ -126,7 +181,15 @@ class ChatCubit extends Cubit<ChatState> {
       ),
     );
 
-    await for (final event in _repository.jobEvents(job.jobId)) {
+    await _followJob(assistantId: assistantId, jobId: job.jobId);
+  }
+
+  /// Streams job events into the placeholder message until `done` or `error`.
+  Future<void> _followJob({
+    required String assistantId,
+    required String jobId,
+  }) async {
+    await for (final event in _repository.jobEvents(jobId)) {
       if (isClosed) return;
       switch (event) {
         case ChatRiskEvent(:final risk):

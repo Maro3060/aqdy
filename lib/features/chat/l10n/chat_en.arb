@@ -292,5 +292,14 @@
   "exportPdfSaved": "PDF saved",
   "@exportPdfSaved": {
     "description": "Snackbar shown after the analysis PDF was saved to the device."
+  },
+  "filesCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@filesCount": {
+    "description": "File count card on a user message reopened from history, where only the number of attached files is kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

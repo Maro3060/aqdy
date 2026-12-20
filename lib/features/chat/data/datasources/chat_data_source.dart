@@ -12,6 +12,13 @@ abstract interface class ChatDataSource {
     required List<ChatAttachment> attachments,
   });
 
+  /// `GET /v1/chats/{chat_id}`: the chat with its messages and
+  /// `pending_job_id`.
+  Future<Map<String, dynamic>> fetchChat(String chatId);
+
+  /// `GET /v1/analyses/{analysis_id}`: the stored analysis JSON.
+  Future<Map<String, dynamic>> fetchAnalysis(String analysisId);
+
   /// `GET /v1/jobs/{job_id}/events`. The stream ends after `done` or `error`.
   Stream<SseEvent> jobEvents(String jobId);
 

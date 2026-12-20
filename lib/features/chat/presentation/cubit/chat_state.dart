@@ -17,8 +17,10 @@ const _unset = Object();
 sealed class ChatState extends Equatable {
   const ChatState({
     this.chatId,
+    this.title,
     this.messages = const [],
     this.pendingAttachments = const [],
+    this.isLoadingChat = false,
     this.isBusy = false,
     this.isExportingPdf = false,
     this.composerIssue,
@@ -28,10 +30,16 @@ sealed class ChatState extends Equatable {
   /// The open chat, or null before the first message succeeds.
   final String? chatId;
 
+  /// Contract title of a reopened chat; null for a new chat.
+  final String? title;
+
   final List<ChatMessage> messages;
 
   /// Files picked for the next message, not sent yet.
   final List<ChatAttachment> pendingAttachments;
+
+  /// True while a saved chat is being loaded for reopening.
+  final bool isLoadingChat;
 
   /// True while a send request or its event stream runs.
   final bool isBusy;
@@ -42,13 +50,15 @@ sealed class ChatState extends Equatable {
   /// Validation message above the input bar, if any.
   final ComposerIssue? composerIssue;
 
-  /// Error of the last send, job or export, shown as a card after the messages.
+  /// Error of the last open, send, job or export, shown as a card.
   final ChatErrorCode? errorCode;
 
   ChatConversationState copyWith({
     String? chatId,
+    String? title,
     List<ChatMessage>? messages,
     List<ChatAttachment>? pendingAttachments,
+    bool? isLoadingChat,
     bool? isBusy,
     bool? isExportingPdf,
     Object? composerIssue = _unset,
@@ -56,8 +66,10 @@ sealed class ChatState extends Equatable {
   }) {
     return ChatConversationState(
       chatId: chatId ?? this.chatId,
+      title: title ?? this.title,
       messages: messages ?? this.messages,
       pendingAttachments: pendingAttachments ?? this.pendingAttachments,
+      isLoadingChat: isLoadingChat ?? this.isLoadingChat,
       isBusy: isBusy ?? this.isBusy,
       isExportingPdf: isExportingPdf ?? this.isExportingPdf,
       composerIssue: identical(composerIssue, _unset)
@@ -72,8 +84,10 @@ sealed class ChatState extends Equatable {
   @override
   List<Object?> get props => [
     chatId,
+    title,
     messages,
     pendingAttachments,
+    isLoadingChat,
     isBusy,
     isExportingPdf,
     composerIssue,
@@ -86,8 +100,10 @@ sealed class ChatState extends Equatable {
 final class ChatConversationState extends ChatState {
   const ChatConversationState({
     super.chatId,
+    super.title,
     super.messages,
     super.pendingAttachments,
+    super.isLoadingChat,
     super.isBusy,
     super.isExportingPdf,
     super.composerIssue,
