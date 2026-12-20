@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import uuid
 from unittest.mock import patch, MagicMock
 
@@ -6,7 +7,8 @@ from app.features.chat.models import Job, Chat, Message, Analysis
 
 
 def _make_job(job_id="job-1", kind="follow_up", file_paths=None,
-              user_id="user-1", chat_id="chat-1", message_id="msg-1"):
+              user_id="user-1", chat_id="chat-1", message_id="msg-1",
+              created_at=None):
     job = MagicMock()
     job.id = job_id
     job.kind = kind
@@ -15,6 +17,7 @@ def _make_job(job_id="job-1", kind="follow_up", file_paths=None,
     job.user_id = user_id
     job.chat_id = chat_id
     job.message_id = message_id
+    job.created_at = created_at or datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc)
     return job
 
 
@@ -202,7 +205,8 @@ def test_run_job_analysis_gemini_fails():
     user_message.id = message_id
     user_message.text = "Analyze this contract"
 
-    with patch("app.features.chat.services.db") as mock_db:
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use"):
         chat = MagicMock()
         chat.id = chat_id
         _mock_db(mock_db, job, chat=chat, user_message=user_message)
@@ -232,6 +236,7 @@ def test_run_job_analysis_save_fails_marks_failed_and_cleans_files():
     mock_gs.analyze_contract.return_value = {"risk_level": "safe", "contract_type": "other"}
 
     with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use"), \
          patch("app.features.chat.services.FilesService.cleanup_file") as cleanup:
         _mock_db(mock_db, job, chat=MagicMock(), user_message=user_message)
         # Commit 1 is the claim; commit 2 (the Analysis row) fails, e.g. a DataError.
@@ -351,3 +356,107 @@ def test_worker_imports_job():
     import worker
 
     assert worker.Job is Job
+
+
+def test_failed_analysis_refunds_scan_once():
+    job = _make_job(str(uuid.uuid4()), kind="analysis", user_id="user-42",
+                    created_at=datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc))
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job)
+        JobRunner.update_job_status(str(job.id), "failed", "ai_failed")
+
+    refund.assert_called_once_with("user-42", "scan", "2026-12")
+    assert job.status == "failed"
+    assert job.error_code == "ai_failed"
+    mock_db.commit.assert_called_once()
+
+
+def test_completed_analysis_does_not_refund():
+    job = _make_job(str(uuid.uuid4()), kind="analysis")
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job)
+        JobRunner.update_job_status(str(job.id), "completed")
+
+    refund.assert_not_called()
+    assert job.status == "completed"
+
+
+def test_failing_already_ended_job_does_not_refund_or_notify():
+    job = _make_job(str(uuid.uuid4()), kind="analysis")
+    job.status = "failed"
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification") as add_notif, \
+         patch("app.features.chat.services.send_to_user") as send:
+        _mock_db(mock_db, job)
+        mock_db.execute.return_value.rowcount = 0
+        JobRunner.update_job_status(str(job.id), "failed", "internal")
+
+    refund.assert_not_called()
+    add_notif.assert_not_called()
+    send.assert_not_called()
+
+
+def test_failed_follow_up_does_not_refund():
+    job = _make_job(str(uuid.uuid4()), kind="follow_up")
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job)
+        JobRunner.update_job_status(str(job.id), "failed", "ai_failed")
+
+    refund.assert_not_called()
+    assert job.status == "failed"
+
+
+def test_fail_if_stale_analysis_refunds_once():
+    job = _make_job(str(uuid.uuid4()), kind="analysis", user_id="user-7",
+                    created_at=datetime(2026, 11, 30, 23, 55, tzinfo=timezone.utc))
+    job.status = "running"
+    job.updated_at = datetime.now(timezone.utc) - JobRunner.STALE_AFTER - timedelta(seconds=1)
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job)
+        assert JobRunner.fail_if_stale(job) is True
+
+    refund.assert_called_once_with("user-7", "scan", "2026-11")
+    assert job.status == "failed"
+    assert job.error_code == "internal"
+
+
+def test_failed_analysis_refunds_created_month_not_current():
+    # Naive timestamp should also be treated as UTC.
+    job = _make_job(str(uuid.uuid4()), kind="analysis", user_id="user-9",
+                    created_at=datetime(2026, 1, 31, 23, 59))
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use") as refund, \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job)
+        JobRunner.update_job_status(str(job.id), "failed", "worker_error")
+
+    refund.assert_called_once_with("user-9", "scan", "2026-01")
+
+
+def test_failed_analysis_refund_runs_before_commit_in_same_transaction():
+    order = []
+    job = _make_job(str(uuid.uuid4()), kind="analysis")
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.refund_use", side_effect=lambda *a: order.append("refund")), \
+         patch("app.features.chat.services.add_notification", return_value="n1"), \
+         patch("app.features.chat.services.send_to_user"):
+        _mock_db(mock_db, job)
+        mock_db.execute.side_effect = lambda stmt: (order.append("update"), MagicMock(rowcount=1))[1]
+        mock_db.commit.side_effect = lambda: order.append("commit")
+        JobRunner.update_job_status(str(job.id), "failed", "ai_failed")
+
+    assert order == ["update", "refund", "commit"]

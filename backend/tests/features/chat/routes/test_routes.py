@@ -26,10 +26,11 @@ def run_jobs_inline():
 
 @pytest.fixture
 def mock_session():
-    with patch("app.features.chat.routes.session") as mock:
-        with patch("app.features.chat.services.db", mock):
-            mock.execute.return_value.rowcount = 1  # the job claim (queued -> running) succeeds
-            yield mock
+    with patch("app.features.chat.routes.session") as mock, \
+         patch("app.features.chat.services.db", mock), \
+         patch("app.features.chat.services.refund_use"):
+        mock.execute.return_value.rowcount = 1  # the job claim (queued -> running) succeeds
+        yield mock
 
 
 @pytest.fixture

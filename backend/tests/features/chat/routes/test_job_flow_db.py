@@ -92,3 +92,37 @@ def test_two_follow_ups_in_one_chat_each_stream_their_own_answer(client, db, fak
         for j in job_ids
     ]
     assert answers == ["First answer.", "Second answer."]
+
+
+def test_failed_analysis_refunds_scan_in_db(client, db, fake_firebase, auth_header, inline_jobs):
+    db.add(User(id="user-1"))
+    db.commit()
+
+    with patch("app.features.chat.routes.gemini_service") as gs:
+        gs.analyze_contract.side_effect = RuntimeError("boom")
+        r = client.post("/v1/chats", headers=auth_header, content_type="multipart/form-data",
+                        data={"files": (io.BytesIO(b"%PDF-1.4 test"), "a.pdf")})
+        assert r.status_code == 202
+        created = r.get_json()
+
+    db.expire_all()
+    job = db.get(Job, created["job_id"])
+    assert (job.status, job.error_code) == ("failed", "ai_failed")
+    assert client.get("/v1/me", headers=auth_header).get_json()["usage"]["scans"] == 0
+
+
+def test_completed_analysis_keeps_scan_count_in_db(client, db, fake_firebase, auth_header, inline_jobs):
+    db.add(User(id="user-1"))
+    db.commit()
+
+    with patch("app.features.chat.routes.gemini_service") as gs:
+        gs.analyze_contract.return_value = dict(ANALYSIS)
+        r = client.post("/v1/chats", headers=auth_header, content_type="multipart/form-data",
+                        data={"files": (io.BytesIO(b"%PDF-1.4 test"), "a.pdf")})
+        assert r.status_code == 202
+        created = r.get_json()
+
+    db.expire_all()
+    job = db.get(Job, created["job_id"])
+    assert job.status == "completed"
+    assert client.get("/v1/me", headers=auth_header).get_json()["usage"]["scans"] == 1
