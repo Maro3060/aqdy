@@ -32,8 +32,8 @@ change, only removing the inherited fill.
 Each step ends with: analyze + tests, tick here, commit.
 
 - [x] 1. Add the failing widget test for the unfilled inner field.
-- [ ] 2. Set `filled: false` on the `AppChatInputBar` TextField decoration.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] 2. Set `filled: false` on the `AppChatInputBar` TextField decoration.
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -49,3 +49,5 @@ and explained that `lib/shared/**` and `test/shared/**` are protected under hh11
 
 - 2026-12-21: branched from `develop` (`2bf90c2`); wrote the task file and the failing test
   (fails under both app themes because the inner field inherits `filled: true`).
+- 2026-12-21: set `filled: false` on the `AppChatInputBar` TextField; `test/shared/widgets` and
+  `test/features/chat` pass, `flutter analyze --no-pub` clean.

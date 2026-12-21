@@ -142,6 +142,9 @@ class AppChatInputBar extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
                 decoration: InputDecoration(
                   hintText: hintText,
+                  // The app theme fills inputs; the composer pill itself is the
+                  // background, so the inner field must stay unfilled.
+                  filled: false,
                   hintStyle: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
