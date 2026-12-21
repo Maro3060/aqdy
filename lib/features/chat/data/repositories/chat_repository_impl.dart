@@ -63,18 +63,38 @@ class ChatRepositoryImpl implements ChatRepository {
       messages.add(await _toMessage(entry.cast<String, dynamic>()));
     }
     final pendingJobId = _optionalString(json['pending_job_id']);
-    final last = messages.isEmpty ? null : messages.last;
+    // A stored analysis message without an analysis id is either a failed job
+    // or belongs to a job that is still running (the cubit adds its own
+    // streaming placeholder for that case). Never show it as a saved skeleton.
+    final savedMessages = List<ChatMessage>.unmodifiable(
+      messages.where(
+        (message) =>
+            !(message is AnalysisMessage && message.analysisId == null),
+      ),
+    );
+    final last = savedMessages.isEmpty ? null : savedMessages.last;
     return ChatConversation(
       chatId: chatId,
       title: title,
-      messages: List.unmodifiable(messages),
+      messages: savedMessages,
       pendingJobId: pendingJobId,
       pendingJobKind: pendingJobId == null
           ? null
           : last is UserMessage && last.fileCount > 0
           ? ChatJobKind.analysis
           : ChatJobKind.followUp,
+      analysisFailed: pendingJobId == null && _hasUnresolvedAnalysis(messages),
     );
+  }
+
+  /// True when the latest analysis marker is a stored analysis message with no
+  /// analysis id, or a user message with files and no analysis after it.
+  static bool _hasUnresolvedAnalysis(List<ChatMessage> messages) {
+    for (final message in messages.reversed) {
+      if (message is AnalysisMessage) return message.analysisId == null;
+      if (message is UserMessage && message.fileCount > 0) return true;
+    }
+    return false;
   }
 
   Future<ChatMessage> _toMessage(Map<String, dynamic> json) async {

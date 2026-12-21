@@ -40,9 +40,9 @@ None. No screen or widget layout changes; the existing error card and analysis s
 Each step ends with: analyze + tests, tick here, commit.
 
 - [x] 1. Add the failing repository, cubit and page tests.
-- [ ] 2. Represent the failed/missing analysis on `ChatConversation`, map it in the repository and
+- [x] 2. Represent the failed/missing analysis on `ChatConversation`, map it in the repository and
       surface it as the existing error card in `openChat`.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -56,3 +56,6 @@ None.
 
 - 2026-12-21: branched from `develop` (`2bf90c2`); wrote the task file and the failing tests
   (the new tests reference the missing `ChatConversation.analysisFailed` field).
+- 2026-12-21: added `analysisFailed` to `ChatConversation`, filtered unresolved stored analysis
+  messages out in the repository, and mapped the flag to `ChatErrorCode.aiFailed` in `openChat`.
+  `flutter analyze --no-pub` clean; `flutter test test/features/chat --no-pub` 131 passed.

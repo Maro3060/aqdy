@@ -89,7 +89,7 @@ class ChatCubit extends Cubit<ChatState> {
         title: conversation.title,
         messages: conversation.messages,
         isLoadingChat: false,
-        errorCode: null,
+        errorCode: conversation.analysisFailed ? ChatErrorCode.aiFailed : null,
       ),
     );
 

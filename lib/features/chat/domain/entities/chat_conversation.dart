@@ -11,6 +11,7 @@ class ChatConversation extends Equatable {
     required this.messages,
     this.pendingJobId,
     this.pendingJobKind,
+    this.analysisFailed = false,
   });
 
   final String chatId;
@@ -24,6 +25,10 @@ class ChatConversation extends Equatable {
   /// carried files, a follow-up otherwise. Null when no job is pending.
   final ChatJobKind? pendingJobKind;
 
+  /// True when the chat's latest analysis has no stored result and no job is
+  /// still running, which means the analysis failed or never completed.
+  final bool analysisFailed;
+
   @override
   List<Object?> get props => [
     chatId,
@@ -31,5 +36,6 @@ class ChatConversation extends Equatable {
     messages,
     pendingJobId,
     pendingJobKind,
+    analysisFailed,
   ];
 }
