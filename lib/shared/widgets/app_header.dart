@@ -1,4 +1,4 @@
-﻿import 'package:aqdy/core/l10n/generated/shared_l10n.dart';
+import 'package:aqdy/core/l10n/generated/shared_l10n.dart';
 import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,7 +56,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-final theme = Theme.of(context);
+    final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = context.sharedL10n;
 
@@ -115,14 +115,8 @@ final theme = Theme.of(context);
     );
 
     final endActions = <Widget>[
-      for (final action in actions) ...[
-        const SizedBox(width: 8),
-        action,
-      ],
-      if (avatar != null) ...[
-        const SizedBox(width: 8),
-        avatar!,
-      ],
+      for (final action in actions) ...[const SizedBox(width: 8), action],
+      if (avatar != null) ...[const SizedBox(width: 8), avatar!],
     ];
 
     return Material(
@@ -206,6 +200,7 @@ class AppHeaderAction extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.tooltip,
+    this.loading = false,
   });
 
   final IconData icon;
@@ -214,14 +209,23 @@ class AppHeaderAction extends StatelessWidget {
   /// Also the accessibility label; pass a localized string.
   final String? tooltip;
 
+  /// Shows a small progress indicator and disables the button while true.
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
     return IconButton(
-      onPressed: onPressed,
+      onPressed: loading ? null : onPressed,
       tooltip: tooltip,
-      icon: Icon(icon, size: 20),
+      icon: loading
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(icon, size: 20),
       style: IconButton.styleFrom(
         backgroundColor: colors.surfaceContainerHighest,
         foregroundColor: colors.onSurface,
@@ -231,4 +235,3 @@ class AppHeaderAction extends StatelessWidget {
     );
   }
 }
-

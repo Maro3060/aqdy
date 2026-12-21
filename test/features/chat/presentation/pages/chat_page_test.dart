@@ -517,7 +517,35 @@ void main() {
         findsOneWidget,
       );
       expect(find.text("Couldn't finish"), findsOneWidget);
-      expect(find.text('lease_agreement.pdf'), findsOneWidget);
+      // One card in the failed message and one restored chip in the composer.
+      expect(find.text('lease_agreement.pdf'), findsNWidgets(2));
+      expect(find.byType(InputChip), findsOneWidget);
+    });
+
+    testWidgets('a failed send restores the typed text and file chip', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.enterText(find.byType(TextField), 'Please check clause 4');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.pendingAttachments.single.name, 'lease_agreement.pdf');
+      expect(find.byType(InputChip), findsOneWidget);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, 'Please check clause 4');
     });
 
     testWidgets('job error removes partial answer and shows error card', (
@@ -621,17 +649,21 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pump();
       await tester.pump();
-      expect(find.text('Export PDF'), findsNothing);
+      expect(find.byTooltip('Export PDF'), findsNothing);
 
       controller.add(const ChatRiskEvent(_risk));
       await tester.pumpAndSettle();
-      expect(find.text('Export PDF'), findsNothing);
+      expect(find.byTooltip('Export PDF'), findsNothing);
+      expect(
+        find.text('Residential Lease Agreement', findRichText: true),
+        findsOneWidget,
+      );
 
       controller.add(
         const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Export PDF'), findsOneWidget);
+      expect(find.byTooltip('Export PDF'), findsOneWidget);
     });
 
     testWidgets('downloads and saves, then confirms with a snackbar', (
@@ -642,9 +674,7 @@ void main() {
       repository.exportResults.add(Result.success(pdfBytes));
       final saver = await _pumpCompletedAnalysis(tester, repository);
 
-      await tester.ensureVisible(find.text('Export PDF'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Export PDF'));
+      await tester.tap(find.byTooltip('Export PDF'));
       await tester.pumpAndSettle();
 
       expect(repository.exportCalls, ['analysis-1']);
@@ -654,7 +684,7 @@ void main() {
       expect(find.byType(ChatErrorCard), findsNothing);
     });
 
-    testWidgets('shows progress and disables the button while saving', (
+    testWidgets('shows progress and disables the action while saving', (
       tester,
     ) async {
       final repository = FakeChatRepository();
@@ -664,17 +694,14 @@ void main() {
       final saver = FakePdfFileSaver()..pending = Completer<bool>();
       await _pumpCompletedAnalysis(tester, repository, saver: saver);
 
-      await tester.ensureVisible(find.text('Export PDF'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Export PDF'));
+      await tester.tap(find.byTooltip('Export PDF'));
       await tester.pump();
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      final button = tester.widget<OutlinedButton>(
-        find.widgetWithText(OutlinedButton, 'Export PDF'),
-      );
-      expect(button.onPressed, isNull);
+      await tester.tap(find.byTooltip('Export PDF'));
+      await tester.pump();
+      expect(repository.exportCalls, hasLength(1));
 
       saver.pending!.complete(true);
       await tester.pumpAndSettle();
@@ -691,9 +718,7 @@ void main() {
       );
       final saver = await _pumpCompletedAnalysis(tester, repository);
 
-      await tester.ensureVisible(find.text('Export PDF'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Export PDF'));
+      await tester.tap(find.byTooltip('Export PDF'));
       await tester.pumpAndSettle();
 
       expect(saver.calls, isEmpty);
@@ -713,9 +738,7 @@ void main() {
       final saver = FakePdfFileSaver()..result = false;
       await _pumpCompletedAnalysis(tester, repository, saver: saver);
 
-      await tester.ensureVisible(find.text('Export PDF'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Export PDF'));
+      await tester.tap(find.byTooltip('Export PDF'));
       await tester.pumpAndSettle();
 
       expect(saver.calls, hasLength(1));
@@ -912,12 +935,11 @@ void main() {
       );
       await _pumpCompletedAnalysis(tester, repository, language: 'ar');
 
-      await tester.ensureVisible(find.text('تصدير PDF'));
-      await tester.pumpAndSettle();
-      final element = tester.element(find.text('تصدير PDF'));
-      expect(Directionality.of(element), TextDirection.rtl);
+      final action = find.byTooltip('تصدير PDF');
+      expect(action, findsOneWidget);
+      expect(Directionality.of(tester.element(action)), TextDirection.rtl);
 
-      await tester.tap(find.text('تصدير PDF'));
+      await tester.tap(action);
       await tester.pumpAndSettle();
       expect(find.text('تم حفظ ملف PDF'), findsOneWidget);
     });

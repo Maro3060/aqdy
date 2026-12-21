@@ -206,6 +206,7 @@ class ChatRepositoryImpl implements ChatRepository {
       'key_dates' => ChatKeyDatesEvent(_parseKeyDates(data['key_dates'])),
       'explanation' => ChatExplanationEvent(_string(data['md'])),
       'answer' => ChatAnswerEvent(_string(data['md'])),
+      'reconnect' => const ChatReconnectEvent(),
       'done' => ChatDoneEvent(
         analysisId: _optionalString(data['analysis_id']),
         messageId: _optionalString(data['message_id']),

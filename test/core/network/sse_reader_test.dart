@@ -129,6 +129,30 @@ data: {"analysis_id":"analysis-1","message_id":"message-1"}
     expect(adapter.requests[1].queryParameters, {'job': 'job-1'});
   });
 
+  test('calls onReconnect before each replayed connection', () async {
+    adapter.reply('event: risk\ndata: {"risk_level":"caution"}\n\n');
+    adapter.reply('event: done\ndata: {"analysis_id":"analysis-1"}\n\n');
+    var reconnects = 0;
+
+    final events = await reader
+        .read('/events', onReconnect: () => reconnects++)
+        .toList();
+
+    expect(events.map((event) => event.name), ['risk', 'done']);
+    expect(reconnects, 1);
+    expect(adapter.requests, hasLength(2));
+  });
+
+  test('does not call onReconnect for a normal stream', () async {
+    adapter.reply('event: done\ndata: {"message_id":"message-1"}\n\n');
+    var reconnects = 0;
+
+    await reader.read('/events', onReconnect: () => reconnects++).toList();
+
+    expect(reconnects, 0);
+    expect(adapter.requests, hasLength(1));
+  });
+
   test('reconnects after a retryable transport failure', () async {
     adapter.fail();
     adapter.reply('event: done\ndata: {"message_id":"message-1"}\n\n');

@@ -25,7 +25,11 @@ final class SseReader {
   final int maxReconnects;
   final Duration reconnectDelay;
 
-  Stream<SseEvent> read(String path, {Map<String, dynamic>? queryParameters}) {
+  Stream<SseEvent> read(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    void Function()? onReconnect,
+  }) {
     late StreamController<SseEvent> controller;
     CancelToken? activeRequest;
     Timer? retryTimer;
@@ -87,6 +91,11 @@ final class SseReader {
             StackTrace.current,
           );
           return;
+        }
+
+        // A reconnected request replays the job's events from the start.
+        if (reconnectCount > 0) {
+          onReconnect?.call();
         }
 
         await for (final event in _parse(body.stream)) {
