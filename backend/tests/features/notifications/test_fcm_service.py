@@ -3,6 +3,8 @@ from types import SimpleNamespace
 import uuid
 
 import pytest
+from firebase_admin import messaging
+from sqlalchemy import select
 
 from app.features.chat.models import Chat
 from app.features.me.models import User
@@ -54,7 +56,10 @@ def batch(monkeypatch):
                 "app": app,
             }
         )
-        return responses.pop(0) if responses else SimpleNamespace(failure_count=0)
+        return responses.pop(0) if responses else SimpleNamespace(
+            failure_count=0,
+            responses=[SimpleNamespace(exception=None) for _ in message.tokens],
+        )
 
     monkeypatch.setattr(fcm, "firebase_app", firebase_app)
     monkeypatch.setattr(fcm.messaging, "send_each_for_multicast", send_each)
@@ -176,7 +181,12 @@ def test_send_to_user_chunks_more_than_500_tokens(db, batch):
 
 def test_send_to_user_does_not_log_tokens_or_content(db, batch, caplog):
     _seed_devices(db, ["secret-token"])
-    batch.responses.append(SimpleNamespace(failure_count=1))
+    batch.responses.append(
+        SimpleNamespace(
+            failure_count=1,
+            responses=[SimpleNamespace(exception=RuntimeError("temporary"))],
+        )
+    )
 
     with caplog.at_level("WARNING"):
         fcm.send_to_user(
@@ -188,3 +198,36 @@ def test_send_to_user_does_not_log_tokens_or_content(db, batch, caplog):
     assert "1" in caplog.text
     assert "secret-token" not in caplog.text
     assert "Body text" not in caplog.text
+
+
+def test_send_to_user_deletes_only_unregistered_tokens(db, batch, caplog):
+    _seed_devices(db, ["token-ok", "token-stale", "token-temporary"])
+    _seed_devices(db, ["other-user-token"], user_id=OTHER_UID)
+    batch.responses.append(
+        SimpleNamespace(
+            failure_count=2,
+            responses=[
+                SimpleNamespace(exception=None),
+                SimpleNamespace(exception=messaging.UnregisteredError("not registered")),
+                SimpleNamespace(exception=RuntimeError("temporary")),
+            ],
+        )
+    )
+
+    with caplog.at_level("INFO"):
+        fcm.send_to_user(
+            UID,
+            {"type": "analysis_done", "chat_id": str(CHAT_ID)},
+            {"title": "Title", "body": "Body text"},
+        )
+
+    db.expire_all()
+    tokens = sorted(
+        db.scalars(select(Device.token).where(Device.user_id == UID)).all()
+    )
+    assert tokens == ["token-ok", "token-temporary"]
+    assert db.get(Device, "other-user-token") is not None
+    assert "1" in caplog.text
+    assert "token-stale" not in caplog.text
+    assert "token-temporary" not in caplog.text
+    assert "other-user-token" not in caplog.text
