@@ -158,6 +158,69 @@ void main() {
     );
   });
 
+  test(
+    'refreshSilently reloads the current status without a loading state',
+    () async {
+      var calls = 0;
+      repository.onGetReminders = (status, _, _) {
+        calls++;
+        return Result.success(
+          ReminderPage(
+            items: [
+              sampleReminder(
+                id: calls == 1 ? 'old' : 'new',
+                name: calls == 1 ? 'Old title' : 'New title',
+              ),
+            ],
+          ),
+        );
+      };
+      await cubit.load();
+
+      final states = await collect(cubit, cubit.refreshSilently);
+
+      expect(repository.listCalls, [
+        (ReminderStatus.upcoming, null, null),
+        (ReminderStatus.upcoming, null, null),
+      ]);
+      expect(states, [
+        RemindersLoaded(
+          status: ReminderStatus.upcoming,
+          items: [sampleReminder(id: 'new', name: 'New title')],
+        ),
+      ]);
+    },
+  );
+
+  test(
+    'refreshSilently keeps the loaded items when the request fails',
+    () async {
+      var calls = 0;
+      repository.onGetReminders = (_, _, _) {
+        calls++;
+        return calls == 1
+            ? Result.success(
+                ReminderPage(
+                  items: [sampleReminder(id: 'r1', name: 'Keep me')],
+                ),
+              )
+            : const Result.failure(networkRemindersFailure);
+      };
+      await cubit.load();
+
+      final states = await collect(cubit, cubit.refreshSilently);
+
+      expect(states, isEmpty);
+      expect(
+        cubit.state,
+        RemindersLoaded(
+          status: ReminderStatus.upcoming,
+          items: [sampleReminder(id: 'r1', name: 'Keep me')],
+        ),
+      );
+    },
+  );
+
   test('an initial load failure exposes the error', () async {
     repository.onGetReminders = (_, _, _) =>
         const Result.failure(networkRemindersFailure);
