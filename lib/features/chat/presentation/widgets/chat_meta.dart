@@ -13,12 +13,13 @@ String relativeChatTime(
   required String localeName,
   DateTime? now,
 }) {
-  final elapsed = (now ?? DateTime.now()).difference(time);
+  final localTime = time.toLocal();
+  final elapsed = (now ?? DateTime.now()).difference(localTime);
   if (elapsed.inMinutes < 1) return justNow;
   if (elapsed.inHours < 1) return minutesAgo(elapsed.inMinutes);
   if (elapsed.inDays < 1) return hoursAgo(elapsed.inHours);
   if (elapsed.inDays < 7) return daysAgo(elapsed.inDays);
-  return DateFormat.yMMMd(localeName).format(time);
+  return DateFormat.yMMMd(localeName).format(localTime);
 }
 
 /// "You · 10:42" style meta row above a message.
@@ -56,7 +57,7 @@ class MessageMeta extends StatelessWidget {
 /// Clock time for a user message, in the device's 12/24h preference.
 String messageClockTime(BuildContext context, DateTime time) {
   return MaterialLocalizations.of(context).formatTimeOfDay(
-    TimeOfDay.fromDateTime(time),
+    TimeOfDay.fromDateTime(time.toLocal()),
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
   );
 }

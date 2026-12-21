@@ -465,7 +465,7 @@ void main() {
       expect(user.text, 'Review this');
       expect(user.attachments, isEmpty);
       expect(user.fileCount, 2);
-      expect(user.createdAt, DateTime.utc(2026, 12, 17, 10));
+      expect(user.createdAt, DateTime.utc(2026, 12, 17, 10).toLocal());
 
       final analysis = conversation.messages[1] as AnalysisMessage;
       expect(analysis.id, 'msg-2');
@@ -488,7 +488,26 @@ void main() {
       expect(answer.id, 'msg-4');
       expect(answer.markdown, 'Ask for an itemized list.');
       expect(answer.isComplete, isTrue);
-      expect(answer.createdAt, DateTime.utc(2026, 12, 17, 10, 3));
+      expect(answer.createdAt, DateTime.utc(2026, 12, 17, 10, 3).toLocal());
+    });
+
+    test('parses stored UTC created_at as local time', () async {
+      source.chatResponse = savedChat();
+      source.analysisResponses['analysis-1'] = storedAnalysis();
+
+      final conversation = _success(await repository.fetchChat('chat-1'));
+
+      expect(
+        conversation.messages.every((message) => !message.createdAt.isUtc),
+        isTrue,
+      );
+      final user = conversation.messages.first as UserMessage;
+      expect(user.createdAt.isUtc, isFalse);
+      expect(user.createdAt, DateTime.utc(2026, 12, 17, 10).toLocal());
+      expect(
+        user.createdAt.isAtSameMomentAs(DateTime.utc(2026, 12, 17, 10)),
+        isTrue,
+      );
     });
 
     test('derives the pending job kind from the last user message', () async {
