@@ -458,6 +458,7 @@ void main() {
       expect(conversation.title, 'Residential Lease');
       expect(conversation.pendingJobId, isNull);
       expect(conversation.pendingJobKind, isNull);
+      expect(conversation.analysisFailed, isFalse);
       expect(conversation.messages, hasLength(4));
 
       final user = conversation.messages[0] as UserMessage;
@@ -526,6 +527,7 @@ void main() {
       final analysisResult = _success(await repository.fetchChat('chat-1'));
       expect(analysisResult.pendingJobId, 'job-9');
       expect(analysisResult.pendingJobKind, ChatJobKind.analysis);
+      expect(analysisResult.analysisFailed, isFalse);
 
       final followUpChat = savedChat(pendingJobId: 'job-10');
       followUpChat['messages'] = [
@@ -542,10 +544,11 @@ void main() {
       final followUpResult = _success(await repository.fetchChat('chat-1'));
       expect(followUpResult.pendingJobId, 'job-10');
       expect(followUpResult.pendingJobKind, ChatJobKind.followUp);
+      expect(followUpResult.analysisFailed, isFalse);
     });
 
     test(
-      'an analysis message without a stored analysis stays a skeleton',
+      'a stored analysis without an analysis id marks the chat failed',
       () async {
         final chat = savedChat();
         (chat['messages'] as List)[1] = {
@@ -557,13 +560,58 @@ void main() {
         };
         source.chatResponse = chat;
 
-        final result = await repository.fetchChat('chat-1');
+        final conversation = _success(await repository.fetchChat('chat-1'));
 
         expect(source.analysisCalls, isEmpty);
-        final analysis = _success(result).messages[1] as AnalysisMessage;
-        expect(analysis.isComplete, isFalse);
-        expect(analysis.analysisId, isNull);
-        expect(analysis.draft, const AnalysisDraft());
+        expect(conversation.analysisFailed, isTrue);
+        expect(conversation.messages.whereType<AnalysisMessage>(), isEmpty);
+      },
+    );
+
+    test(
+      'a user file message without an analysis result marks the chat failed',
+      () async {
+        final chat = savedChat();
+        chat['messages'] = [
+          {
+            'message_id': 'msg-1',
+            'role': 'user',
+            'text': 'Review this',
+            'file_count': 2,
+            'created_at': '2026-12-17T10:00:00Z',
+          },
+        ];
+        source.chatResponse = chat;
+
+        final conversation = _success(await repository.fetchChat('chat-1'));
+
+        expect(conversation.analysisFailed, isTrue);
+        expect(conversation.messages, hasLength(1));
+        expect(conversation.pendingJobId, isNull);
+      },
+    );
+
+    test(
+      'an earlier failed analysis does not fail a chat with a later success',
+      () async {
+        final chat = savedChat();
+        (chat['messages'] as List).insert(1, {
+          'message_id': 'msg-failed',
+          'role': 'assistant',
+          'kind': 'analysis',
+          'analysis_id': null,
+          'created_at': '2026-12-17T10:00:30Z',
+        });
+        source.chatResponse = chat;
+        source.analysisResponses['analysis-1'] = storedAnalysis();
+
+        final conversation = _success(await repository.fetchChat('chat-1'));
+
+        expect(conversation.analysisFailed, isFalse);
+        expect(
+          conversation.messages.whereType<AnalysisMessage>(),
+          hasLength(1),
+        );
       },
     );
 

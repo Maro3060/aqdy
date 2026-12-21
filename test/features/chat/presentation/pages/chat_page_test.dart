@@ -782,6 +782,43 @@ void main() {
       expect(Directionality.of(element), TextDirection.rtl);
     });
 
+    testWidgets(
+      'a reopened failed analysis shows the error card instead of a skeleton',
+      (tester) async {
+        final repository = FakeChatRepository();
+        repository.fetchResults.add(
+          Result.success(
+            ChatConversation(
+              chatId: 'chat-1',
+              title: 'Residential Lease',
+              messages: [
+                UserMessage(
+                  id: 'msg-1',
+                  createdAt: savedAt,
+                  text: 'Review this lease',
+                  fileCount: 1,
+                ),
+              ],
+              analysisFailed: true,
+            ),
+          ),
+        );
+        final cubit = await pumpChat(tester, repository);
+
+        await cubit.openChat('chat-1');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Review this lease'), findsOneWidget);
+        expect(find.text('1 file'), findsOneWidget);
+        expect(find.byType(ChatErrorCard), findsOneWidget);
+        expect(
+          find.text('Aqdy could not finish this review. Try again'),
+          findsOneWidget,
+        );
+        expect(find.byType(ChatSkeletonBox), findsNothing);
+      },
+    );
+
     testWidgets('shows the error card when opening fails with no messages', (
       tester,
     ) async {
