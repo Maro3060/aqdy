@@ -30,8 +30,8 @@ None. Routing fix; the chat screen itself does not change.
 Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Add the route navigation test (fails for the right reason).
-- [ ] 2. Key the `/chat/:id` `BlocProvider` with `ValueKey(chatId)`.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] 2. Key the `/chat/:id` `BlocProvider` with `ValueKey(chatId)`.
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -44,4 +44,9 @@ None.
 
 ## Progress log
 
-- 2026-12-21: branched from `develop` (`cb97a2b`); wrote the task file and the failing route test.
+- 2026-12-21: branched from `develop` (`cb97a2b`); wrote the task file and the failing route test
+  (`76ca360`). The test failed because the second chat never fetched and the first chat's message
+  stayed on screen.
+- 2026-12-21: added `key: ValueKey(chatId)` to the `/chat/:id` `BlocProvider` in `chat_routes.dart`
+  (with the `material_ui` import). The new route test passes; `flutter analyze --no-pub` is clean
+  and `flutter test test/features/chat --no-pub` passes (127 tests).
