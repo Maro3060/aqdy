@@ -107,7 +107,7 @@ def test_run_job_follow_up_no_analysis():
 
     mock_gs.follow_up.assert_not_called()
     assert job.status == "failed"
-    assert job.error_code == "no_analysis"
+    assert job.error_code == "validation_failed"
 
 
 def test_run_job_analysis_success():
