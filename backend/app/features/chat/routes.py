@@ -189,17 +189,21 @@ def stream_job_events(job_id):
         raise ApiError(404, "not_found", "Job not found")
 
     def event_stream():
-        while True:
-            session.expire_all()  # the job runs in another thread: reload, do not reuse cached rows
-            job = session.get(Job, job_id)
-            if not job:
-                yield _sse("error", {"code": "not_found", "message": "Job not found"})
-                return
-            JobRunner.fail_if_stale(job)
-            if job.status in ("completed", "failed"):
-                yield from _ended_job_events(job)
-                return
-            time.sleep(1)
+        JobRunner.add_subscriber(str(job_id))
+        try:
+            while True:
+                session.expire_all()  # the job runs in another thread: reload, do not reuse cached rows
+                job = session.get(Job, job_id)
+                if not job:
+                    yield _sse("error", {"code": "not_found", "message": "Job not found"})
+                    return
+                JobRunner.fail_if_stale(job)
+                if job.status in ("completed", "failed"):
+                    yield from _ended_job_events(job)
+                    return
+                time.sleep(1)
+        finally:
+            JobRunner.remove_subscriber(str(job_id))
 
     # stream_with_context keeps the app context (and its DB session teardown) until the stream ends.
     return Response(stream_with_context(event_stream()), mimetype="text/event-stream")

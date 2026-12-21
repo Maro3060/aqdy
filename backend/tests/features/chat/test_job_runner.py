@@ -474,7 +474,7 @@ def test_completed_job_sends_notification_en_and_fallback():
     add_notif.assert_called_once_with("user-1", "analysis_done", "chat-9")
     send.assert_called_once()
     args, kwargs = send.call_args
-    assert args == ("user-1", {"chat_id": "chat-9", "notification_id": "notif-1"})
+    assert args == ("user-1", {"type": "analysis_done", "chat_id": "chat-9", "notification_id": "notif-1"})
     assert kwargs["notification"]["title"] == "Analysis complete"
     assert kwargs["notification"]["body"]
 
@@ -515,7 +515,7 @@ def test_failed_job_sends_notification_en_and_ar():
 
         add_notif.assert_called_once_with("user-1", "analysis_failed", "chat-3")
         args, kwargs = send.call_args
-        assert args == ("user-1", {"chat_id": "chat-3", "notification_id": "notif-f"})
+        assert args == ("user-1", {"type": "analysis_failed", "chat_id": "chat-3", "notification_id": "notif-f"})
         assert kwargs["notification"]["title"] == expected_title
         assert kwargs["notification"]["body"]
 
@@ -760,3 +760,48 @@ def test_run_analysis_later_analysis_updates_chat_title():
         JobRunner.run_job(str(job.id), mock_gs)
 
     assert chat.title == "Amended Contract"
+
+
+def test_follow_up_job_does_not_notify():
+    for status in ("completed", "failed"):
+        job = _make_job(str(uuid.uuid4()), kind="follow_up", user_id="user-1", chat_id="chat-1")
+        with patch("app.features.chat.services.db") as mock_db, \
+             patch("app.features.chat.services.add_notification") as add_notif, \
+             patch("app.features.chat.services.send_to_user") as send:
+            _mock_db(mock_db, job)
+            JobRunner.update_job_status(str(job.id), status, "ai_failed" if status == "failed" else None)
+
+        add_notif.assert_not_called()
+        send.assert_not_called()
+
+
+def test_analysis_job_with_active_subscriber_skips_notification():
+    job_id = str(uuid.uuid4())
+    job = _make_job(job_id, kind="analysis", user_id="user-1", chat_id="chat-1")
+    JobRunner.add_subscriber(job_id)
+    try:
+        with patch("app.features.chat.services.db") as mock_db, \
+             patch("app.features.chat.services.add_notification") as add_notif, \
+             patch("app.features.chat.services.send_to_user") as send:
+            _mock_db(mock_db, job)
+            JobRunner.update_job_status(job_id, "completed")
+
+        add_notif.assert_not_called()
+        send.assert_not_called()
+    finally:
+        JobRunner.remove_subscriber(job_id)
+
+
+def test_analysis_job_notifies_after_subscriber_removed():
+    job_id = str(uuid.uuid4())
+    job = _make_job(job_id, kind="analysis", user_id="user-1", chat_id="chat-1")
+    JobRunner.add_subscriber(job_id)
+    JobRunner.remove_subscriber(job_id)
+    with patch("app.features.chat.services.db") as mock_db, \
+         patch("app.features.chat.services.add_notification", return_value="notif-1") as add_notif, \
+         patch("app.features.chat.services.send_to_user") as send:
+        _mock_db(mock_db, job)
+        JobRunner.update_job_status(job_id, "completed")
+
+    add_notif.assert_called_once_with("user-1", "analysis_done", "chat-1")
+    send.assert_called_once()
