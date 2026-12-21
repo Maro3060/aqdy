@@ -1,4 +1,5 @@
 import 'package:aqdy/core/l10n/l10n.dart';
+import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +15,10 @@ Widget _wrap({
   String? attachTooltip,
   String? micTooltip,
   Locale locale = const Locale('en'),
+  ThemeData? theme,
 }) {
   return MaterialApp(
+    theme: theme,
     locale: locale,
     supportedLocales: const [Locale('en'), Locale('ar')],
     localizationsDelegates: [
@@ -70,6 +73,29 @@ void main() {
     expect(field.decoration?.border, InputBorder.none);
     expect(field.decoration?.enabledBorder, InputBorder.none);
     expect(field.decoration?.focusedBorder, InputBorder.none);
+  });
+
+  testWidgets('inner field stays unfilled under the app themes', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(_wrap(controller: controller, theme: theme));
+
+      final decorator = tester.widget<InputDecorator>(
+        find.descendant(
+          of: find.byType(TextField),
+          matching: find.byType(InputDecorator),
+        ),
+      );
+      expect(
+        decorator.decoration.filled,
+        isFalse,
+        reason: 'the composer pill must not paint an inner filled box',
+      );
+    }
   });
 
   testWidgets('typing updates the controller and send reports the tap', (
