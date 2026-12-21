@@ -5,6 +5,7 @@ import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The chat screen inside the app shell. app.dart passes this to
 /// `AppRouter(shellRoutes: ...)`.
@@ -21,6 +22,7 @@ final List<RouteBase> chatRoutes = [
     builder: (context, state) {
       final chatId = state.pathParameters['id']!;
       return BlocProvider(
+        key: ValueKey(chatId),
         create: (_) => getIt<ChatCubit>()..openChat(chatId),
         child: ChatPage(attachmentPicker: getIt<AttachmentPicker>()),
       );
