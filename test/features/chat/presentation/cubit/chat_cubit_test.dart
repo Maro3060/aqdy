@@ -382,6 +382,34 @@ void main() {
       expect(cubit.state.errorCode, ChatErrorCode.notFound);
     });
 
+    test(
+      'opening a chat with a failed analysis shows the aiFailed error',
+      () async {
+        final conversation = ChatConversation(
+          chatId: 'chat-1',
+          title: 'Residential Lease',
+          messages: [
+            UserMessage(
+              id: 'msg-1',
+              createdAt: savedAt,
+              text: 'Review this lease',
+              fileCount: 1,
+            ),
+          ],
+          analysisFailed: true,
+        );
+        repository.fetchResults.add(Result.success(conversation));
+
+        await cubit.openChat('chat-1');
+
+        expect(cubit.state.chatId, 'chat-1');
+        expect(cubit.state.messages, conversation.messages);
+        expect(cubit.state.isLoadingChat, isFalse);
+        expect(cubit.state.isBusy, isFalse);
+        expect(cubit.state.errorCode, ChatErrorCode.aiFailed);
+      },
+    );
+
     test('loading is ignored by send and reports isLoadingChat', () async {
       repository.pendingFetch = Completer<Result<ChatConversation>>();
 
