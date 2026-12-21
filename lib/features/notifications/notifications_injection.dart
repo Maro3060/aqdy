@@ -18,12 +18,7 @@ void registerNotificationsDependencies(GetIt getIt) {
           : FakeNotificationsDataSource(),
     )
     ..registerLazySingleton<NotificationsRepository>(
-      () => NotificationsRepositoryImpl(
-        getIt(),
-        const FailureMapper(),
-      ),
+      () => NotificationsRepositoryImpl(getIt(), const FailureMapper()),
     )
-    ..registerLazySingleton<NotificationsCubit>(
-      () => NotificationsCubit(getIt()),
-    );
+    ..registerFactory<NotificationsCubit>(() => NotificationsCubit(getIt()));
 }

@@ -133,6 +133,66 @@ abstract class NotificationsL10n {
   /// In en, this message translates to:
   /// **'Notifications'**
   String get navNotificationsLabel;
+
+  /// Button above the notifications list that marks every notification as read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get markAllRead;
+
+  /// Notifications filter chip showing every notification type.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// Notifications filter chip showing analysis notifications only.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyses'**
+  String get filterAnalyses;
+
+  /// Notifications filter chip showing reminder notifications only.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get filterReminders;
+
+  /// Day group label for notifications created today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get groupToday;
+
+  /// Day group label for notifications created before today.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get groupEarlier;
+
+  /// Notifications empty state when the feed or selected filter has no items.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications'**
+  String get emptyNotifications;
+
+  /// Button that retries loading notifications or the next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// Error message when notifications fail because the device is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again'**
+  String get errorNetwork;
+
+  /// Generic error message for notifications actions.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again'**
+  String get errorGeneric;
 }
 
 class _NotificationsL10nDelegate extends LocalizationsDelegate<NotificationsL10n> {

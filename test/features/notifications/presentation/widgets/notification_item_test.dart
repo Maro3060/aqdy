@@ -4,10 +4,12 @@ import 'package:aqdy/features/notifications/domain/entities/notification_item.da
 import 'package:aqdy/features/notifications/presentation/widgets/notification_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../../../helpers/localized_app.dart';
 
 class _TestLocaleCubit extends LocaleCubit {
-  _TestLocaleCubit() : super(_TestPreferencesStore());
+  _TestLocaleCubit({String language = 'en'})
+    : super(_TestPreferencesStore(), fallback: Locale(language));
 
   @override
   Future<void> load() async {}
@@ -26,9 +28,23 @@ class _TestPreferencesStore implements PreferencesStore {
   @override
   Future<void> setInt(String key, int value) async => _values[key] = value;
   @override
-  Future<void> setString(String key, String value) async => _values[key] = value;
+  Future<void> setString(String key, String value) async =>
+      _values[key] = value;
   @override
   Future<void> remove(String key) async => _values.remove(key);
+}
+
+final _now = DateTime.utc(2026, 12, 19, 12);
+
+NotificationItem _item({DateTime? createdAt}) {
+  return NotificationItem(
+    notificationId: 'n-1',
+    type: 'analysis_done',
+    chatId: 'chat-1',
+    title: 'Lease Agreement',
+    read: false,
+    createdAt: createdAt ?? _now,
+  );
 }
 
 void main() {
@@ -36,23 +52,11 @@ void main() {
     testWidgets('renders analysis_done notification with unread dot', (
       WidgetTester tester,
     ) async {
-      final item = NotificationItem(
-        notificationId: 'n-1',
-        type: 'analysis_done',
-        chatId: 'chat-1',
-        title: 'Lease Agreement',
-        read: false,
-        createdAt: DateTime(2026, 12, 19, 12, 0, 0),
-      );
-
       final localeCubit = _TestLocaleCubit();
       await tester.pumpWidget(
         localizedApp(
           localeCubit: localeCubit,
-          home: NotificationItemCard(
-            item: item,
-            onTap: () {},
-          ),
+          home: NotificationItemCard(item: _item(), now: _now, onTap: () {}),
         ),
       );
 
@@ -80,10 +84,7 @@ void main() {
       await tester.pumpWidget(
         localizedApp(
           localeCubit: localeCubit,
-          home: NotificationItemCard(
-            item: item,
-            onTap: () {},
-          ),
+          home: NotificationItemCard(item: item, now: _now, onTap: () {}),
         ),
       );
 
@@ -92,7 +93,9 @@ void main() {
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
-    testWidgets('renders reminder_due notification', (WidgetTester tester) async {
+    testWidgets('renders reminder_due notification', (
+      WidgetTester tester,
+    ) async {
       final item = NotificationItem(
         notificationId: 'n-3',
         type: 'reminder_due',
@@ -106,10 +109,7 @@ void main() {
       await tester.pumpWidget(
         localizedApp(
           localeCubit: localeCubit,
-          home: NotificationItemCard(
-            item: item,
-            onTap: () {},
-          ),
+          home: NotificationItemCard(item: item, now: _now, onTap: () {}),
         ),
       );
 
@@ -122,22 +122,14 @@ void main() {
     });
 
     testWidgets('calls onTap when tapped', (WidgetTester tester) async {
-      final item = NotificationItem(
-        notificationId: 'n-1',
-        type: 'analysis_done',
-        chatId: 'chat-1',
-        title: 'Lease',
-        read: false,
-        createdAt: DateTime(2026, 12, 19, 12, 0, 0),
-      );
-
       var tapped = false;
       final localeCubit = _TestLocaleCubit();
       await tester.pumpWidget(
         localizedApp(
           localeCubit: localeCubit,
           home: NotificationItemCard(
-            item: item,
+            item: _item(),
+            now: _now,
             onTap: () => tapped = true,
           ),
         ),
@@ -145,6 +137,90 @@ void main() {
 
       await tester.tap(find.byType(NotificationItemCard));
       expect(tapped, isTrue);
+    });
+
+    testWidgets('relative time uses shared localized strings in English', (
+      WidgetTester tester,
+    ) async {
+      Future<void> pumpAt(DateTime createdAt) async {
+        await tester.pumpWidget(
+          localizedApp(
+            localeCubit: _TestLocaleCubit(),
+            home: NotificationItemCard(
+              item: _item(createdAt: createdAt),
+              now: _now,
+              onTap: () {},
+            ),
+          ),
+        );
+      }
+
+      await pumpAt(_now.subtract(const Duration(seconds: 30)));
+      expect(find.text('Just now'), findsOneWidget);
+
+      await pumpAt(_now.subtract(const Duration(minutes: 5)));
+      expect(find.text('5 mins ago'), findsOneWidget);
+
+      await pumpAt(_now.subtract(const Duration(hours: 5)));
+      expect(find.text('5 hours ago'), findsOneWidget);
+
+      await pumpAt(_now.subtract(const Duration(days: 3)));
+      expect(find.text('3 days ago'), findsOneWidget);
+
+      await pumpAt(DateTime.utc(2026, 12, 1, 12));
+      expect(find.text('Dec 1, 2026'), findsOneWidget);
+    });
+
+    testWidgets('relative time uses shared localized strings in Arabic', (
+      WidgetTester tester,
+    ) async {
+      Future<void> pumpAt(DateTime createdAt) async {
+        await tester.pumpWidget(
+          localizedApp(
+            localeCubit: _TestLocaleCubit(language: 'ar'),
+            home: NotificationItemCard(
+              item: _item(createdAt: createdAt),
+              now: _now,
+              onTap: () {},
+            ),
+          ),
+        );
+      }
+
+      await pumpAt(_now.subtract(const Duration(seconds: 30)));
+      expect(find.text('الآن'), findsOneWidget);
+
+      await pumpAt(_now.subtract(const Duration(minutes: 5)));
+      expect(find.text('قبل 5 دقائق'), findsOneWidget);
+
+      await pumpAt(_now.subtract(const Duration(hours: 5)));
+      expect(find.text('قبل 5 ساعات'), findsOneWidget);
+
+      await pumpAt(_now.subtract(const Duration(days: 3)));
+      expect(find.text('قبل 3 أيام'), findsOneWidget);
+    });
+
+    testWidgets('uses a directional start border', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        localizedApp(
+          localeCubit: _TestLocaleCubit(),
+          home: NotificationItemCard(item: _item(), now: _now, onTap: () {}),
+        ),
+      );
+
+      final border = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(NotificationItemCard),
+              matching: find.byType(Container),
+            ),
+          )
+          .map((container) => (container.decoration as BoxDecoration?)?.border)
+          .whereType<BorderDirectional>()
+          .single;
+
+      expect(border.start.width, 3);
+      expect(border.top, BorderSide.none);
     });
   });
 }

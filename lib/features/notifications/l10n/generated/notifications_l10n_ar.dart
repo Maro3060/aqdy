@@ -32,4 +32,34 @@ class NotificationsL10nAr extends NotificationsL10n {
 
   @override
   String get navNotificationsLabel => 'الإشعارات';
+
+  @override
+  String get markAllRead => 'تحديد الكل كمقروء';
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get filterAnalyses => 'التحليلات';
+
+  @override
+  String get filterReminders => 'التذكيرات';
+
+  @override
+  String get groupToday => 'اليوم';
+
+  @override
+  String get groupEarlier => 'سابقاً';
+
+  @override
+  String get emptyNotifications => 'لا توجد إشعارات';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get errorNetwork => 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى';
+
+  @override
+  String get errorGeneric => 'حدث خطأ ما. حاول مرة أخرى';
 }
