@@ -760,3 +760,79 @@ def test_run_analysis_later_analysis_updates_chat_title():
         JobRunner.run_job(str(job.id), mock_gs)
 
     assert chat.title == "Amended Contract"
+
+
+def test_run_job_follow_up_trims_history_and_drops_duplicate():
+    """History is trimmed to FOLLOW_UP_HISTORY_LIMIT and the current user message is dropped
+    (it is passed separately to gemini_service.follow_up)."""
+    job_id = str(uuid.uuid4())
+    chat_id = str(uuid.uuid4())
+    message_id = str(uuid.uuid4())
+    job = _make_job(job_id, kind="follow_up", chat_id=chat_id, message_id=message_id)
+    chat = MagicMock()
+    chat.id = chat_id
+    user_message = MagicMock()
+    user_message.id = message_id
+    user_message.text = "What does section 5 mean?"
+    analysis = MagicMock()
+    analysis.data = {"contract_title": "Test", "risk_level": "safe"}
+
+    older_user = MagicMock()
+    older_user.id = "older-user"
+    older_user.role = "user"
+    older_user.text = "First question"
+    older_assistant = MagicMock()
+    older_assistant.id = "older-assistant"
+    older_assistant.role = "assistant"
+    older_assistant.text = "First answer"
+
+    # newest first, as SQL order_by(created_at.desc()) returns
+    history = [user_message, older_assistant, older_user]
+
+    with patch("app.features.chat.services.db") as mock_db:
+        _mock_db(mock_db, job, chat=chat, user_message=user_message,
+                 analysis=analysis, history=history)
+        with patch("app.features.chat.services.GeminiService") as mock_gs_cls:
+            mock_gs = MagicMock()
+            mock_gs_cls.return_value = mock_gs
+            mock_gs.follow_up.return_value = "follow-up answer"
+
+            JobRunner.run_job(job_id, mock_gs)
+
+    mock_gs.follow_up.assert_called_once()
+    # follow_up(analysis, chat_history, user_message) -> chat_history is arg 2.
+    chat_history = mock_gs.follow_up.call_args.args[1]
+    assert chat_history == [
+        {"role": "user", "content": "First question"},
+        {"role": "assistant", "content": "First answer"},
+    ]
+
+
+def test_purge_terminal_jobs_ttl():
+    """Terminal jobs older than _JOBS_TTL are dropped from _jobs; recent terminal and
+    non-terminal jobs are kept."""
+    now = datetime.now(timezone.utc)
+    old_terminal = MagicMock(status="completed", updated_at=now - timedelta(days=2))
+    recent_terminal = MagicMock(status="failed", updated_at=now)
+    non_terminal = MagicMock(status="queued", updated_at=now - timedelta(days=2))
+
+    original = dict(JobRunner._jobs)
+    JobRunner._jobs = {"old": old_terminal, "recent": recent_terminal, "nonterm": non_terminal}
+    try:
+        JobRunner._purge_terminal_jobs()
+        assert "old" not in JobRunner._jobs
+        assert "recent" in JobRunner._jobs
+        assert "nonterm" in JobRunner._jobs
+    finally:
+        JobRunner._jobs = original
+
+
+def test_purge_terminal_jobs_skips_mock_jobs():
+    """Purging must not crash when _jobs holds mock jobs without a real datetime updated_at."""
+    original = dict(JobRunner._jobs)
+    JobRunner._jobs = {"mock": MagicMock(status="failed")}
+    try:
+        JobRunner._purge_terminal_jobs()
+        assert "mock" in JobRunner._jobs
+    finally:
+        JobRunner._jobs = original

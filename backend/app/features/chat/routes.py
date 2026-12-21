@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from flask import Blueprint, request, Response, jsonify, g, stream_with_context
 import json
 import time
@@ -61,6 +62,7 @@ def create_chat():
         file_count=len(file_paths)
     )
     session.add(message)
+    chat.updated_at = datetime.now(timezone.utc)  # bump chat activity on new message
     session.flush()
     
     job = JobRunner.create_job(
@@ -111,6 +113,7 @@ def post_message(chat_id):
         file_count=len(file_paths)
     )
     session.add(message)
+    chat.updated_at = datetime.now(timezone.utc)  # bump chat activity on new message
     session.flush()
     
     job = JobRunner.create_job(
