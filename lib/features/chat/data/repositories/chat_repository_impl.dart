@@ -297,7 +297,7 @@ class ChatRepositoryImpl implements ChatRepository {
   static int _int(Object? value) => value is num ? value.toInt() : 0;
 
   static DateTime _requiredDate(Object? value) {
-    if (value is String) return DateTime.parse(value);
+    if (value is String) return DateTime.parse(value).toLocal();
     throw const FormatException('Missing required date.');
   }
 

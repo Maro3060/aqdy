@@ -33,9 +33,9 @@ None. Time formatting only; layout and widgets are unchanged.
 Each step ends with: analyze + tests, tick here, commit.
 
 - [x] 1. Add the failing repository and chat metadata tests.
-- [ ] 2. Convert message timestamps with `.toLocal()` in the repository parse and chat metadata
+- [x] 2. Convert message timestamps with `.toLocal()` in the repository parse and chat metadata
       formatting.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -48,6 +48,10 @@ None.
 
 ## Progress log
 
-- 2026-12-21: branched from `develop` (`cb97a2b`); wrote the task file and the failing tests.
-  They failed because the repository kept `createdAt` UTC and the metadata helpers formatted the
-  UTC clock time / date (`10:30 PM` instead of local `12:30 AM`, `Dec 1` instead of local `Dec 2`).
+- 2026-12-21: branched from `develop` (`cb97a2b`); wrote the task file and the failing tests
+  (`cc86883`). They failed because the repository kept `createdAt` UTC and the metadata helpers
+  formatted the UTC clock time / date (`10:30 PM` instead of local `12:30 AM`, `Dec 1` instead of
+  local `Dec 2`).
+- 2026-12-21: converted parsed `created_at` with `.toLocal()` in `_requiredDate`, and converted the
+  timestamp to local time in `relativeChatTime` and `messageClockTime`. `flutter analyze --no-pub`
+  is clean and `flutter test test/features/chat --no-pub` passes (129 tests).

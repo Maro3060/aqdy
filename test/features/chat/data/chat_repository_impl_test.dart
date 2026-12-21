@@ -503,10 +503,7 @@ void main() {
       );
       final user = conversation.messages.first as UserMessage;
       expect(user.createdAt.isUtc, isFalse);
-      expect(
-        user.createdAt,
-        DateTime.utc(2026, 12, 17, 10).toLocal(),
-      );
+      expect(user.createdAt, DateTime.utc(2026, 12, 17, 10).toLocal());
       expect(
         user.createdAt.isAtSameMomentAs(DateTime.utc(2026, 12, 17, 10)),
         isTrue,

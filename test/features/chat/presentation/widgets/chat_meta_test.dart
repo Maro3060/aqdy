@@ -28,8 +28,9 @@ void main() {
             actual = messageClockTime(context, utc);
             expected = MaterialLocalizations.of(context).formatTimeOfDay(
               TimeOfDay.fromDateTime(utc.toLocal()),
-              alwaysUse24HourFormat:
-                  MediaQuery.alwaysUse24HourFormatOf(context),
+              alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(
+                context,
+              ),
             );
             return const SizedBox.shrink();
           },
