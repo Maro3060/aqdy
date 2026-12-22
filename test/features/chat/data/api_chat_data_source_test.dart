@@ -181,6 +181,18 @@ void main() {
       expect(adapter.requests, isEmpty);
     });
 
+    test('allows a long upload by overriding the send timeout', () async {
+      await source.sendMessage(
+        chatId: null,
+        text: null,
+        attachments: const [lease],
+      );
+
+      final request = adapter.requests.single;
+      expect(request.sendTimeout, const Duration(minutes: 5));
+      expect(request.sendTimeout, greaterThan(const Duration(seconds: 30)));
+    });
+
     test('maps HTTP errors and network failures to core exceptions', () async {
       handler = (_) async => _jsonResponse({
         'error': {'code': 'plan_limit_reached', 'message': 'x'},
@@ -242,6 +254,40 @@ void main() {
       expect(request.method, 'GET');
       expect(request.path, '/v1/jobs/job-1/events');
       expect(request.responseType, ResponseType.stream);
+    });
+
+    test('emits a reconnect marker before replayed events', () async {
+      var call = 0;
+      handler = (_) async {
+        call++;
+        if (call == 1) {
+          return ResponseBody.fromString(
+            'event: answer\ndata: {"md":"Hello "}\n\n',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['text/event-stream'],
+            },
+          );
+        }
+        return ResponseBody.fromString(
+          'event: answer\ndata: {"md":"Hello "}\n\n'
+          'event: done\ndata: {"message_id":"message-1"}\n\n',
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['text/event-stream'],
+          },
+        );
+      };
+
+      final events = await source.jobEvents('job-1').toList();
+
+      expect(events.map((event) => event.name), [
+        'answer',
+        'reconnect',
+        'answer',
+        'done',
+      ]);
+      expect(adapter.requests, hasLength(2));
     });
 
     test('emits a ServerException from the reader on HTTP errors', () async {

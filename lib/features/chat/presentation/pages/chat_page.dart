@@ -12,6 +12,8 @@ import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
 import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
 import 'package:aqdy/features/chat/presentation/widgets/user_message_view.dart';
+import 'package:aqdy/shared/widgets/app_header.dart';
+import 'package:aqdy/shared/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,9 +33,24 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  final _headerOwner = Object();
+  AppHeaderController? _headerController;
+  (String?, String?, bool, String)? _headerSnapshot;
+  String? _lastFailedText;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _headerController = AppHeaderScope.maybeOf(context);
+  }
 
   @override
   void dispose() {
+    final header = _headerController;
+    final owner = _headerOwner;
+    if (header != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => header.clear(owner));
+    }
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -91,27 +108,77 @@ class _ChatPageState extends State<ChatPage> {
         ?.showSnackBar(SnackBar(content: Text(confirmation)));
   }
 
-  Widget _messageView(ChatMessage message, ChatState state) =>
-      switch (message) {
-        UserMessage() => UserMessageView(message),
-        AnalysisMessage() => AnalysisMessageView(
-          message,
-          isExporting: state.isExportingPdf,
-          onExportPdf: message.analysisId == null
-              ? null
-              : () => _exportPdf(message.analysisId!),
-        ),
-        FollowUpMessage() => FollowUpMessageView(message),
-      };
+  String? _latestAnalysisId(ChatState state) {
+    for (final message in state.messages.reversed) {
+      if (message is AnalysisMessage && message.analysisId != null) {
+        return message.analysisId;
+      }
+    }
+    return null;
+  }
+
+  void _syncHeader(ChatState state) {
+    final header = _headerController;
+    if (!mounted || header == null) return;
+    final rawTitle = state.title?.trim();
+    final title = rawTitle == null || rawTitle.isEmpty ? null : rawTitle;
+    final analysisId = _latestAnalysisId(state);
+    final label = context.chatL10n.exportPdf;
+    final snapshot = (title, analysisId, state.isExportingPdf, label);
+    if (snapshot == _headerSnapshot) return;
+    _headerSnapshot = snapshot;
+
+    if (title == null && analysisId == null) {
+      header.clear(_headerOwner);
+      return;
+    }
+    header.update(
+      _headerOwner,
+      title: title,
+      actions: [
+        if (analysisId != null)
+          AppHeaderAction(
+            icon: Icons.download_outlined,
+            tooltip: label,
+            loading: state.isExportingPdf,
+            onPressed: () => _exportPdf(analysisId),
+          ),
+      ],
+    );
+  }
+
+  void _restoreFailedText(ChatState state) {
+    final failedText = state.failedSendText;
+    if (failedText == null) {
+      _lastFailedText = null;
+    } else if (failedText != _lastFailedText) {
+      _lastFailedText = failedText;
+      _fillComposer(failedText);
+    }
+  }
+
+  Widget _messageView(ChatMessage message) => switch (message) {
+    UserMessage() => UserMessageView(message),
+    AnalysisMessage() => AnalysisMessageView(message),
+    FollowUpMessage() => FollowUpMessageView(message),
+  };
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ChatCubit, ChatState>(
       listenWhen: (previous, current) =>
           previous.messages != current.messages ||
-          previous.errorCode != current.errorCode,
-      listener: (context, state) => _scrollToBottom(),
+          previous.errorCode != current.errorCode ||
+          previous.failedSendText != current.failedSendText,
+      listener: (context, state) {
+        _restoreFailedText(state);
+        _scrollToBottom();
+      },
       builder: (context, state) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _syncHeader(context.read<ChatCubit>().state);
+        });
         return SafeArea(
           top: false,
           child: Column(
@@ -132,7 +199,7 @@ class _ChatPageState extends State<ChatPage> {
                         children: [
                           for (var i = 0; i < state.messages.length; i++) ...[
                             if (i > 0) const SizedBox(height: 16),
-                            _messageView(state.messages[i], state),
+                            _messageView(state.messages[i]),
                           ],
                           if (state.errorCode != null) ...[
                             if (state.messages.isNotEmpty)

@@ -348,6 +348,24 @@ void main() {
       ]);
     });
 
+    test('maps a reconnect marker before replayed events', () async {
+      source.events = Stream.fromIterable(const [
+        SseEvent(name: 'answer', data: {'md': 'Hello'}),
+        SseEvent(name: 'reconnect', data: <String, dynamic>{}),
+        SseEvent(name: 'answer', data: {'md': 'Hello'}),
+        SseEvent(name: 'done', data: {}),
+      ]);
+
+      final events = await repository.jobEvents('job-1').toList();
+
+      expect(events, const [
+        ChatAnswerEvent('Hello'),
+        ChatReconnectEvent(),
+        ChatAnswerEvent('Hello'),
+        ChatDoneEvent(),
+      ]);
+    });
+
     test('ignores unknown event names', () async {
       source.events = Stream.fromIterable(const [
         SseEvent(name: 'message', data: {'status': 'running'}),

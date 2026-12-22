@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -26,6 +27,10 @@ class ApiChatDataSource implements ChatDataSource {
   }) : _readAttachment = readAttachment ?? _readPickedAttachment;
 
   static const _maxTextLength = 4000;
+
+  /// Uploads can be up to 20 MB; the 30 s default Dio send timeout is too short
+  /// on slower connections.
+  static const _sendTimeout = Duration(minutes: 5);
 
   final Dio _dio;
   final SseReader _sse;
@@ -100,6 +105,7 @@ class ApiChatDataSource implements ChatDataSource {
         data: form,
         options: Options(
           responseType: ResponseType.plain,
+          sendTimeout: _sendTimeout,
           headers: {'Accept-Language': languageCode()},
         ),
       );
@@ -149,7 +155,41 @@ class ApiChatDataSource implements ChatDataSource {
 
   @override
   Stream<SseEvent> jobEvents(String jobId) {
-    return _sse.read('/v1/jobs/${Uri.encodeComponent(jobId)}/events');
+    late StreamController<SseEvent> controller;
+    StreamSubscription<SseEvent>? subscription;
+    controller = StreamController<SseEvent>(
+      onListen: () {
+        subscription = _sse
+            .read(
+              '/v1/jobs/${Uri.encodeComponent(jobId)}/events',
+              onReconnect: () {
+                if (!controller.isClosed) {
+                  controller.add(
+                    const SseEvent(
+                      name: 'reconnect',
+                      data: <String, dynamic>{},
+                    ),
+                  );
+                }
+              },
+            )
+            .listen(
+              controller.add,
+              onError: (Object error, StackTrace stackTrace) {
+                if (!controller.isClosed) {
+                  controller.addError(error, stackTrace);
+                }
+              },
+              onDone: () {
+                if (!controller.isClosed) {
+                  controller.close();
+                }
+              },
+            );
+      },
+      onCancel: () => subscription?.cancel(),
+    );
+    return controller.stream;
   }
 
   @override
