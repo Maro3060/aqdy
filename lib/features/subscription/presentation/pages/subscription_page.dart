@@ -159,7 +159,7 @@ class _HeroCard extends StatelessWidget {
             padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 10),
             child: Row(
               children: [
-                const Icon(Icons.auto_awesome, size: 24),
+                const Icon(Icons.auto_awesome, size: 24, color: Colors.amber),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
