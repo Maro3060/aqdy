@@ -13,10 +13,15 @@ import '../../helpers/fakes.dart';
 void main() {
   late FakeProfileRepository profiles;
   late CompleteProfileCubit cubit;
+  late int profileSaves;
 
   setUp(() {
     profiles = FakeProfileRepository();
-    cubit = CompleteProfileCubit(profiles);
+    profileSaves = 0;
+    cubit = CompleteProfileCubit(
+      profiles,
+      onProfileSaved: () => profileSaves++,
+    );
   });
 
   tearDown(() => cubit.close());
@@ -37,6 +42,7 @@ void main() {
       ),
     ]);
     expect(profiles.updates, isEmpty);
+    expect(profileSaves, 0);
   });
 
   test('saves the profile and goes home', () async {
@@ -62,6 +68,7 @@ void main() {
         'locale': 'en',
       },
     ]);
+    expect(profileSaves, 1);
   });
 
   test('a save failure shows its error', () async {
@@ -78,5 +85,6 @@ void main() {
     );
 
     expect(states.last, const AuthFormFailure(error: AuthErrorCode.network));
+    expect(profileSaves, 0);
   });
 }

@@ -15,11 +15,18 @@ void main() {
   late FakeAuthRepository auth;
   late FakeProfileRepository profiles;
   late SignUpCubit cubit;
+  late int profileSaves;
 
   setUp(() {
     auth = FakeAuthRepository();
     profiles = FakeProfileRepository();
-    cubit = SignUpCubit(auth, profiles, SignIn(auth, profiles));
+    profileSaves = 0;
+    cubit = SignUpCubit(
+      auth,
+      profiles,
+      SignIn(auth, profiles),
+      onProfileSaved: () => profileSaves++,
+    );
   });
 
   tearDown(() => cubit.close());
@@ -77,6 +84,7 @@ void main() {
         'locale': 'ar',
       },
     ]);
+    expect(profileSaves, 1);
   });
 
   test('email in use is shown and no profile is saved', () async {
@@ -88,6 +96,7 @@ void main() {
 
     expect(states.last, const AuthFormFailure(error: AuthErrorCode.emailInUse));
     expect(profiles.updates, isEmpty);
+    expect(profileSaves, 0);
   });
 
   test('a failed profile save is retried without a second account', () async {
@@ -101,6 +110,7 @@ void main() {
       first.last,
       const AuthFormFailure(error: AuthErrorCode.profileNotSaved),
     );
+    expect(profileSaves, 0);
 
     final second = await collect(cubit, submitValid);
     expect(
@@ -110,6 +120,7 @@ void main() {
 
     expect(auth.calls, ['signUp:user@example.com']);
     expect(profiles.updates, hasLength(2));
+    expect(profileSaves, 1);
   });
 
   test('Google sign-up goes through SignIn', () async {

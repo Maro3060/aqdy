@@ -1,3 +1,4 @@
+import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/features/auth/domain/auth_failure.dart';
 import 'package:aqdy/features/auth/domain/entities/profile.dart';
 import 'package:aqdy/features/auth/domain/entities/sign_in_outcome.dart';
@@ -8,9 +9,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Saves the profile fields a Google sign-in left empty.
 class CompleteProfileCubit extends Cubit<AuthFormState> {
-  CompleteProfileCubit(this._profiles) : super(const AuthFormIdle());
+  CompleteProfileCubit(this._profiles, {this._onProfileSaved})
+    : super(const AuthFormIdle());
 
   final ProfileRepository _profiles;
+  final void Function()? _onProfileSaved;
 
   Future<void> submit({
     required String fullName,
@@ -31,6 +34,7 @@ class CompleteProfileCubit extends Cubit<AuthFormState> {
       age: parseAge(age),
       locale: locale,
     );
+    if (saved is Success) _onProfileSaved?.call();
     if (isClosed) return;
     emit(
       saved.when(

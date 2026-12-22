@@ -46,6 +46,18 @@ void registerAuthDependencies(GetIt getIt) {
     ..registerLazySingleton(() => SignIn(getIt(), getIt()))
     ..registerFactory(() => LoginCubit(getIt()))
     ..registerFactory(() => PasswordResetCubit(getIt()))
-    ..registerFactory(() => SignUpCubit(getIt(), getIt(), getIt()))
-    ..registerFactory(() => CompleteProfileCubit(getIt()));
+    ..registerFactory(
+      () => SignUpCubit(
+        getIt(),
+        getIt(),
+        getIt(),
+        onProfileSaved: getIt<AuthSession>().profileSaved,
+      ),
+    )
+    ..registerFactory(
+      () => CompleteProfileCubit(
+        getIt(),
+        onProfileSaved: getIt<AuthSession>().profileSaved,
+      ),
+    );
 }

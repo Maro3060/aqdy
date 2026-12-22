@@ -39,6 +39,18 @@ void main() {
       await pumpEventQueue();
       expect((session.isSignedIn, notified), (false, 2));
     });
+
+    test('profileSaved notifies so the app reloads the profile', () {
+      auth.currentUser = testUser;
+      final session = AuthSession(auth);
+      addTearDown(session.dispose);
+      var notified = 0;
+      session.addListener(() => notified++);
+
+      session.profileSaved();
+
+      expect((session.isSignedIn, notified), (true, 1));
+    });
   });
 
   group('authRedirectFor', () {
