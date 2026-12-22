@@ -122,7 +122,7 @@ void main() {
     });
 
     test(
-      'a failed send keeps the message and restores files and text',
+      'a failed send removes the message and restores files and text',
       () async {
         repository.sendResults.add(
           const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
@@ -135,13 +135,125 @@ void main() {
         expect(repository.calls.single['text'], 'Check this');
         expect(cubit.state.chatId, isNull);
         expect(cubit.state.isBusy, isFalse);
+        expect(cubit.state.messages, isEmpty);
         expect(cubit.state.pendingAttachments, const [pdfAttachment]);
         expect(cubit.state.failedSendText, 'Check this');
         expect(cubit.state.errorCode, ChatErrorCode.planLimitReached);
-        final user = cubit.state.messages.single as UserMessage;
-        expect(user.text, 'Check this');
-        expect(user.attachments, const [pdfAttachment]);
-        expect(user.createdAt, _now);
+      },
+    );
+
+    test('resending after a failed send adds the message once', () async {
+      repository.sendResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      cubit.attach(const [pdfAttachment]);
+      await cubit.send(text: 'Check this');
+      expect(cubit.state.messages, isEmpty);
+
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      ]);
+      await cubit.send(text: 'Check this');
+
+      expect(repository.calls, hasLength(2));
+      final userMessages = cubit.state.messages.whereType<UserMessage>();
+      expect(userMessages, hasLength(1));
+      expect(userMessages.single.text, 'Check this');
+      expect(cubit.state.failedSendText, isNull);
+    });
+
+    test('a text-only follow-up in a reopened chat with a failed analysis is '
+        'blocked with a hint', () async {
+      repository.fetchResults.add(
+        Result.success(
+          ChatConversation(
+            chatId: 'chat-1',
+            title: 'Residential Lease',
+            messages: [
+              UserMessage(
+                id: 'msg-1',
+                createdAt: _now,
+                text: 'Review this lease',
+                fileCount: 1,
+              ),
+            ],
+            analysisFailed: true,
+          ),
+        ),
+      );
+      await cubit.openChat('chat-1');
+
+      await cubit.send(text: 'What about the deposit?');
+
+      expect(repository.calls, isEmpty);
+      expect(cubit.state.messages, hasLength(1));
+      expect(cubit.state.composerIssue, ComposerIssue.analysisContractRequired);
+      expect(cubit.state.isBusy, isFalse);
+    });
+
+    test('a follow-up after a live analysis failure is blocked', () async {
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatErrorEvent(ChatErrorCode.aiFailed),
+      ]);
+      cubit.attach(const [pdfAttachment]);
+      await cubit.send(text: 'Review this');
+      expect(cubit.state.chatId, 'chat-1');
+      expect(cubit.state.errorCode, ChatErrorCode.aiFailed);
+
+      await cubit.send(text: 'What about the deposit?');
+
+      expect(repository.calls, hasLength(1));
+      expect(cubit.state.messages, hasLength(1));
+      expect(cubit.state.composerIssue, ComposerIssue.analysisContractRequired);
+      expect(cubit.state.isBusy, isFalse);
+    });
+
+    test(
+      'attaching a contract in a failed chat clears the hint and starts a new '
+      'analysis',
+      () async {
+        repository.fetchResults.add(
+          Result.success(
+            ChatConversation(
+              chatId: 'chat-1',
+              title: 'Residential Lease',
+              messages: [
+                UserMessage(
+                  id: 'msg-1',
+                  createdAt: _now,
+                  text: 'Review this lease',
+                  fileCount: 1,
+                ),
+              ],
+              analysisFailed: true,
+            ),
+          ),
+        );
+        await cubit.openChat('chat-1');
+        await cubit.send(text: 'Try again');
+        expect(
+          cubit.state.composerIssue,
+          ComposerIssue.analysisContractRequired,
+        );
+
+        cubit.attach(const [pdfAttachment]);
+        expect(cubit.state.composerIssue, isNull);
+        repository.sendResults.add(const Result.success(analysisJob));
+        repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+          ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+        ]);
+
+        await cubit.send(text: 'Try again');
+
+        expect(repository.calls.single['chatId'], 'chat-1');
+        expect(repository.calls.single['attachments'], const [pdfAttachment]);
+        final analysis = cubit.state.messages
+            .whereType<AnalysisMessage>()
+            .single;
+        expect(analysis.analysisId, 'analysis-1');
+        expect(analysis.isComplete, isTrue);
       },
     );
 
@@ -397,6 +509,7 @@ void main() {
       repository.sendResults.add(
         const Result.failure(ChatFailure(ChatErrorCode.network)),
       );
+      cubit.attach(const [pdfAttachment]);
       await cubit.send(text: 'Again');
 
       expect(cubit.state.errorCode, ChatErrorCode.network);

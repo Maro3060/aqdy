@@ -200,6 +200,9 @@ class ChatL10nAr extends ChatL10n {
   String get contractRequired => 'أرفق عقدًا (PDF أو صورة) للبدء';
 
   @override
+  String get analysisContractRequired => 'لم تكتمل المراجعة. أرفق العقد مرة أخرى لبدء مراجعة جديدة.';
+
+  @override
   String get removeAttachmentTooltip => 'إزالة الملف';
 
   @override

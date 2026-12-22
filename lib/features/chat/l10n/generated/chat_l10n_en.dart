@@ -198,6 +198,9 @@ class ChatL10nEn extends ChatL10n {
   String get contractRequired => 'Attach a contract (PDF or photo) to start';
 
   @override
+  String get analysisContractRequired => 'The review didn\'t finish. Attach the contract again to start a new review.';
+
+  @override
   String get removeAttachmentTooltip => 'Remove file';
 
   @override

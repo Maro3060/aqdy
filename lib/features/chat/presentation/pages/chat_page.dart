@@ -66,8 +66,7 @@ class _ChatPageState extends State<ChatPage> {
   void _send() {
     final cubit = context.read<ChatCubit>();
     final text = _controller.text;
-    final needsContract =
-        cubit.state.chatId == null && cubit.state.pendingAttachments.isEmpty;
+    final needsContract = cubit.state.needsContract;
     if (!needsContract) _controller.clear();
     cubit.send(text: text);
   }

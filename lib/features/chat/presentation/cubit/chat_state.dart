@@ -6,6 +6,7 @@ import 'package:equatable/equatable.dart';
 /// Composer-level validation messages, shown above the input bar.
 enum ComposerIssue {
   contractRequired,
+  analysisContractRequired,
   unsupportedAttachment,
   tooManyAttachments,
   tooLargeAttachment,
@@ -60,6 +61,17 @@ sealed class ChatState extends Equatable {
 
   /// When the Gemini quota resets, for a [ChatErrorCode.quotaExhausted] error.
   final DateTime? quotaResetAt;
+
+  /// True when the conversation has a finished analysis, so the server accepts
+  /// follow-up questions for it.
+  bool get hasAnalysis => messages.any(
+    (message) => message is AnalysisMessage && message.isComplete,
+  );
+
+  /// True when the next message must carry a contract file: a new chat, or a
+  /// chat whose analysis did not finish.
+  bool get needsContract =>
+      pendingAttachments.isEmpty && (chatId == null || !hasAnalysis);
 
   /// Setting [errorCode] without [quotaResetAt] clears the reset time.
   ChatConversationState copyWith({
