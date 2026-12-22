@@ -46,12 +46,10 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _setLocale(String code) async {
+    final localeCubit = context.read<LocaleCubit>();
     final settingsCubit = context.read<SettingsCubit>();
-    final ok = await settingsCubit.updateLocale(code);
-    if (ok && mounted) {
-      final localeCubit = context.read<LocaleCubit>();
-      await localeCubit.setLocale(Locale(code));
-    }
+    await localeCubit.setLocale(Locale(code));
+    await settingsCubit.updateLocale(code);
   }
 
   Future<void> _confirmDeleteAccount() async {

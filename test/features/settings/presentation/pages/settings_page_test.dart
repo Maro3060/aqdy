@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aqdy/core/error/exceptions.dart';
 import 'package:aqdy/features/settings/domain/entities/settings_profile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -171,6 +173,62 @@ void main() {
       'updateLocale:en',
     ]);
     expect(find.text('Appearance'), findsOneWidget);
+  });
+
+  testWidgets('language still switches when PUT /v1/me fails', (tester) async {
+    harness = SettingsHarness();
+    await harness.pump(tester);
+    final gate = Completer<void>();
+    harness.source
+      ..updateGate = gate
+      ..updateError = const NetworkException('offline');
+
+    await tester.tap(find.text('العربية'));
+    await tester.pumpAndSettle();
+
+    expect(harness.localeCubit.state, const Locale('ar'));
+    expect(harness.source.calls, ['getMe', 'updateLocale:ar']);
+    expect(find.text('المظهر'), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.text('المظهر'))),
+      TextDirection.rtl,
+    );
+    expect(harness.cubit.state.isBusy, isTrue);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى'),
+      findsOneWidget,
+    );
+    expect(harness.cubit.state.actionError, isNull);
+    expect(harness.localeCubit.state, const Locale('ar'));
+  });
+
+  testWidgets('language switches before the PUT /v1/me save finishes', (
+    tester,
+  ) async {
+    harness = SettingsHarness();
+    await harness.pump(tester);
+    final gate = Completer<void>();
+    harness.source.updateGate = gate;
+
+    await tester.tap(find.text('العربية'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(harness.localeCubit.state, const Locale('ar'));
+    expect(harness.source.calls, ['getMe', 'updateLocale:ar']);
+    expect(find.text('المظهر'), findsOneWidget);
+
+    harness.source.updateGate = null;
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(harness.cubit.state.busyAction, isNull);
+    expect(harness.cubit.state.actionError, isNull);
+    expect(harness.localeCubit.state, const Locale('ar'));
   });
 
   testWidgets('Manage plan calls its navigation callback', (tester) async {

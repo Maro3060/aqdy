@@ -240,7 +240,7 @@ void main() {
 
       upgradeGate.complete();
       await tester.pump();
-      expect(harness.localeCubit.state.languageCode, 'en');
+      expect(harness.localeCubit.state.languageCode, 'ar');
       expect(harness.settingsCubit.state.isBusy, isTrue);
 
       localeGate.complete();
