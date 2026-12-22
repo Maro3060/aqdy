@@ -151,6 +151,6 @@ def test_completed_analysis_creates_notification_row_in_db(client, db, fake_fire
     assert notif.read is False
     send.assert_called_once()
     args, kwargs = send.call_args
-    assert args == ("user-1", {"chat_id": created["chat_id"], "notification_id": str(notif.id)})
+    assert args == ("user-1", {"type": "analysis_done", "chat_id": created["chat_id"], "notification_id": str(notif.id)})
     assert kwargs["notification"]["title"]
     assert kwargs["notification"]["body"]
