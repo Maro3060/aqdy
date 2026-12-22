@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -88,7 +89,13 @@ final class FirebasePushClient implements PushClient {
     await _notifications.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings(_androidDefaultIcon),
-        iOS: DarwinInitializationSettings(),
+        // Permission is requested separately via [requestPermission] after the
+        // first frame, not during initialization.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: (response) {
         final data = decodePushPayload(response.payload);
@@ -109,12 +116,21 @@ final class FirebasePushClient implements PushClient {
       _initialTap = _tapData(initialMessage);
     }
 
-    final android = _notifications
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    await android?.requestNotificationsPermission();
     _initialized = true;
+  }
+
+  @override
+  Future<void> requestPermission() async {
+    if (Platform.isIOS) {
+      await _messaging.requestPermission();
+    } else if (Platform.isAndroid) {
+      final android = _notifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await android?.requestNotificationsPermission();
+    }
+    // Other platforms: notification permission is not applicable.
   }
 
   @override

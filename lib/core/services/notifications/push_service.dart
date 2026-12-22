@@ -19,6 +19,7 @@ abstract interface class PushClient {
   Stream<Map<String, String>> get notificationTaps;
 
   Future<void> initialize();
+  Future<void> requestPermission();
   Future<String?> currentToken();
   Future<void> showForeground(PushMessageData message);
   Future<void> signOut();
@@ -53,6 +54,15 @@ final class PushService {
   Stream<Map<String, String>> get notificationTaps => _client.notificationTaps;
 
   bool get _platformSupported => _platform == 'android' || _platform == 'ios';
+
+  /// Requests notification permission from the OS. Swallows failures so a
+  /// denial or unavailable platform never crashes the app. Called after the
+  /// first frame (see bootstrap), never before.
+  Future<void> requestPermission() async {
+    try {
+      await _client.requestPermission();
+    } catch (_) {}
+  }
 
   Future<void> start() async {
     if (_started || _disposed) return;

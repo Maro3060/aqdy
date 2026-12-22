@@ -120,6 +120,7 @@ void main() {
     await service.start();
 
     expect(client.initializeCalls, 1);
+    expect(client.requestPermissionCalls, 0);
 
     client.authController.add(true);
     await pumpEventQueue();
@@ -127,6 +128,27 @@ void main() {
     await pumpEventQueue();
 
     expect(adapter.requests, hasLength(2));
+  });
+
+  test('start does not request permission', () async {
+    await service.start();
+
+    expect(client.initializeCalls, 1);
+    expect(client.requestPermissionCalls, 0);
+  });
+
+  test('requestPermission delegates to client once', () async {
+    await service.requestPermission();
+
+    expect(client.requestPermissionCalls, 1);
+  });
+
+  test('requestPermission swallows client failure', () async {
+    client.requestPermissionError = StateError('permission failed');
+
+    await service.requestPermission();
+
+    expect(client.requestPermissionCalls, 1);
   });
 
   test('swallows plugin, token and request failures', () async {
@@ -322,7 +344,9 @@ final class _FakePushClient implements PushClient {
   Object? tokenError;
   Object? showError;
   Object? initializeError;
+  Object? requestPermissionError;
   int initializeCalls = 0;
+  int requestPermissionCalls = 0;
   int signOutCalls = 0;
   final List<PushMessageData> shownMessages = [];
 
@@ -342,6 +366,13 @@ final class _FakePushClient implements PushClient {
   Future<void> initialize() async {
     initializeCalls++;
     final error = initializeError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> requestPermission() async {
+    requestPermissionCalls++;
+    final error = requestPermissionError;
     if (error != null) throw error;
   }
 
