@@ -78,6 +78,54 @@ void main() {
     expect(adapter.requests.last.authorization, 'Bearer fresh-token');
   });
 
+  test(
+    'retries FormData upload on 401 with fresh token and readable body',
+    () async {
+      var calls = 0;
+      adapter.handler = (options) async {
+        if (calls++ == 0) {
+          return _jsonResponse({'error': 'unauthorized'}, 401);
+        }
+        return _jsonResponse({'ok': true});
+      };
+      installProvider(
+        (forceRefresh) async => forceRefresh ? 'fresh-token' : 'stale-token',
+      );
+
+      final formData = FormData.fromMap({
+        'description': 'contract',
+        'file': MultipartFile.fromBytes(
+          Uint8List.fromList([1, 2, 3]),
+          filename: 'contract.pdf',
+        ),
+      });
+
+      final result = await dio.request<Object?>(
+        '/v1/upload',
+        options: Options(method: 'POST'),
+        data: formData,
+      );
+
+      expect(result.data, {'ok': true});
+      expect(provider.calls, [false, true]);
+      expect(adapter.requests, hasLength(2));
+      for (final request in adapter.requests) {
+        expect(request.method, 'POST');
+        expect(request.path, '/v1/upload');
+      }
+      expect(adapter.requests.first.authorization, 'Bearer stale-token');
+      expect(adapter.requests.last.authorization, 'Bearer fresh-token');
+
+      // Both attempts carry a readable multipart body with the field and filename.
+      expect(adapter.requestStreamContents, hasLength(2));
+      for (final streamBytes in adapter.requestStreamContents) {
+        final body = utf8.decode(streamBytes!);
+        expect(body, contains('contract.pdf'));
+        expect(body, contains('contract'));
+      }
+    },
+  );
+
   test('does not retry a second 401', () async {
     adapter.handler = (options) async =>
         _jsonResponse({'error': 'unauthorized'}, 401);
@@ -210,13 +258,17 @@ final class _FakeHttpClientAdapter implements HttpClientAdapter {
   Future<ResponseBody> Function(RequestOptions options) handler = (_) async =>
       _jsonResponse({'ok': true});
   final List<_CapturedRequest> requests = [];
+  final List<Uint8List?> requestStreamContents = [];
 
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) {
+  ) async {
+    requestStreamContents.add(
+      requestStream == null ? null : await _readStream(requestStream),
+    );
     requests.add(
       _CapturedRequest(
         method: options.method,
@@ -231,4 +283,12 @@ final class _FakeHttpClientAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+
+  static Future<Uint8List> _readStream(Stream<Uint8List> stream) async {
+    final bytes = <int>[];
+    await for (final chunk in stream) {
+      bytes.addAll(chunk);
+    }
+    return Uint8List.fromList(bytes);
+  }
 }

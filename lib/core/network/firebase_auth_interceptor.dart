@@ -56,6 +56,11 @@ class FirebaseAuthInterceptor extends Interceptor {
 
     options.extra[_retriedKey] = true;
     options.headers['Authorization'] = 'Bearer $token';
+    // FormData is single-use (finalized on send); clone it before retrying.
+    final data = options.data;
+    if (data is FormData) {
+      options.data = data.clone();
+    }
     try {
       final response = await dio.fetch<dynamic>(options);
       handler.resolve(response);
