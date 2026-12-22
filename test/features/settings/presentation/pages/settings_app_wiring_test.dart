@@ -122,27 +122,6 @@ void main() {
     );
   });
 
-  testWidgets('App drawer settings item opens settings and closes the drawer', (
-    tester,
-  ) async {
-    final harness = _AppHarness();
-    addTearDown(harness.dispose);
-    await harness.pump(tester);
-
-    await tester.tap(find.byIcon(Icons.menu));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: find.byType(Drawer), matching: find.text('Settings')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SettingsPage), findsOneWidget);
-    expect(
-      tester.state<ScaffoldState>(find.byType(Scaffold)).isDrawerOpen,
-      isFalse,
-    );
-  });
-
   testWidgets('App loads settings on sign-in and clears them on sign-out', (
     tester,
   ) async {

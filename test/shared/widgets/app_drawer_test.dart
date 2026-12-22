@@ -121,27 +121,6 @@ void main() {
       expectOnRoute(tester, 'reminders');
     });
 
-    testWidgets('tap Settings closes drawer and navigates to /settings', (
-      tester,
-    ) async {
-      final nk = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        buildDrawerApp(
-          navigatorKey: nk,
-          onNewChat: () => nk.currentState!.pushNamed('/'),
-          onNotifications: () => nk.currentState!.pushNamed('/notifications'),
-          onRemindMe: () => nk.currentState!.pushNamed('/reminders'),
-          onSettings: () => nk.currentState!.pushNamed('/settings'),
-        ),
-      );
-
-      await openDrawer(tester);
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-
-      expectOnRoute(tester, 'settings');
-    });
-
     testWidgets('repeated taps navigate reliably every time', (tester) async {
       final nk = GlobalKey<NavigatorState>();
       await tester.pumpWidget(
@@ -155,13 +134,6 @@ void main() {
       );
 
       for (var i = 0; i < 5; i++) {
-        await openDrawer(tester);
-        await tester.tap(find.text('Settings'));
-        await tester.pumpAndSettle();
-        expect(find.text('settings'), findsOneWidget);
-        await nk.currentState!.maybePop();
-        await tester.pumpAndSettle();
-
         await openDrawer(tester);
         await tester.tap(find.text('Remind me'));
         await tester.pumpAndSettle();

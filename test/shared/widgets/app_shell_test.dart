@@ -164,14 +164,12 @@ void main() {
     var newChat = 0;
     var notifications = 0;
     var remindMe = 0;
-    var settings = 0;
 
     await tester.pumpWidget(
       shell(
         onNewChat: () => newChat++,
         onNotifications: () => notifications++,
         onRemindMe: () => remindMe++,
-        onSettings: () => settings++,
       ),
     );
 
@@ -187,8 +185,6 @@ void main() {
     expect(notifications, 1);
     await tapItem('Remind me');
     expect(remindMe, 1);
-    await tapItem('Settings');
-    expect(settings, 1);
   });
 
   testWidgets('hides items without a callback and renders the profile footer', (
@@ -201,7 +197,6 @@ void main() {
     expect(find.text('New chat'), findsNothing);
     expect(find.text('Notifications'), findsNothing);
     expect(find.text('Remind me'), findsNothing);
-    expect(find.text('Settings'), findsNothing);
     expect(find.text('profile slot'), findsOneWidget);
   });
 
@@ -223,7 +218,6 @@ void main() {
         onNewChat: () {},
         onNotifications: () {},
         onRemindMe: () {},
-        onSettings: () {},
       ),
     );
     await openDrawer(tester);
@@ -235,7 +229,6 @@ void main() {
     expect(find.text('محادثة جديدة'), findsOneWidget);
     expect(find.text('الإشعارات'), findsOneWidget);
     expect(find.text('ذكّرني'), findsOneWidget);
-    expect(find.text('الإعدادات'), findsOneWidget);
   });
 
   testWidgets('menu button and drawer are on the same side in EN and AR', (
