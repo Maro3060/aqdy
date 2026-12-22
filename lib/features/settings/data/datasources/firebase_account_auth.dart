@@ -1,18 +1,23 @@
 import 'package:aqdy/core/error/exceptions.dart';
+import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/features/settings/data/datasources/account_auth.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// [AccountAuth] on Firebase Auth.
+/// [AccountAuth] on Firebase Auth. Signing out goes through [PushService],
+/// which unregisters this device from pushes before Firebase signs out.
 class FirebaseAccountAuth implements AccountAuth {
-  const FirebaseAccountAuth(this._auth);
+  const FirebaseAccountAuth(this._auth, this._pushService);
 
   final FirebaseAuth _auth;
+  final PushService _pushService;
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() => _pushService.signOut();
 
   @override
-  Future<bool> isSignedInRecently({Duration within = const Duration(minutes: 5)}) async {
+  Future<bool> isSignedInRecently({
+    Duration within = const Duration(minutes: 5),
+  }) async {
     final user = _auth.currentUser;
     if (user == null) return false;
     final lastSignIn = user.metadata.lastSignInTime;

@@ -1,5 +1,6 @@
 import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/features/settings/data/datasources/account_auth.dart';
 import 'package:aqdy/features/settings/data/datasources/api_settings_data_source.dart';
 import 'package:aqdy/features/settings/data/datasources/fake_settings_data_source.dart';
@@ -23,7 +24,7 @@ void registerSettingsDependencies(GetIt getIt) {
           : FakeSettingsDataSource(),
     )
     ..registerLazySingleton<AccountAuth>(
-      () => FirebaseAccountAuth(FirebaseAuth.instance),
+      () => FirebaseAccountAuth(FirebaseAuth.instance, getIt<PushService>()),
     )
     ..registerLazySingleton<SettingsRepository>(
       () => SettingsRepositoryImpl(getIt(), getIt(), const FailureMapper()),

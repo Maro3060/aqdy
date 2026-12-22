@@ -38,7 +38,7 @@ void main() {
     expect(find.text('3 / 10'), findsOneWidget);
     expect(find.text('Exports'), findsOneWidget);
     expect(find.text('1 / 5'), findsOneWidget);
-    expect(find.text('Billing'), findsOneWidget);
+    expect(find.text('Payment Methods'), findsOneWidget);
     expect(find.text('Add payment method'), findsOneWidget);
     expect(find.text('Delete account'), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
@@ -80,6 +80,68 @@ void main() {
     expect(harness.themeCubit.state, ThemeMode.system);
   });
 
+  testWidgets('theme labels stay on one line at 360 dp', (tester) async {
+    harness = SettingsHarness();
+    await harness.pump(tester);
+    const labels = ['System', 'Light', 'Dark'];
+    final wideHeights = {
+      for (final label in labels)
+        label: tester.getSize(find.text(label)).height,
+    };
+
+    tester.view.physicalSize = const Size(360, 2000);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    for (final label in labels) {
+      expect(
+        tester.getSize(find.text(label)).height,
+        wideHeights[label],
+        reason: '$label must not wrap at 360 dp',
+      );
+    }
+  });
+
+  testWidgets('Arabic plan counter keeps the LTR used / limit order', (
+    tester,
+  ) async {
+    harness = SettingsHarness(
+      language: 'ar',
+      initialProfile: const SettingsProfile(
+        uid: 'uid-ar',
+        email: 'sarah@example.com',
+        fullName: 'سارة المنصور',
+        locale: 'ar',
+        plan: PlanTier.standard,
+        usage: Usage(
+          period: '2026-12',
+          scans: 1,
+          scansLimit: 10,
+          exports: 0,
+          exportsLimit: 5,
+        ),
+      ),
+    );
+    await harness.pump(tester);
+
+    expect(
+      tester.widget<Text>(find.text('1 / 10')).textDirection,
+      TextDirection.ltr,
+    );
+    expect(
+      tester.widget<Text>(find.text('0 / 5')).textDirection,
+      TextDirection.ltr,
+    );
+  });
+
+  testWidgets('Arabic Unlimited stays RTL', (tester) async {
+    harness = SettingsHarness(language: 'ar', initialProfile: _proProfile);
+    await harness.pump(tester);
+
+    final unlimited = tester.widget<Text>(find.text('غير محدود').first);
+    expect(unlimited.textDirection, isNot(TextDirection.ltr));
+  });
+
   testWidgets('language choice updates the locale and sends PUT /v1/me', (
     tester,
   ) async {
@@ -93,6 +155,7 @@ void main() {
     expect(harness.source.calls, ['getMe', 'updateLocale:ar']);
     expect(find.text('المظهر'), findsOneWidget);
     expect(find.text('قياسي'), findsOneWidget);
+    expect(find.text('طرق الدفع'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.text('المظهر'))),
       TextDirection.rtl,
@@ -232,7 +295,9 @@ void main() {
     expect(harness.cubit.state.actionError, isNull);
   });
 
-  testWidgets('sign out calls only Firebase sign-out', (tester) async {
+  testWidgets('sign out calls the account sign-out without a server request', (
+    tester,
+  ) async {
     harness = SettingsHarness();
     await harness.pump(tester);
 
