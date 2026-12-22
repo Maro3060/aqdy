@@ -41,4 +41,4 @@ _None yet._
 
 ## Progress log
 
-- 2026-12-22: Started branch from `origin/develop` (9fb332f). Updated the expected push data to include `"type": "analysis_done"`. Chat tests: 120 passed, 5 skipped (DB tests skipped locally). Commit e48ea41.
+- 2026-12-22: Started branch from `origin/develop` (9fb332f). Updated the expected push data to include `"type": "analysis_done"`. Chat tests: 120 passed, 5 skipped (DB tests skipped locally). Commit 2c4c58e.
