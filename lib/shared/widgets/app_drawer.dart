@@ -71,11 +71,6 @@ class AppDrawer extends StatelessWidget {
         label: l10n.remindMeLabel,
         onTap: onRemindMe,
       ),
-      navTile(
-        icon: Icons.settings_outlined,
-        label: l10n.settingsLabel,
-        onTap: onSettings,
-      ),
     ].whereType<Widget>().toList();
 
     return Drawer(
@@ -92,6 +87,7 @@ class AppDrawer extends StatelessWidget {
                   label: Text(l10n.newChatLabel),
                 ),
               ),
+
             if (history != null) ...[
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 4),
