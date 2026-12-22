@@ -3,7 +3,7 @@ import 'package:aqdy/features/settings/presentation/widgets/payment_method_modal
 import 'package:aqdy/shared/widgets/section_card.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Billing section with the "Add payment method" row.
+/// Payment methods section with the "Add payment method" row.
 class BillingSection extends StatelessWidget {
   const BillingSection({super.key});
 

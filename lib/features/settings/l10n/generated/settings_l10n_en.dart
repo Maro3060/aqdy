@@ -98,7 +98,7 @@ class SettingsL10nEn extends SettingsL10n {
   String get managePlan => 'Manage plan';
 
   @override
-  String get billingTitle => 'Billing';
+  String get billingTitle => 'Payment Methods';
 
   @override
   String get addPaymentMethod => 'Add payment method';

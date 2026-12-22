@@ -124,9 +124,9 @@
   "@managePlan": {
     "description": "زر في بطاقة الخطة يفتح شاشة الاشتراك."
   },
-  "billingTitle": "الفوترة",
+  "billingTitle": "طرق الدفع",
   "@billingTitle": {
-    "description": "عنوان بطاقة الفوترة."
+    "description": "عنوان بطاقة طرق الدفع."
   },
   "addPaymentMethod": "إضافة طريقة دفع",
   "@addPaymentMethod": {

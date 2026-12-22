@@ -266,10 +266,10 @@ abstract class SettingsL10n {
   /// **'Manage plan'**
   String get managePlan;
 
-  /// Title of the billing section card.
+  /// Title of the payment methods section card.
   ///
   /// In en, this message translates to:
-  /// **'Billing'**
+  /// **'Payment Methods'**
   String get billingTitle;
 
   /// Row that opens the payment method modal.
