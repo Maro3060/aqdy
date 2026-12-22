@@ -113,7 +113,7 @@ backend/
 │   ├── core/                # shared backend groundwork: config, db session, Firebase token check,
 │   │                        #   error format, base model
 │   └── features/
-│       ├── me/              # users, usage; /v1/me (incl. /plan); plan limits (check_and_count)
+│       ├── me/              # users, usage; /v1/me (incl. /plan); plan limits (check_and_count, refund_use)
 │       ├── chat/            # chats, messages, analyses, jobs; uploads + MIME check, Gemini, schema
 │       │                    #   validation, job runner, SSE, follow-ups; chat and analysis read routes
 │       ├── pdf/             # Arabic PDF export: GET /v1/analyses/{id}/pdf
@@ -156,6 +156,10 @@ Called across features. Callers mock them from these signatures until the owner'
   raises the `403 plan_limit_reached` error when the user's monthly limit for `kind` is used up, otherwise
   counts one use. Called by `chat` (scan) and `pdf` (export). It counts inside the caller's database
   transaction and does not commit: the use is final when the caller commits its own work.
+- `app.features.me.services.limits.refund_use(user_id: str, kind: Literal["scan", "export"], period: str) -> None`:
+  gives back one use of `kind` counted in `period` (`YYYY-MM`), never below 0; does nothing if the user has
+  no usage row for that period. Called by `chat` when an analysis job ends `failed`, so a failed scan does
+  not cost a use. Runs inside the caller's transaction and does not commit; the caller refunds each use once.
 - `app.features.notifications.services.fcm.send_to_user(user_id: str, data: dict[str, str], notification: dict | None = None) -> None`:
   sends a push to every device of the user; `notification` is `{"title": str, "body": str}`. Called by
   `chat` (job ended while the app was away) and `reminders` (dispatch).
