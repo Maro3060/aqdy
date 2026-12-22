@@ -338,14 +338,14 @@ def test_favors_balanced_stays(monkeypatch, tmp_path):
 
 def test_both_calls_use_an_existing_model(monkeypatch, tmp_path):
     _, call = _analyze(monkeypatch, tmp_path, _valid_analysis())
-    assert call.kwargs["model"] == "gemini-flash-latest"
+    assert call.kwargs["model"] == "gemini-2.5-flash"
 
     with patch("google.genai.Client") as mock_client_cls:
         mock_client = MagicMock()
         mock_client_cls.return_value = mock_client
         mock_client.models.generate_content.return_value = _response("answer")
         GeminiService().follow_up({}, [], "q")
-    assert mock_client.models.generate_content.call_args.kwargs["model"] == "gemini-flash-latest"
+    assert mock_client.models.generate_content.call_args.kwargs["model"] == "gemini-2.5-flash"
 
 
 def test_analyze_contract_429_does_not_retry(monkeypatch, tmp_path, caplog):
