@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 # Per-call limit so a hung Gemini request fails the job (ai_failed) instead of hanging it forever.
 GEMINI_TIMEOUT_MS = 90_000
-GEMINI_MODEL = "gemini-flash-latest"
+GEMINI_MODEL = "gemini-2.5-flash"
 # Gemini's per-day quotas reset at midnight Pacific time.
 _QUOTA_ZONE = ZoneInfo("America/Los_Angeles")
 
