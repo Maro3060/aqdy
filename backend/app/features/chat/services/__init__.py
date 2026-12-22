@@ -187,12 +187,12 @@ class JobRunner:
     def _run_follow_up(cls, job, gemini_service) -> None:
         chat = db.get(Chat, job.chat_id)
         if not chat:
-            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
 
         user_message = db.get(Message, job.message_id)
         if not user_message:
-            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
 
         # Latest stored analysis for this chat.
@@ -202,7 +202,7 @@ class JobRunner:
             .order_by(Analysis.created_at.desc())
         ).scalars().first()
         if not analysis:
-            cls.update_job_status(str(job.id), "failed", "no_analysis")
+            cls.update_job_status(str(job.id), "failed", "validation_failed")
             return
 
         # Recent chat history up to and including this user message.
@@ -240,11 +240,11 @@ class JobRunner:
     def _run_analysis(cls, job, gemini_service, file_paths) -> None:
         chat = db.get(Chat, job.chat_id)
         if not chat:
-            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
         user_message = db.get(Message, job.message_id)
         if not user_message:
-            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
 
         try:
@@ -302,7 +302,8 @@ class FilesService:
         b'\x00\x00\x00\x20ftypheic': 'image/heic',
     }
 
-    MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB limit
+    MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB per file
+    MAX_TOTAL_SIZE = 20 * 1024 * 1024  # 20 MB total across all files in one request
     MAX_FILES_COUNT = 10
 
     @classmethod
@@ -348,6 +349,21 @@ class FilesService:
         file.save(file_path)
 
         return file_path
+
+    @classmethod
+    def validate_total_size(cls, files) -> None:
+        """Reject when the total size of all files in one request exceeds MAX_TOTAL_SIZE."""
+        total = 0
+        for file in files:
+            file.stream.seek(0, os.SEEK_END)
+            total += file.stream.tell()
+            file.stream.seek(0)
+        if total > cls.MAX_TOTAL_SIZE:
+            raise FileValidationError(
+                f"Total upload exceeds the {cls.MAX_TOTAL_SIZE // (1024 * 1024)} MB limit.",
+                413,
+                "file_too_large",
+            )
 
     @staticmethod
     def cleanup_file(file_path: str):

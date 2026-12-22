@@ -44,6 +44,26 @@ def test_file_size_exceeded():
     with pytest.raises(FileValidationError, match="size exceeds"):
         FilesService.validate_and_save_file(file)
 
+
+def test_validate_total_size_under_20mb_ok():
+    files = [
+        FileStorage(stream=io.BytesIO(b'%PDF-1.4'), filename='a.pdf'),
+        FileStorage(stream=io.BytesIO(b'%PDF-1.4'), filename='b.pdf'),
+    ]
+    FilesService.validate_total_size(files)  # does not raise
+
+
+def test_validate_total_size_over_20mb_413():
+    large = b'%PDF-1.4' + b'\x00' * (11 * 1024 * 1024)
+    files = [
+        FileStorage(stream=io.BytesIO(large), filename='a.pdf'),
+        FileStorage(stream=io.BytesIO(large), filename='b.pdf'),
+    ]
+    with pytest.raises(FileValidationError) as exc:
+        FilesService.validate_total_size(files)
+    assert exc.value.code == "file_too_large"
+    assert exc.value.status == 413
+
 def test_cleanup_removes_file():
     pdf_data = b'%PDF-1.4' + b'\x00' * 100
     file = FileStorage(stream=io.BytesIO(pdf_data), filename='test.pdf')
