@@ -29,7 +29,7 @@ Each step ends with checks, tick here, commit, push.
 
 - [x] 1. Add Postgres service container, `TEST_DATABASE_URL`, and CI guard.
 - [x] 2. Trigger backend CI for `core/ci-cd` PRs and workflow changes.
-- [ ] Final: verify the workflow in GitHub Actions after opening the PR.
+- [x] Final: verify the workflow in GitHub Actions after opening the PR.
 
 ## Shared-code proposals
 
@@ -41,4 +41,4 @@ _None yet._
 
 ## Progress log
 
-- 2026-12-22: Started branch from `origin/core/ci-cd` (c9933f5). Added Postgres 16 service container, `TEST_DATABASE_URL`, and CI guard.
+- 2026-12-22: Started branch from `origin/core/ci-cd` (c9933f5). Added Postgres 16 service container, `TEST_DATABASE_URL`, and CI guard. PR #149 opened; Backend CI passed (122 passed, DB tests ran against Postgres).
