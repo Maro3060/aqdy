@@ -124,9 +124,9 @@
   "@managePlan": {
     "description": "Button on the plan card that opens the subscription screen."
   },
-  "billingTitle": "Billing",
+  "billingTitle": "Payment Methods",
   "@billingTitle": {
-    "description": "Title of the billing section card."
+    "description": "Title of the payment methods section card."
   },
   "addPaymentMethod": "Add payment method",
   "@addPaymentMethod": {

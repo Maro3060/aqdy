@@ -98,7 +98,7 @@ class SettingsL10nAr extends SettingsL10n {
   String get managePlan => 'إدارة الخطة';
 
   @override
-  String get billingTitle => 'الفوترة';
+  String get billingTitle => 'طرق الدفع';
 
   @override
   String get addPaymentMethod => 'إضافة طريقة دفع';
