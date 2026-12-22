@@ -472,6 +472,66 @@ def test_post_message_analysis(client, mock_session, mock_files_service, mock_ge
     cleanup.assert_called_once_with("/tmp/fake_path")
 
 
+def test_create_chat_bumps_chat_updated_at(client, mock_session, mock_files_service, mock_gemini_service,
+                                           mock_scan_count, fake_firebase, auth_header):
+    """The new chat's updated_at is bumped when its first message is added."""
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+
+    mock_session.add.side_effect = mock_add
+    mock_gemini_service.analyze_contract.return_value = {
+        "schema_version": 1, "prompt_version": "v1", "contract_title": "T",
+        "contract_type": "employment", "contract_language": "en",
+        "user_side": None, "risk_level": "safe", "summary": "s",
+        "parties": [], "party_balance": {"favors": "balanced", "reason": "r"},
+        "flagged_clauses": [], "key_dates": [], "explanation_md": "e",
+    }
+
+    data = {
+        "text": "Please analyze",
+        "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
+    }
+    response = client.post("/v1/chats", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
+
+    assert response.status_code == 202
+    added_chats = [c.args[0] for c in mock_session.add.call_args_list if isinstance(c.args[0], Chat)]
+    assert added_chats
+    assert added_chats[0].updated_at is not None
+
+
+def test_post_message_bumps_chat_updated_at(client, mock_session, mock_files_service, mock_gemini_service,
+                                            mock_scan_count, fake_firebase, auth_header):
+    """A new message bumps the chat's updated_at so the chat list sorts by latest activity."""
+    chat_id = uuid.uuid4()
+    message_id = uuid.uuid4()
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
+    mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text=None,
+                                created_at=datetime(2026, 12, 18, 10, 0, 0))
+    mock_job = Job(id=uuid.uuid4(), user_id="user-1", chat_id=chat_id, message_id=message_id, kind="analysis",
+                   file_paths="/tmp/fake_path")
+
+    def mock_add(obj):
+        if not hasattr(obj, "id") or obj.id is None:
+            obj.id = uuid.uuid4()
+
+    mock_session.add.side_effect = mock_add
+    _mock_get(mock_session, mock_job, mock_chat, mock_user_message)
+    mock_gemini_service.analyze_contract.return_value = {"risk_level": "safe", "contract_type": "other"}
+
+    data = {
+        "text": "Please analyze",
+        "files": (io.BytesIO(b"%PDF-1.4 test"), "contract.pdf")
+    }
+    with patch("app.features.chat.services.FilesService.cleanup_file"):
+        response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                               headers=auth_header)
+
+    assert response.status_code == 202
+    assert mock_chat.updated_at is not None
+
+
 def test_post_message_analysis_scan_limit_reached_403(client, mock_session, mock_files_service,
                                                        mock_gemini_service, mock_scan_count,
                                                        fake_firebase, auth_header):

@@ -53,6 +53,14 @@ class JobRunner:
     # The longest run is about 2 Gemini calls x 90 s.
     STALE_AFTER = timedelta(minutes=10)
 
+    # Most recent follow-up messages sent to Gemini as context. Bounded so a long
+    # chat cannot blow up the prompt; the current user message is passed separately.
+    FOLLOW_UP_HISTORY_LIMIT = 20
+
+    # Terminal (completed/failed) jobs stay in the in-memory index only this long
+    # before being dropped, so _jobs cannot grow without bound across restarts.
+    _JOBS_TTL = timedelta(hours=24)
+
     @classmethod
     def add_subscriber(cls, job_id: str) -> None:
         key = str(job_id)
@@ -79,6 +87,7 @@ class JobRunner:
         job = Job(user_id=user_id, chat_id=chat_id, message_id=message_id, kind=kind, file_paths=file_paths)
         db.add(job)
         db.commit()
+        cls._purge_terminal_jobs()  # keep the in-memory index bounded
         cls._jobs[str(job.id)] = job
         return job
 
@@ -140,6 +149,22 @@ class JobRunner:
             return False
         cls.update_job_status(str(job.id), "failed", "internal")
         return True
+
+    @classmethod
+    def _purge_terminal_jobs(cls) -> None:
+        """Drop terminal (completed/failed) jobs older than _JOBS_TTL from the in-memory
+        index so it cannot grow without bound across restarts."""
+        now = datetime.now(timezone.utc)
+        for job_id, job in list(cls._jobs.items()):
+            if job.status not in ("completed", "failed"):
+                continue
+            updated_at = getattr(job, "updated_at", None)
+            if not isinstance(updated_at, datetime):
+                continue
+            if updated_at.tzinfo is None:
+                updated_at = updated_at.replace(tzinfo=timezone.utc)
+            if now - updated_at > cls._JOBS_TTL:
+                cls._jobs.pop(job_id, None)
 
     @classmethod
     def start(cls, job_id: str, gemini_service=None) -> None:
@@ -205,13 +230,19 @@ class JobRunner:
             cls.update_job_status(str(job.id), "failed", "validation_failed")
             return
 
-        # Recent chat history up to and including this user message.
+        # Recent chat history for the follow-up prompt, trimmed to a window and
+        # without the current user message (it is passed separately as user_message).
         history = db.execute(
             select(Message)
-            .where(Message.chat_id == chat.id, Message.created_at <= user_message.created_at)
-            .order_by(Message.created_at.asc())
+            .where(Message.chat_id == chat.id)
+            .order_by(Message.created_at.desc())
+            .limit(cls.FOLLOW_UP_HISTORY_LIMIT)
         ).scalars().all()
-        chat_history = [{"role": m.role, "content": m.text or ""} for m in history]
+        chat_history = [
+            {"role": m.role, "content": m.text or ""}
+            for m in reversed(history)
+            if m.id != user_message.id
+        ]
 
         try:
             markdown = gemini_service.follow_up(
