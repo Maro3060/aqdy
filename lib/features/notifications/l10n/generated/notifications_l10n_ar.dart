@@ -23,12 +23,18 @@ class NotificationsL10nAr extends NotificationsL10n {
   }
 
   @override
+  String get notificationReviewReadyFallback => 'مراجعتك جاهزة.';
+
+  @override
   String notificationReminderDueBody(String title) {
     return 'حان موعد تذكيرك \"$title\".';
   }
 
   @override
-  String get notificationFailedGeneric => 'فشل التحليل';
+  String get notificationReminderDueFallback => 'حان موعد تذكيرك.';
+
+  @override
+  String get notificationFailedGeneric => 'افتح المحادثة وحاول مرة أخرى.';
 
   @override
   String get navNotificationsLabel => 'الإشعارات';
