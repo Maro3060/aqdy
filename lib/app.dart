@@ -101,6 +101,9 @@ class _AppState extends State<App> {
         onNewChat: () => context.go(AppRoutes.chat),
         onNotifications: () => context.go(AppRoutes.notifications),
         onRemindMe: () => context.go(AppRoutes.reminders),
+        onSetLocale: widget.settingsCubit == null
+            ? null
+            : (code) => widget.settingsCubit!.updateLocale(code),
         avatar: widget.settingsCubit == null
             ? null
             : SettingsHeaderAvatar(onTap: () => context.go(AppRoutes.settings)),

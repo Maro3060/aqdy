@@ -12,13 +12,18 @@ Future<LocaleCubit> _pump(
   List<Widget> actions = const [],
   Locale locale = const Locale('en'),
   bool settle = true,
+  void Function(String code)? onSetLocale,
 }) async {
   final localeCubit = LocaleCubit(MemoryPreferencesStore(), fallback: locale);
   await tester.pumpWidget(
     localizedApp(
       localeCubit: localeCubit,
       home: Scaffold(
-        appBar: AppHeader(title: title, actions: actions),
+        appBar: AppHeader(
+          title: title,
+          actions: actions,
+          onSetLocale: onSetLocale,
+        ),
         body: const SizedBox.shrink(),
       ),
     ),
@@ -82,6 +87,33 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(localeCubit.state, const Locale('ar'));
+    expect(
+      find.text('\u0639\u0631\u0628\u064a / EN', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('tapping language switch calls onSetLocale with new code', (
+    tester,
+  ) async {
+    final codes = <String>[];
+    await _pump(tester, onSetLocale: (code) => codes.add(code));
+    await tester.tap(
+      find.text('EN / \u0639\u0631\u0628\u064a', findRichText: true),
+    );
+    await tester.pumpAndSettle();
+    expect(codes, ['ar']);
+  });
+
+  testWidgets('tapping language switch without onSetLocale does not crash', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(
+      find.text('EN / \u0639\u0631\u0628\u064a', findRichText: true),
+    );
+    await tester.pumpAndSettle();
+    // No crash; locale still toggled locally.
     expect(
       find.text('\u0639\u0631\u0628\u064a / EN', findRichText: true),
       findsOneWidget,
