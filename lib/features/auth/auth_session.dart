@@ -21,6 +21,10 @@ class AuthSession extends ChangeNotifier {
 
   bool get isSignedIn => _signedIn;
 
+  /// Called after sign-up or complete profile saved the profile, so listeners
+  /// (app.dart reloads the drawer's profile) read the saved name.
+  void profileSaved() => notifyListeners();
+
   /// The router redirect for this session (see [authRedirectFor]).
   String? redirect(BuildContext context, GoRouterState state) =>
       authRedirectFor(signedIn: _signedIn, path: state.matchedLocation);

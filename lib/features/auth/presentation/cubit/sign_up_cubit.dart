@@ -10,12 +10,13 @@ import 'package:aqdy/features/auth/presentation/cubit/auth_form_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class SignUpCubit extends Cubit<AuthFormState> {
-  SignUpCubit(this._auth, this._profiles, this._signIn)
+  SignUpCubit(this._auth, this._profiles, this._signIn, {this._onProfileSaved})
     : super(const AuthFormIdle());
 
   final AuthRepository _auth;
   final ProfileRepository _profiles;
   final SignIn _signIn;
+  final void Function()? _onProfileSaved;
 
   /// Set once Firebase made the account, so a retry only saves the profile.
   bool _accountCreated = false;
@@ -51,6 +52,7 @@ class SignUpCubit extends Cubit<AuthFormState> {
       age: parseAge(age),
       locale: locale,
     );
+    if (saved is Success) _onProfileSaved?.call();
     _emit(
       saved.when(
         success: (_) =>
