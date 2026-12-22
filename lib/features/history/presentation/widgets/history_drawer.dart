@@ -20,10 +20,18 @@ import 'package:material_ui/material_ui.dart';
 /// footer; this section only fills the history slot. It reads a
 /// [HistoryCubit] from the widget tree and loads the first page itself.
 class HistoryDrawerSection extends StatefulWidget {
-  const HistoryDrawerSection({super.key, required this.onOpenChat, this.now});
+  const HistoryDrawerSection({
+    super.key,
+    required this.onOpenChat,
+    this.onChatDeleted,
+    this.now,
+  });
 
   /// Called after the drawer closes, with the selected chat id.
   final ValueChanged<String> onOpenChat;
+
+  /// Called after a chat is successfully deleted.
+  final ValueChanged<String>? onChatDeleted;
 
   /// Fixed clock for tests; the device clock when null.
   final DateTime? now;
@@ -97,6 +105,7 @@ class _HistoryDrawerSectionState extends State<HistoryDrawerSection> {
                 state: state,
                 now: widget.now,
                 onOpenChat: widget.onOpenChat,
+                onChatDeleted: widget.onChatDeleted,
               ),
             ),
           ],
@@ -263,11 +272,13 @@ class _HistoryList extends StatelessWidget {
     required this.state,
     required this.now,
     required this.onOpenChat,
+    this.onChatDeleted,
   });
 
   final HistoryState state;
   final DateTime? now;
   final ValueChanged<String> onOpenChat;
+  final ValueChanged<String>? onChatDeleted;
 
   @override
   Widget build(BuildContext context) {
@@ -316,6 +327,7 @@ class _HistoryList extends StatelessWidget {
           item: item,
           clock: clock,
           onOpenChat: onOpenChat,
+          onChatDeleted: onChatDeleted,
         );
       },
     );
@@ -328,11 +340,13 @@ class _HistoryTile extends StatelessWidget {
     required this.item,
     required this.clock,
     required this.onOpenChat,
+    this.onChatDeleted,
   });
 
   final HistoryItem item;
   final DateTime clock;
   final ValueChanged<String> onOpenChat;
+  final ValueChanged<String>? onChatDeleted;
 
   @override
   Widget build(BuildContext context) {
@@ -413,7 +427,8 @@ class _HistoryTile extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return false;
 
-    await context.read<HistoryCubit>().deleteChat(item.chatId);
+    final deleted = await context.read<HistoryCubit>().deleteChat(item.chatId);
+    if (deleted) onChatDeleted?.call(item.chatId);
     // The cubit removes the row on success; let Dismissible snap back so the
     // list update owns the removal and a failed delete leaves the row in place.
     return false;

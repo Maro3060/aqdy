@@ -37,5 +37,45 @@
   "navNotificationsLabel": "Notifications",
   "@navNotificationsLabel": {
     "description": "Notifications screen title and drawer nav item label."
+  },
+  "markAllRead": "Mark all read",
+  "@markAllRead": {
+    "description": "Button above the notifications list that marks every notification as read."
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Notifications filter chip showing every notification type."
+  },
+  "filterAnalyses": "Analyses",
+  "@filterAnalyses": {
+    "description": "Notifications filter chip showing analysis notifications only."
+  },
+  "filterReminders": "Reminders",
+  "@filterReminders": {
+    "description": "Notifications filter chip showing reminder notifications only."
+  },
+  "groupToday": "Today",
+  "@groupToday": {
+    "description": "Day group label for notifications created today."
+  },
+  "groupEarlier": "Earlier",
+  "@groupEarlier": {
+    "description": "Day group label for notifications created before today."
+  },
+  "emptyNotifications": "No notifications",
+  "@emptyNotifications": {
+    "description": "Notifications empty state when the feed or selected filter has no items."
+  },
+  "retry": "Try again",
+  "@retry": {
+    "description": "Button that retries loading notifications or the next page."
+  },
+  "errorNetwork": "No connection. Check your internet and try again",
+  "@errorNetwork": {
+    "description": "Error message when notifications fail because the device is offline."
+  },
+  "errorGeneric": "Something went wrong. Try again",
+  "@errorGeneric": {
+    "description": "Generic error message for notifications actions."
   }
 }

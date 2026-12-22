@@ -17,11 +17,9 @@ List<RouteBase> notificationsRoutes({
   return [
     GoRoute(
       path: AppRoutes.notifications,
-      builder: (context, state) => BlocProvider.value(
-        value: getIt<NotificationsCubit>(),
-        child: NotificationsPage(
-          onOpenChat: onOpenChat,
-        ),
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<NotificationsCubit>(),
+        child: NotificationsPage(onOpenChat: onOpenChat),
       ),
     ),
   ];

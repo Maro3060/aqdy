@@ -192,6 +192,35 @@ def test_q_searches_the_latest_analysis_title_and_content(api, db):
     assert _items(api.get("/v1/chats?q=DEPOSIT")) == _items(api.get("/v1/chats?q=deposit"))
 
 
+def test_q_does_not_match_json_keys_or_other_analysis_fields(api, db):
+    db.add(User(id=UID))
+    db.flush()
+    chat = _chat(db, 1)
+    _analysis(
+        db,
+        chat,
+        title="Lease",
+        summary="Plain summary",
+        quote="Pay on time",
+        issue="Late fee",
+        explanation="Nothing unusual",
+    )
+    db.commit()
+
+    for term in (
+        "flagged_clauses",
+        "severity",
+        "quote",
+        "issue",
+        "contract_type",
+        "rental",
+        "low",
+        "party_balance",
+        "explanation_md",
+    ):
+        assert _items(api.get(f"/v1/chats?q={term}")) == [], term
+
+
 def test_q_ignores_older_analyses(api, db):
     db.add(User(id=UID))
     db.flush()
