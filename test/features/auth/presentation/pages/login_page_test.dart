@@ -77,7 +77,7 @@ void main() {
   testWidgets('text links are drawn in the primary color', (tester) async {
     await pump(tester);
 
-    final primary = AppTheme.light.colorScheme.primary;
+    final primary = AppTheme.light(const Locale('en')).colorScheme.primary;
     expect(textColor(tester, 'Forgot password?'), primary);
     expect(textColor(tester, 'Sign up'), primary);
   });

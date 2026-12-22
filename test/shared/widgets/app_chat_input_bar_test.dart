@@ -78,7 +78,10 @@ void main() {
   testWidgets('inner field stays unfilled under the app themes', (
     tester,
   ) async {
-    for (final theme in [AppTheme.light, AppTheme.dark]) {
+    for (final theme in [
+      AppTheme.light(const Locale('en')),
+      AppTheme.dark(const Locale('en')),
+    ]) {
       final controller = TextEditingController();
       addTearDown(controller.dispose);
 

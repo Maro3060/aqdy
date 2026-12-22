@@ -74,8 +74,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.theme, AppTheme.light);
-    expect(app.darkTheme, AppTheme.dark);
+    expect(app.theme, AppTheme.light(const Locale('en')));
+    expect(app.darkTheme, AppTheme.dark(const Locale('en')));
     expect(app.themeMode, ThemeMode.system);
   });
 

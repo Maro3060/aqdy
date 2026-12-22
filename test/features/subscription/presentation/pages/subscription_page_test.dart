@@ -286,7 +286,7 @@ void main() {
   testWidgets('dark mode Most popular badge uses brand gradient contrast', (
     tester,
   ) async {
-    harness = SubscriptionHarness(theme: AppTheme.dark);
+    harness = SubscriptionHarness(theme: AppTheme.dark(const Locale('en')));
     await harness.pump(tester);
 
     final brand = AppBrandColors.brand;

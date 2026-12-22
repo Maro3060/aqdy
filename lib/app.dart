@@ -244,8 +244,8 @@ class _AppState extends State<App> {
         ...featureL10nDelegates,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.light(locale),
+      darkTheme: AppTheme.dark(locale),
       themeMode: mode,
       routerConfig: _appRouter.router,
       builder: connectionCubit == null
