@@ -199,5 +199,5 @@ Setup steps per machine: [`onboarding.md`](onboarding.md).
   rebuilds the delegate registry.
 - `.github/workflows/ci.yml`: ARB check, l10n generation, `flutter analyze`, `flutter test`, lane check.
   `release.yml`: builds the signed APK.
-- `.github/workflows/backend-ci.yml`: `pytest` in `backend/`. It has no database, so the tests that need
-  `TEST_DATABASE_URL` are skipped there: run them locally.
+- `.github/workflows/backend-ci.yml`: `pytest` in `backend/` against a Postgres 16 service, so the tests
+  that need `TEST_DATABASE_URL` run there too.
