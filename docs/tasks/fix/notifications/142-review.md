@@ -49,7 +49,7 @@ From `docs/ui-design.md`, section "Notifications":
 
 - [x] 1. Write failing widget tests for #142.
 - [x] 2. Add EN/AR strings, regenerate l10n, implement per-type fallbacks and failed body.
-- [ ] 3. Final: `flutter analyze`, notifications tests, full Flutter tests; commit and push.
+- [x] 3. Final: `flutter analyze`, notifications tests, full Flutter tests; commit and push.
 
 ## Shared-code proposals
 
@@ -67,3 +67,5 @@ _None yet._
   the `analysis_failed` body, and Arabic strings; confirmed they fail for the right reason.
 - 2026-12-22: Added EN/AR fallback keys, changed the failed body to "Open the chat to try again.",
   regenerated notifications l10n, and made `_bodyLine` switch on type before falling back.
+- 2026-12-22: Checks passed: `flutter analyze --no-pub` clean, `flutter test --no-pub` 870 passed,
+  backend `pytest -q` 232 passed / 225 skipped (real-DB tests skipped, no `TEST_DATABASE_URL`).
