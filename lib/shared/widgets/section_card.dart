@@ -40,7 +40,7 @@ class SectionCard extends StatelessWidget {
             child: Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 20, color: colors.onSurfaceVariant),
+                  Icon(icon, size: 20, color: colors.primary),
                   const SizedBox(width: 8),
                 ],
                 Expanded(

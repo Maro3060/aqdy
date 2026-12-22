@@ -20,29 +20,31 @@ class AppearanceSection extends StatelessWidget {
     return SectionCard(
       title: l10n.appearanceTitle,
       icon: Icons.palette_outlined,
-      child: SegmentedButton<ThemeMode>(
-        segments: [
-          ButtonSegment(
-            value: ThemeMode.system,
-            icon: const Icon(Icons.brightness_auto_outlined),
-            label: Text(l10n.themeSystem),
-          ),
-          ButtonSegment(
-            value: ThemeMode.light,
-            icon: const Icon(Icons.light_mode_outlined),
-            label: Text(l10n.themeLight),
-          ),
-          ButtonSegment(
-            value: ThemeMode.dark,
-            icon: const Icon(Icons.dark_mode_outlined),
-            label: Text(l10n.themeDark),
-          ),
-        ],
-        selected: {selected},
-        showSelectedIcon: false,
-        onSelectionChanged: onChanged == null
-            ? null
-            : (selection) => onChanged!(selection.first),
+      child: Center(
+        child: SegmentedButton<ThemeMode>(
+          segments: [
+            ButtonSegment(
+              value: ThemeMode.system,
+              icon: const Icon(Icons.brightness_auto_outlined),
+              label: Text(l10n.themeSystem),
+            ),
+            ButtonSegment(
+              value: ThemeMode.light,
+              icon: const Icon(Icons.light_mode_outlined),
+              label: Text(l10n.themeLight),
+            ),
+            ButtonSegment(
+              value: ThemeMode.dark,
+              icon: const Icon(Icons.dark_mode_outlined),
+              label: Text(l10n.themeDark),
+            ),
+          ],
+          selected: {selected},
+          showSelectedIcon: false,
+          onSelectionChanged: onChanged == null
+              ? null
+              : (selection) => onChanged!(selection.first),
+        ),
       ),
     );
   }

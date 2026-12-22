@@ -20,16 +20,18 @@ class LanguageSection extends StatelessWidget {
     return SectionCard(
       title: l10n.languageTitle,
       icon: Icons.translate_outlined,
-      child: SegmentedButton<String>(
-        segments: [
-          ButtonSegment(value: 'en', label: Text(l10n.languageEnglish)),
-          ButtonSegment(value: 'ar', label: Text(l10n.languageArabic)),
-        ],
-        selected: {selectedCode == 'ar' ? 'ar' : 'en'},
-        showSelectedIcon: false,
-        onSelectionChanged: onChanged == null
-            ? null
-            : (selection) => onChanged!(selection.first),
+      child: Center(
+        child: SegmentedButton<String>(
+          segments: [
+            ButtonSegment(value: 'en', label: Text(l10n.languageEnglish)),
+            ButtonSegment(value: 'ar', label: Text(l10n.languageArabic)),
+          ],
+          selected: {selectedCode == 'ar' ? 'ar' : 'en'},
+          showSelectedIcon: false,
+          onSelectionChanged: onChanged == null
+              ? null
+              : (selection) => onChanged!(selection.first),
+        ),
       ),
     );
   }
