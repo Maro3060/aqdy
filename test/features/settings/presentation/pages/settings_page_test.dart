@@ -38,7 +38,7 @@ void main() {
     expect(find.text('3 / 10'), findsOneWidget);
     expect(find.text('Exports'), findsOneWidget);
     expect(find.text('1 / 5'), findsOneWidget);
-    expect(find.text('Billing'), findsOneWidget);
+    expect(find.text('Payment Methods'), findsOneWidget);
     expect(find.text('Add payment method'), findsOneWidget);
     expect(find.text('Delete account'), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
@@ -93,6 +93,7 @@ void main() {
     expect(harness.source.calls, ['getMe', 'updateLocale:ar']);
     expect(find.text('المظهر'), findsOneWidget);
     expect(find.text('قياسي'), findsOneWidget);
+    expect(find.text('طرق الدفع'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.text('المظهر'))),
       TextDirection.rtl,
