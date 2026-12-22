@@ -4,7 +4,7 @@ import logging
 import uuid
 
 from firebase_admin import messaging
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.core import auth
 from app.core.db import session
@@ -70,6 +70,7 @@ def send_to_user(
         )
     app = firebase_app()
 
+    stale_tokens: list[str] = []
     for start in range(0, len(tokens), MAX_TOKENS_PER_MULTICAST):
         chunk = tokens[start : start + MAX_TOKENS_PER_MULTICAST]
         message = messaging.MulticastMessage(
@@ -78,6 +79,12 @@ def send_to_user(
             notification=visible,
         )
         response = messaging.send_each_for_multicast(message, app=app)
+        responses = getattr(response, "responses", None) or []
+        stale_tokens.extend(
+            token
+            for token, result in zip(chunk, responses)
+            if isinstance(getattr(result, "exception", None), messaging.UnregisteredError)
+        )
         failed = response.failure_count
         if failed:
             logger.warning(
@@ -86,3 +93,17 @@ def send_to_user(
                 len(chunk),
                 user_id,
             )
+
+    if stale_tokens:
+        session.execute(
+            delete(Device).where(
+                Device.user_id == user_id,
+                Device.token.in_(stale_tokens),
+            )
+        )
+        session.commit()
+        logger.info(
+            "FCM removed %d unregistered devices of user %s",
+            len(stale_tokens),
+            user_id,
+        )

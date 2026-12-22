@@ -32,4 +32,34 @@ class NotificationsL10nEn extends NotificationsL10n {
 
   @override
   String get navNotificationsLabel => 'Notifications';
+
+  @override
+  String get markAllRead => 'Mark all read';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterAnalyses => 'Analyses';
+
+  @override
+  String get filterReminders => 'Reminders';
+
+  @override
+  String get groupToday => 'Today';
+
+  @override
+  String get groupEarlier => 'Earlier';
+
+  @override
+  String get emptyNotifications => 'No notifications';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get errorNetwork => 'No connection. Check your internet and try again';
+
+  @override
+  String get errorGeneric => 'Something went wrong. Try again';
 }

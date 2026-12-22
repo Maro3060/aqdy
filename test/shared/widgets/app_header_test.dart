@@ -1,4 +1,4 @@
-﻿import 'package:aqdy/core/locale/locale_cubit.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +11,7 @@ Future<LocaleCubit> _pump(
   String? title,
   List<Widget> actions = const [],
   Locale locale = const Locale('en'),
+  bool settle = true,
 }) async {
   final localeCubit = LocaleCubit(MemoryPreferencesStore(), fallback: locale);
   await tester.pumpWidget(
@@ -22,14 +23,20 @@ Future<LocaleCubit> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   return localeCubit;
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('renders a title RichText when no title is given', (tester) async {
+  testWidgets('renders a title RichText when no title is given', (
+    tester,
+  ) async {
     await _pump(tester);
     // The header renders a RichText for the brand title when no title is given.
     // SharedL10n.of() is quirky in the material_ui test environment, so we
@@ -55,19 +62,30 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
-    expect(find.text('EN / \u0639\u0631\u0628\u064a', findRichText: true), findsOneWidget);
+    expect(
+      find.text('EN / \u0639\u0631\u0628\u064a', findRichText: true),
+      findsOneWidget,
+    );
     await _pump(tester, locale: const Locale('ar'));
-    expect(find.text('\u0639\u0631\u0628\u064a / EN', findRichText: true), findsOneWidget);
+    expect(
+      find.text('\u0639\u0631\u0628\u064a / EN', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tapping the language switch toggles the app language', (
     tester,
   ) async {
     final localeCubit = await _pump(tester);
-    await tester.tap(find.text('EN / \u0639\u0631\u0628\u064a', findRichText: true));
+    await tester.tap(
+      find.text('EN / \u0639\u0631\u0628\u064a', findRichText: true),
+    );
     await tester.pumpAndSettle();
     expect(localeCubit.state, const Locale('ar'));
-    expect(find.text('\u0639\u0631\u0628\u064a / EN', findRichText: true), findsOneWidget);
+    expect(
+      find.text('\u0639\u0631\u0628\u064a / EN', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the actions a feature passes in', (tester) async {
@@ -85,6 +103,29 @@ void main() {
     await tester.tap(find.byTooltip('Help'));
     await tester.pump();
     expect(taps, 1);
+  });
+
+  testWidgets('a loading action is disabled and shows progress', (
+    tester,
+  ) async {
+    var taps = 0;
+    await _pump(
+      tester,
+      settle: false,
+      actions: [
+        AppHeaderAction(
+          icon: Icons.download_outlined,
+          tooltip: 'Export PDF',
+          loading: true,
+          onPressed: () => taps++,
+        ),
+      ],
+    );
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.byTooltip('Export PDF'));
+    await tester.pump();
+    expect(taps, 0);
   });
 
   testWidgets('works as Scaffold.appBar with a 64 px bar', (tester) async {
@@ -118,10 +159,7 @@ void main() {
       localizedApp(
         localeCubit: LocaleCubit(MemoryPreferencesStore()),
         home: Scaffold(
-          appBar: const AppHeader(
-            title: 'Settings',
-            showLanguageSwitch: false,
-          ),
+          appBar: const AppHeader(title: 'Settings', showLanguageSwitch: false),
           body: const SizedBox.shrink(),
         ),
       ),
@@ -152,4 +190,3 @@ void main() {
     expect(find.byIcon(Icons.menu), findsNothing);
   });
 }
-

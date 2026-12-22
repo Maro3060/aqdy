@@ -24,6 +24,7 @@ def _save_files(files):
         raise ApiError(400, "validation_failed", f"At most {FilesService.MAX_FILES_COUNT} files")
     file_paths = []
     try:
+        FilesService.validate_total_size(files)
         for file in files:
             file_paths.append(FilesService.validate_and_save_file(file))
     except FileValidationError as e:
@@ -91,11 +92,26 @@ def post_message(chat_id):
         
     text = request.form.get("text")
     files = request.files.getlist("files")
-    
+
     if not text and not files:
         raise ApiError(400, "validation_failed", "Text or files required")
 
     kind = "analysis" if files else "follow_up"
+
+    # Reject blank/whitespace-only text and text over 4,000 chars before any
+    # job is queued. text is None (not sent) is fine: an analysis may start
+    # with files and no caption.
+    if text is not None and (not text.strip() or len(text) > 4000):
+        raise ApiError(400, "validation_failed", "Message text must be between 1 and 4,000 characters")
+
+    # A follow-up needs a stored analysis to talk about. Reject before counting
+    # a scan or saving files.
+    if kind == "follow_up":
+        has_analysis = session.execute(
+            select(Analysis).where(Analysis.chat_id == chat.id).limit(1)
+        ).scalars().first()
+        if not has_analysis:
+            raise ApiError(400, "validation_failed", "No analysis found for this chat; start with files first")
 
     # Count a scan before queueing an analysis job. Follow-ups (no files) do
     # not count. Runs inside this request's transaction and does not commit:
@@ -192,17 +208,21 @@ def stream_job_events(job_id):
         raise ApiError(404, "not_found", "Job not found")
 
     def event_stream():
-        while True:
-            session.expire_all()  # the job runs in another thread: reload, do not reuse cached rows
-            job = session.get(Job, job_id)
-            if not job:
-                yield _sse("error", {"code": "not_found", "message": "Job not found"})
-                return
-            JobRunner.fail_if_stale(job)
-            if job.status in ("completed", "failed"):
-                yield from _ended_job_events(job)
-                return
-            time.sleep(1)
+        JobRunner.add_subscriber(str(job_id))
+        try:
+            while True:
+                session.expire_all()  # the job runs in another thread: reload, do not reuse cached rows
+                job = session.get(Job, job_id)
+                if not job:
+                    yield _sse("error", {"code": "not_found", "message": "Job not found"})
+                    return
+                JobRunner.fail_if_stale(job)
+                if job.status in ("completed", "failed"):
+                    yield from _ended_job_events(job)
+                    return
+                time.sleep(1)
+        finally:
+            JobRunner.remove_subscriber(str(job_id))
 
     # stream_with_context keeps the app context (and its DB session teardown) until the stream ends.
     return Response(stream_with_context(event_stream()), mimetype="text/event-stream")

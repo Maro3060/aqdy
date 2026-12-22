@@ -9,7 +9,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from flask import g, jsonify, request
-from sqlalchemy import Text, and_, cast, func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.core.auth import require_auth
@@ -147,12 +147,25 @@ def list_chats():
     query_text = request.args.get("q")
     if query_text:
         pattern = _like_pattern(query_text)
+        clause = func.jsonb_array_elements(
+            func.coalesce(latest.c.data["flagged_clauses"], func.jsonb_build_array())
+        ).column_valued("clause")
+        clause_match = (
+            select(clause)
+            .where(
+                or_(
+                    clause.op("->>")("quote").ilike(pattern, escape="\\"),
+                    clause.op("->>")("issue").ilike(pattern, escape="\\"),
+                )
+            )
+            .exists()
+        )
         conditions.append(
             or_(
                 _json_text(latest.c.data, "contract_title").ilike(pattern, escape="\\"),
                 _json_text(latest.c.data, "summary").ilike(pattern, escape="\\"),
                 _json_text(latest.c.data, "explanation_md").ilike(pattern, escape="\\"),
-                cast(latest.c.data["flagged_clauses"], Text).ilike(pattern, escape="\\"),
+                clause_match,
             )
         )
 

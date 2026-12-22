@@ -121,24 +121,46 @@ void main() {
       expect(cubit.state.isBusy, isFalse);
     });
 
-    test('a failed send keeps the user message and sets the code', () async {
+    test(
+      'a failed send keeps the message and restores files and text',
+      () async {
+        repository.sendResults.add(
+          const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
+        );
+        cubit.attach(const [pdfAttachment]);
+
+        await cubit.send(text: ' Check this ');
+
+        expect(repository.calls.single['chatId'], isNull);
+        expect(repository.calls.single['text'], 'Check this');
+        expect(cubit.state.chatId, isNull);
+        expect(cubit.state.isBusy, isFalse);
+        expect(cubit.state.pendingAttachments, const [pdfAttachment]);
+        expect(cubit.state.failedSendText, 'Check this');
+        expect(cubit.state.errorCode, ChatErrorCode.planLimitReached);
+        final user = cubit.state.messages.single as UserMessage;
+        expect(user.text, 'Check this');
+        expect(user.attachments, const [pdfAttachment]);
+        expect(user.createdAt, _now);
+      },
+    );
+
+    test('a successful send clears any restored failed text', () async {
       repository.sendResults.add(
-        const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
       );
       cubit.attach(const [pdfAttachment]);
+      await cubit.send(text: 'Check this');
+      expect(cubit.state.failedSendText, 'Check this');
 
-      await cubit.send(text: ' Check this ');
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      ]);
+      await cubit.send(text: 'Check this');
 
-      expect(repository.calls.single['chatId'], isNull);
-      expect(repository.calls.single['text'], 'Check this');
-      expect(cubit.state.chatId, isNull);
-      expect(cubit.state.isBusy, isFalse);
+      expect(cubit.state.failedSendText, isNull);
       expect(cubit.state.pendingAttachments, isEmpty);
-      expect(cubit.state.errorCode, ChatErrorCode.planLimitReached);
-      final user = cubit.state.messages.single as UserMessage;
-      expect(user.text, 'Check this');
-      expect(user.attachments, const [pdfAttachment]);
-      expect(user.createdAt, _now);
     });
 
     test('streams an analysis into a complete message', () async {
@@ -164,6 +186,7 @@ void main() {
       await pumpEventQueue();
       assistant = cubit.state.messages.last as AnalysisMessage;
       expect(assistant.draft.risk, _risk);
+      expect(cubit.state.title, 'Lease');
 
       controller.add(const ChatClauseEvent(_clause));
       controller.add(const ChatKeyDatesEvent([]));
@@ -229,6 +252,107 @@ void main() {
       answer = cubit.state.messages.last as FollowUpMessage;
       expect(answer.isComplete, isTrue);
       expect(cubit.state.isBusy, isFalse);
+    });
+
+    test(
+      'a replayed risk resets the analysis draft instead of duplicating',
+      () async {
+        repository.sendResults.add(const Result.success(analysisJob));
+        final controller = StreamController<ChatEvent>();
+        addTearDown(controller.close);
+        repository.streams[analysisJob.jobId] = controller.stream;
+        cubit.attach(const [pdfAttachment]);
+
+        final sending = cubit.send(text: 'Review this');
+        await pumpEventQueue();
+        controller.add(const ChatRiskEvent(_risk));
+        controller.add(const ChatClauseEvent(_clause));
+        controller.add(const ChatKeyDatesEvent([]));
+        controller.add(const ChatExplanationEvent('First '));
+        await pumpEventQueue();
+        controller.add(const ChatRiskEvent(_risk));
+        controller.add(const ChatClauseEvent(_clause));
+        controller.add(const ChatKeyDatesEvent([]));
+        controller.add(const ChatExplanationEvent('First '));
+        controller.add(const ChatExplanationEvent('second.'));
+        controller.add(
+          const ChatDoneEvent(
+            analysisId: 'analysis-1',
+            messageId: 'assistant-1',
+          ),
+        );
+        await pumpEventQueue();
+        await sending;
+
+        final assistant = cubit.state.messages.last as AnalysisMessage;
+        expect(assistant.draft.risk, _risk);
+        expect(assistant.draft.clauses, const [_clause]);
+        expect(assistant.draft.keyDates, const []);
+        expect(assistant.draft.explanationMd, 'First second.');
+        expect(assistant.isComplete, isTrue);
+        expect(cubit.state.isBusy, isFalse);
+      },
+    );
+
+    test('a reconnect resets a follow-up answer before the replay', () async {
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      ]);
+      cubit.attach(const [pdfAttachment]);
+      await cubit.send(text: 'Review this');
+
+      repository.sendResults.add(const Result.success(followUpJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[followUpJob.jobId] = controller.stream;
+      final sending = cubit.send(text: 'What about the deposit?');
+      await pumpEventQueue();
+      controller.add(const ChatAnswerEvent('Hello '));
+      await pumpEventQueue();
+      controller.add(const ChatReconnectEvent());
+      controller.add(const ChatAnswerEvent('Hello '));
+      controller.add(const ChatAnswerEvent('world'));
+      controller.add(const ChatDoneEvent(messageId: 'assistant-2'));
+      await pumpEventQueue();
+      await sending;
+
+      final answer = cubit.state.messages.last as FollowUpMessage;
+      expect(answer.markdown, 'Hello world');
+      expect(answer.isComplete, isTrue);
+      expect(cubit.state.isBusy, isFalse);
+    });
+
+    test('a reconnect mid-analysis resets the draft for the replay', () async {
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      cubit.attach(const [pdfAttachment]);
+
+      final sending = cubit.send(text: 'Review this');
+      await pumpEventQueue();
+      controller.add(const ChatRiskEvent(_risk));
+      controller.add(const ChatClauseEvent(_clause));
+      await pumpEventQueue();
+      controller.add(const ChatReconnectEvent());
+      await pumpEventQueue();
+      var assistant = cubit.state.messages.last as AnalysisMessage;
+      expect(assistant.draft.risk, isNull);
+      expect(assistant.draft.clauses, isEmpty);
+
+      controller.add(const ChatRiskEvent(_risk));
+      controller.add(const ChatClauseEvent(_clause));
+      controller.add(const ChatKeyDatesEvent([]));
+      controller.add(
+        const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      );
+      await pumpEventQueue();
+      await sending;
+
+      assistant = cubit.state.messages.last as AnalysisMessage;
+      expect(assistant.draft.clauses, const [_clause]);
+      expect(assistant.isComplete, isTrue);
     });
 
     test('a job error removes the partial answer and sets the code', () async {

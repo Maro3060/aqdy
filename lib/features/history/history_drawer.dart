@@ -9,16 +9,26 @@ import 'package:material_ui/material_ui.dart';
 /// The composition root passes this to `AppShell(history: ...)`; see the
 /// shared-code proposal in `docs/tasks/feature/history/h2-drawer.md`.
 class HistoryDrawer extends StatelessWidget {
-  const HistoryDrawer({super.key, required this.onOpenChat});
+  const HistoryDrawer({
+    super.key,
+    required this.onOpenChat,
+    this.onChatDeleted,
+  });
 
   /// Called after the drawer closes, with the selected chat id.
   final ValueChanged<String> onOpenChat;
+
+  /// Called after a chat is successfully deleted.
+  final ValueChanged<String>? onChatDeleted;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<HistoryCubit>(),
-      child: HistoryDrawerSection(onOpenChat: onOpenChat),
+      child: HistoryDrawerSection(
+        onOpenChat: onOpenChat,
+        onChatDeleted: onChatDeleted,
+      ),
     );
   }
 }

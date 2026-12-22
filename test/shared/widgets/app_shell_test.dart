@@ -51,6 +51,84 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
   });
 
+  testWidgets('a route child sets and clears the header title and actions', (
+    tester,
+  ) async {
+    final owner = Object();
+    var taps = 0;
+    late BuildContext childContext;
+    final child = Builder(
+      builder: (context) {
+        childContext = context;
+        return const Text('route body');
+      },
+    );
+    await tester.pumpWidget(
+      localizedApp(
+        localeCubit: LocaleCubit(MemoryPreferencesStore()),
+        home: AppShell(child: child),
+      ),
+    );
+
+    expect(find.textContaining('Aqdy', findRichText: true), findsOneWidget);
+    expect(find.byTooltip('Export PDF'), findsNothing);
+
+    AppHeaderScope.of(childContext).update(
+      owner,
+      title: 'Residential Lease',
+      actions: [
+        AppHeaderAction(
+          icon: Icons.download_outlined,
+          tooltip: 'Export PDF',
+          onPressed: () => taps++,
+        ),
+      ],
+    );
+    await tester.pump();
+
+    expect(find.text('Residential Lease', findRichText: true), findsOneWidget);
+    await tester.tap(find.byTooltip('Export PDF'));
+    expect(taps, 1);
+
+    AppHeaderScope.of(childContext).clear(owner);
+    await tester.pump();
+
+    expect(find.text('Residential Lease', findRichText: true), findsNothing);
+    expect(find.byTooltip('Export PDF'), findsNothing);
+    expect(find.textContaining('Aqdy', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a route header overrides the shell title and falls back', (
+    tester,
+  ) async {
+    final owner = Object();
+    late BuildContext childContext;
+    await tester.pumpWidget(
+      localizedApp(
+        localeCubit: LocaleCubit(MemoryPreferencesStore()),
+        home: AppShell(
+          title: 'Settings',
+          child: Builder(
+            builder: (context) {
+              childContext = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Settings', findRichText: true), findsOneWidget);
+
+    AppHeaderScope.of(childContext).update(owner, title: 'Contract');
+    await tester.pump();
+    expect(find.text('Contract', findRichText: true), findsOneWidget);
+    expect(find.text('Settings', findRichText: true), findsNothing);
+
+    AppHeaderScope.of(childContext).clear(owner);
+    await tester.pump();
+    expect(find.text('Settings', findRichText: true), findsOneWidget);
+  });
+
   testWidgets('back arrow replaces the menu and runs its callback', (
     tester,
   ) async {

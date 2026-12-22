@@ -139,6 +139,7 @@ class ChatCubit extends Cubit<ChatState> {
       state.copyWith(
         messages: [...state.messages, userMessage],
         pendingAttachments: const [],
+        failedSendText: null,
         isBusy: true,
         composerIssue: null,
         errorCode: null,
@@ -158,7 +159,12 @@ class ChatCubit extends Cubit<ChatState> {
         job = value;
       case ResultFailure(:final failure):
         emit(
-          state.copyWith(isBusy: false, errorCode: chatErrorCodeOf(failure)),
+          state.copyWith(
+            isBusy: false,
+            errorCode: chatErrorCodeOf(failure),
+            pendingAttachments: attachments,
+            failedSendText: trimmed.isEmpty ? null : trimmed,
+          ),
         );
         return;
     }
@@ -193,7 +199,13 @@ class ChatCubit extends Cubit<ChatState> {
       if (isClosed) return;
       switch (event) {
         case ChatRiskEvent(:final risk):
-          _updateAnalysis(assistantId, (draft) => draft.copyWith(risk: risk));
+          if (risk.contractTitle.isNotEmpty &&
+              risk.contractTitle != state.title) {
+            emit(state.copyWith(title: risk.contractTitle));
+          }
+          // A reconnect replays the whole analysis from `risk`; start a fresh
+          // draft so clauses, key dates and explanation are not duplicated.
+          _updateAnalysis(assistantId, (_) => AnalysisDraft(risk: risk));
         case ChatClauseEvent(:final clause):
           _updateAnalysis(
             assistantId,
@@ -215,6 +227,17 @@ class ChatCubit extends Cubit<ChatState> {
             (message) => message is FollowUpMessage
                 ? message.copyWith(markdown: message.markdown + md)
                 : message,
+          );
+        case ChatReconnectEvent():
+          _updateMessage(
+            assistantId,
+            (message) => switch (message) {
+              AnalysisMessage() => message.copyWith(
+                draft: const AnalysisDraft(),
+              ),
+              FollowUpMessage() => message.copyWith(markdown: ''),
+              _ => message,
+            },
           );
         case ChatDoneEvent(:final analysisId):
           _updateMessage(

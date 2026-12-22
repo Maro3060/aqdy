@@ -25,6 +25,7 @@ Future<HistoryCubit> _pumpHistory(
   WidgetTester tester,
   FakeHistoryRepository repository, {
   ValueChanged<String>? onOpenChat,
+  ValueChanged<String>? onChatDeleted,
   String language = 'en',
   double height = 700,
   ThemeData? theme,
@@ -50,6 +51,7 @@ Future<HistoryCubit> _pumpHistory(
           height: height,
           child: HistoryDrawerSection(
             onOpenChat: onOpenChat ?? (_) {},
+            onChatDeleted: onChatDeleted,
             now: _now,
           ),
         ),
@@ -497,6 +499,60 @@ void main() {
       findsOneWidget,
     );
     expect(cubit.state.deleteError, isNull);
+  });
+
+  testWidgets(
+    'successful delete calls onChatDeleted, cancel and failure do not',
+    (tester) async {
+      final repository = FakeHistoryRepository(
+        page: HistoryPage(
+          items: [
+            testHistoryItem('chat-1', title: 'Delete Me Lease'),
+            testHistoryItem('chat-2', title: 'Keep Me Lease'),
+          ],
+        ),
+      );
+      final deleted = <String>[];
+      await _pumpHistory(tester, repository, onChatDeleted: deleted.add);
+
+      await tester.longPress(find.text('Delete Me Lease'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(deleted, isEmpty);
+
+      repository.onDelete = (_) async =>
+          const Result<void>.failure(NetworkFailure('offline'));
+      await tester.longPress(find.text('Delete Me Lease'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(deleted, isEmpty);
+
+      repository.onDelete = null;
+      await tester.longPress(find.text('Delete Me Lease'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(deleted, ['chat-1']);
+    },
+  );
+
+  testWidgets('swipe delete calls onChatDeleted after success', (tester) async {
+    final repository = FakeHistoryRepository(
+      page: HistoryPage(
+        items: [testHistoryItem('chat-1', title: 'Swipe Me Lease')],
+      ),
+    );
+    final deleted = <String>[];
+    await _pumpHistory(tester, repository, onChatDeleted: deleted.add);
+
+    await tester.drag(find.text('Swipe Me Lease'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(deleted, ['chat-1']);
   });
 
   testWidgets('renders Arabic RTL labels without overflow', (tester) async {

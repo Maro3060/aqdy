@@ -46,6 +46,8 @@ def _gemini_error_code(exc: Exception) -> str:
 class JobRunner:
     # In-memory fallback
     _jobs = {}
+    _subscribers: dict[str, int] = {}
+    _sub_lock = threading.Lock()
 
     # A queued/running job untouched this long died with its process (restart, Render sleep).
     # The longest run is about 2 Gemini calls x 90 s.
@@ -58,6 +60,27 @@ class JobRunner:
     # Terminal (completed/failed) jobs stay in the in-memory index only this long
     # before being dropped, so _jobs cannot grow without bound across restarts.
     _JOBS_TTL = timedelta(hours=24)
+
+    @classmethod
+    def add_subscriber(cls, job_id: str) -> None:
+        key = str(job_id)
+        with cls._sub_lock:
+            cls._subscribers[key] = cls._subscribers.get(key, 0) + 1
+
+    @classmethod
+    def remove_subscriber(cls, job_id: str) -> None:
+        key = str(job_id)
+        with cls._sub_lock:
+            count = cls._subscribers.get(key, 0) - 1
+            if count <= 0:
+                cls._subscribers.pop(key, None)
+            else:
+                cls._subscribers[key] = count
+
+    @classmethod
+    def has_subscribers(cls, job_id: str) -> bool:
+        with cls._sub_lock:
+            return cls._subscribers.get(str(job_id), 0) > 0
 
     @classmethod
     def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str, file_paths: str = None) -> Job:
@@ -92,8 +115,9 @@ class JobRunner:
             db.commit()
             cls._jobs[job_id] = job
             
-            # Notify user on completion or failure. The status is already saved: a failed push must not undo it.
-            if status in ["completed", "failed"]:
+            # Notify user on completion or failure of analysis jobs when no SSE stream is attached.
+            # The status is already saved: a failed push must not undo it.
+            if status in ("completed", "failed") and job.kind == "analysis" and not cls.has_subscribers(str(job.id)):
                 try:
                     notif_type = "analysis_done" if status == "completed" else "analysis_failed"
                     user = db.get(User, job.user_id)
@@ -101,7 +125,7 @@ class JobRunner:
                     notification_id = add_notification(job.user_id, notif_type, str(job.chat_id))
                     send_to_user(
                         job.user_id,
-                        {"chat_id": str(job.chat_id), "notification_id": notification_id},
+                        {"type": notif_type, "chat_id": str(job.chat_id), "notification_id": notification_id},
                         notification=_push_message(notif_type, locale),
                     )
                 except Exception as e:
@@ -188,12 +212,12 @@ class JobRunner:
     def _run_follow_up(cls, job, gemini_service) -> None:
         chat = db.get(Chat, job.chat_id)
         if not chat:
-            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
 
         user_message = db.get(Message, job.message_id)
         if not user_message:
-            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
 
         # Latest stored analysis for this chat.
@@ -203,7 +227,7 @@ class JobRunner:
             .order_by(Analysis.created_at.desc())
         ).scalars().first()
         if not analysis:
-            cls.update_job_status(str(job.id), "failed", "no_analysis")
+            cls.update_job_status(str(job.id), "failed", "validation_failed")
             return
 
         # Recent chat history for the follow-up prompt, trimmed to a window and
@@ -247,11 +271,11 @@ class JobRunner:
     def _run_analysis(cls, job, gemini_service, file_paths) -> None:
         chat = db.get(Chat, job.chat_id)
         if not chat:
-            cls.update_job_status(str(job.id), "failed", "chat_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
         user_message = db.get(Message, job.message_id)
         if not user_message:
-            cls.update_job_status(str(job.id), "failed", "message_not_found")
+            cls.update_job_status(str(job.id), "failed", "internal")
             return
 
         try:
@@ -309,7 +333,8 @@ class FilesService:
         b'\x00\x00\x00\x20ftypheic': 'image/heic',
     }
 
-    MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB limit
+    MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB per file
+    MAX_TOTAL_SIZE = 20 * 1024 * 1024  # 20 MB total across all files in one request
     MAX_FILES_COUNT = 10
 
     @classmethod
@@ -355,6 +380,21 @@ class FilesService:
         file.save(file_path)
 
         return file_path
+
+    @classmethod
+    def validate_total_size(cls, files) -> None:
+        """Reject when the total size of all files in one request exceeds MAX_TOTAL_SIZE."""
+        total = 0
+        for file in files:
+            file.stream.seek(0, os.SEEK_END)
+            total += file.stream.tell()
+            file.stream.seek(0)
+        if total > cls.MAX_TOTAL_SIZE:
+            raise FileValidationError(
+                f"Total upload exceeds the {cls.MAX_TOTAL_SIZE // (1024 * 1024)} MB limit.",
+                413,
+                "file_too_large",
+            )
 
     @staticmethod
     def cleanup_file(file_path: str):

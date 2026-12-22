@@ -60,6 +60,11 @@ final class ChatAnswerEvent extends ChatEvent {
   List<Object?> get props => [md];
 }
 
+/// A reconnect happened and the server will replay the job's events.
+final class ChatReconnectEvent extends ChatEvent {
+  const ChatReconnectEvent();
+}
+
 /// `done`: the job finished.
 final class ChatDoneEvent extends ChatEvent {
   const ChatDoneEvent({this.analysisId, this.messageId});

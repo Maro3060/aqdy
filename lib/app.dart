@@ -18,6 +18,7 @@ import 'package:aqdy/features/auth/auth_routes.dart';
 import 'package:aqdy/features/auth/auth_session.dart';
 import 'package:aqdy/features/chat/chat_routes.dart';
 import 'package:aqdy/features/history/history_drawer.dart';
+import 'package:aqdy/features/notifications/l10n/generated/notifications_l10n_extension.dart';
 import 'package:aqdy/features/notifications/notifications_routes.dart';
 import 'package:aqdy/features/reminders/reminders_routes.dart';
 import 'package:aqdy/features/settings/l10n/generated/settings_l10n_extension.dart';
@@ -84,11 +85,18 @@ class _AppState extends State<App> {
       return AppShell(
         title: state.matchedLocation == AppRoutes.settings
             ? context.settingsL10n.settingsTitle
+            : state.matchedLocation == AppRoutes.notifications
+            ? context.notificationsL10n.navNotificationsLabel
             : onSubscription
             ? context.subscriptionL10n.subscriptionTitle
             : null,
         history: HistoryDrawer(
           onOpenChat: (chatId) => context.go(AppRoutes.chatFor(chatId)),
+          onChatDeleted: (chatId) {
+            if (state.matchedLocation == AppRoutes.chatFor(chatId)) {
+              context.go(AppRoutes.chat);
+            }
+          },
         ),
         onNewChat: () => context.go(AppRoutes.chat),
         onNotifications: () => context.go(AppRoutes.notifications),

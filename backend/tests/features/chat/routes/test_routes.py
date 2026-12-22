@@ -361,21 +361,13 @@ def test_post_message_follow_up(client, mock_session, mock_gemini_service, mock_
 def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_service, fake_firebase, auth_header):
     chat_id = uuid.uuid4()
     message_id = uuid.uuid4()
-    job_id = uuid.uuid4()
 
     mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
     mock_user_message = Message(id=message_id, chat_id=chat_id, role="user", text="What does section 5 mean?", created_at=datetime(2026, 12, 18, 10, 0, 0))
-    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=message_id, kind="follow_up")
 
-    def mock_add(obj):
-        if not hasattr(obj, "id") or obj.id is None:
-            obj.id = uuid.uuid4()
-
-    mock_session.add.side_effect = mock_add
-    _mock_get(mock_session, mock_job, mock_chat, mock_user_message)
+    mock_session.get.return_value = mock_chat
     # No analysis stored: scalars().first() returns None.
     mock_session.execute.return_value.scalars.return_value.first.return_value = None
-    mock_session.execute.return_value.scalars.return_value.all.return_value = []
 
     data = {
         "text": "What does section 5 mean?"
@@ -383,11 +375,63 @@ def test_post_message_follow_up_no_analysis(client, mock_session, mock_gemini_se
     response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
                            headers=auth_header)
 
-    assert response.status_code == 202
-    json_data = response.get_json()
-    assert json_data["kind"] == "follow_up"
-    # follow_up ran but failed (no analysis): job marked failed, no assistant message saved.
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "validation_failed"
+    # Rejected before the job is queued: follow_up never runs, no job added.
     mock_gemini_service.follow_up.assert_not_called()
+    mock_session.add.assert_not_called()
+
+
+def test_post_message_blank_text_400(client, mock_session, mock_files_service, mock_gemini_service, mock_scan_count,
+                                       fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
+    mock_session.get.return_value = mock_chat
+
+    data = {"text": "   "}
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "validation_failed"
+    mock_files_service.validate_and_save_file.assert_not_called()
+    mock_gemini_service.follow_up.assert_not_called()
+
+
+def test_post_message_text_over_4000_400(client, mock_session, mock_files_service, mock_gemini_service,
+                                          mock_scan_count, fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
+    mock_session.get.return_value = mock_chat
+
+    data = {"text": "x" * 4001}
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "validation_failed"
+    mock_files_service.validate_and_save_file.assert_not_called()
+
+
+def test_post_message_total_file_size_over_20mb_413(client, mock_session, mock_files_service, mock_gemini_service,
+                                                      mock_scan_count, fake_firebase, auth_header):
+    from app.features.chat.services import FileValidationError
+    chat_id = uuid.uuid4()
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Test Chat")
+    mock_session.get.return_value = mock_chat
+
+    mock_files_service.validate_total_size.side_effect = FileValidationError("too big", 413, "file_too_large")
+
+    data = {
+        "text": "What does section 5 mean?",
+        "files": [(io.BytesIO(b"%PDF-1.4"), "a.pdf"), (io.BytesIO(b"%PDF-1.4"), "b.pdf")],
+    }
+    response = client.post(f"/v1/chats/{chat_id}/messages", data=data, content_type="multipart/form-data",
+                           headers=auth_header)
+
+    assert response.status_code == 413
+    assert response.get_json()["error"]["code"] == "file_too_large"
+    mock_files_service.validate_and_save_file.assert_not_called()
 
 
 def test_post_message_analysis(client, mock_session, mock_files_service, mock_gemini_service, mock_scan_count,

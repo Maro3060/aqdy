@@ -60,4 +60,50 @@ void main() {
     expect(opened, 'chat-42');
     expect(find.text('Saved Lease'), findsNothing);
   });
+
+  testWidgets('passes onChatDeleted through the DI wrapper', (tester) async {
+    final repository = FakeHistoryRepository(
+      page: HistoryPage(
+        items: [testHistoryItem('chat-42', title: 'Saved Lease')],
+      ),
+    );
+    await getIt.reset();
+    addTearDown(getIt.reset);
+    getIt.registerFactory<HistoryCubit>(
+      () => HistoryCubit(
+        repository,
+        searchDebounce: const Duration(milliseconds: 10),
+      ),
+    );
+
+    final localeCubit = LocaleCubit(
+      MemoryPreferencesStore(),
+      fallback: const Locale('en'),
+    );
+    addTearDown(localeCubit.close);
+    final deleted = <String>[];
+
+    await tester.pumpWidget(
+      localizedApp(
+        localeCubit: localeCubit,
+        home: AppShell(
+          history: HistoryDrawer(
+            onOpenChat: (_) {},
+            onChatDeleted: deleted.add,
+          ),
+          child: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Saved Lease'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(deleted, ['chat-42']);
+  });
 }

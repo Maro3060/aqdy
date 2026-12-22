@@ -20,6 +20,7 @@ sealed class ChatState extends Equatable {
     this.title,
     this.messages = const [],
     this.pendingAttachments = const [],
+    this.failedSendText,
     this.isLoadingChat = false,
     this.isBusy = false,
     this.isExportingPdf = false,
@@ -38,6 +39,9 @@ sealed class ChatState extends Equatable {
 
   /// Files picked for the next message, not sent yet.
   final List<ChatAttachment> pendingAttachments;
+
+  /// The text of the last failed send, to put back in the composer.
+  final String? failedSendText;
 
   /// True while a saved chat is being loaded for reopening.
   final bool isLoadingChat;
@@ -63,6 +67,7 @@ sealed class ChatState extends Equatable {
     String? title,
     List<ChatMessage>? messages,
     List<ChatAttachment>? pendingAttachments,
+    Object? failedSendText = _unset,
     bool? isLoadingChat,
     bool? isBusy,
     bool? isExportingPdf,
@@ -75,6 +80,9 @@ sealed class ChatState extends Equatable {
       title: title ?? this.title,
       messages: messages ?? this.messages,
       pendingAttachments: pendingAttachments ?? this.pendingAttachments,
+      failedSendText: identical(failedSendText, _unset)
+          ? this.failedSendText
+          : failedSendText as String?,
       isLoadingChat: isLoadingChat ?? this.isLoadingChat,
       isBusy: isBusy ?? this.isBusy,
       isExportingPdf: isExportingPdf ?? this.isExportingPdf,
@@ -96,6 +104,7 @@ sealed class ChatState extends Equatable {
     title,
     messages,
     pendingAttachments,
+    failedSendText,
     isLoadingChat,
     isBusy,
     isExportingPdf,
@@ -113,6 +122,7 @@ final class ChatConversationState extends ChatState {
     super.title,
     super.messages,
     super.pendingAttachments,
+    super.failedSendText,
     super.isLoadingChat,
     super.isBusy,
     super.isExportingPdf,

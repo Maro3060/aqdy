@@ -1,12 +1,13 @@
+import 'package:aqdy/features/notifications/domain/entities/notification_item.dart';
+import 'package:aqdy/features/notifications/domain/notifications_failure.dart';
+import 'package:aqdy/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:aqdy/features/notifications/domain/entities/notification_item.dart';
-import 'package:aqdy/features/notifications/domain/repositories/notifications_repository.dart';
 import 'notifications_state.dart';
 
 /// Manages the notifications feed: list, mark read, mark all read, client-side
-/// type filter. All read-state is tracked locally; the fake data source is
-/// stateless, so the cubit owns the `read` flags.
+/// type filter and cursor pagination. All read-state is tracked locally; the
+/// fake data source is stateless, so the cubit owns the `read` flags.
 class NotificationsCubit extends Cubit<NotificationsState> {
   NotificationsCubit(this._repository) : super(const NotificationsInitial());
 
@@ -17,6 +18,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   NotificationFilter _filter = NotificationFilter.all;
   bool _hasMore = true;
   bool _disposed = false;
+  int _requestId = 0;
 
   /// Current page (empty until the first load succeeds).
   NotificationPage _page = const NotificationPage(
@@ -24,6 +26,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     unreadCount: 0,
     nextCursor: null,
   );
+
+  bool get _closed => _disposed || isClosed;
 
   /// Filter applied client-side by type.
   NotificationFilter get filter => _filter;
@@ -36,81 +40,134 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
   int get unreadCount => _page.unreadCount;
 
-  void dispose() {
+  @override
+  Future<void> close() {
     _disposed = true;
+    return super.close();
   }
 
   /// Loads page one with the current filter.
-  Future<void> load() async {
-    _cursor = null;
-    _hasMore = true;
-    if (_disposed) return;
-    emit(const NotificationsLoading());
-    await _fetch();
-  }
+  Future<void> load() => _loadFirstPage();
 
   /// Loads the next page, appending to the current items.
   Future<void> loadMore() async {
+    if (_closed) return;
     if (!_hasMore || _cursor == null) return;
-    if (_disposed) return;
-    emit(const NotificationsLoading());
-    await _fetch(append: true);
+    final current = state;
+    if (current is NotificationsLoading || current is NotificationsInitial) {
+      return;
+    }
+    if (current is NotificationsMarkingRead ||
+        current is NotificationsMarkingAllRead) {
+      return;
+    }
+    if (current is NotificationsFeedState && current.loadingMore) return;
+    if (current is NotificationsError && current.page == null) return;
+
+    final requestId = _requestId;
+    final filter = _filter;
+    emit(NotificationsLoaded(page: _page, filter: filter, loadingMore: true));
+
+    final result = await _repository.list(
+      limit: _limit,
+      cursor: _cursor,
+      filter: filter,
+    );
+    if (_closed || requestId != _requestId) return;
+
+    result.when(
+      success: (page) {
+        final seen = <String>{};
+        final items = <NotificationItem>[];
+        for (final item in [..._page.items, ...page.items]) {
+          if (seen.add(item.notificationId)) items.add(item);
+        }
+        _page = page.copyWith(items: List.unmodifiable(items));
+        _cursor = page.nextCursor;
+        _hasMore = page.nextCursor != null;
+        emit(NotificationsLoaded(page: _page, filter: _filter));
+      },
+      failure: (failure) {
+        emit(
+          NotificationsLoaded(
+            page: _page,
+            filter: _filter,
+            loadMoreError: notificationsErrorOf(failure),
+          ),
+        );
+      },
+    );
   }
 
   /// Changes the client-side filter and restarts from page one.
   Future<void> setFilter(NotificationFilter filter) async {
+    if (_closed) return;
     _filter = filter;
-    _cursor = null;
-    _hasMore = true;
-    if (_disposed) return;
-    emit(const NotificationsLoading());
-    await _fetch();
+    await _loadFirstPage();
   }
 
   /// Marks [notificationId] as read optimistically, then confirms with the
   /// repository.
   Future<void> markRead(String notificationId) async {
-    if (_disposed) return;
-    final index = _page.items.indexWhere((n) => n.notificationId == notificationId);
+    if (_closed) return;
+    final index = _page.items.indexWhere(
+      (n) => n.notificationId == notificationId,
+    );
     if (index == -1) return;
 
     final item = _page.items[index];
     if (item.read) return;
 
-    emit(NotificationsMarkingRead(_page, notificationId));
-
-    final updated = [..._page.items]..[index] = item.copyWith(read: true);
-    final updatedPage = _page.copyWith(
-      items: List.unmodifiable(updated),
-      unreadCount: _page.unreadCount - 1,
+    emit(
+      NotificationsMarkingRead(
+        page: _page,
+        filter: _filter,
+        notificationId: notificationId,
+      ),
     );
 
     final result = await _repository.markRead(notificationId);
-    if (_disposed) return;
+    if (_closed) return;
 
     result.when(
       success: (_) {
-        _page = updatedPage;
-        emit(NotificationsReadSaved(updatedPage, notificationId));
+        final items = [..._page.items];
+        final latestIndex = items.indexWhere(
+          (n) => n.notificationId == notificationId,
+        );
+        if (latestIndex != -1 && !items[latestIndex].read) {
+          items[latestIndex] = items[latestIndex].copyWith(read: true);
+          _page = _page.copyWith(
+            items: List.unmodifiable(items),
+            unreadCount: _page.unreadCount > 0 ? _page.unreadCount - 1 : 0,
+          );
+        }
+        emit(
+          NotificationsReadSaved(
+            page: _page,
+            filter: _filter,
+            notificationId: notificationId,
+          ),
+        );
       },
       failure: (failure) {
-        emit(NotificationsError(
-          failure.message,
-          _page.copyWith(
-            items: List.unmodifiable(_page.items..[index] = item),
+        emit(
+          NotificationsError(
+            notificationsErrorOf(failure),
+            page: _page,
+            filter: _filter,
           ),
-        ));
+        );
       },
     );
   }
 
   /// Marks all notifications as read.
   Future<void> markAllRead() async {
-    if (_disposed) return;
-    final unreadItems = _page.items.where((n) => !n.read).toList();
-    if (unreadItems.isEmpty) return;
+    if (_closed) return;
+    if (_page.unreadCount <= 0) return;
 
-    emit(NotificationsMarkingAllRead(_page));
+    emit(NotificationsMarkingAllRead(page: _page, filter: _filter));
 
     final updated = _page.items.map((n) => n.copyWith(read: true)).toList();
     final updatedPage = _page.copyWith(
@@ -119,53 +176,63 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     );
 
     final result = await _repository.markAllRead();
-    if (_disposed) return;
+    if (_closed) return;
 
     result.when(
       success: (_) {
         _page = updatedPage;
-        emit(NotificationsReadSaved(updatedPage, 'all'));
+        emit(
+          NotificationsReadSaved(
+            page: updatedPage,
+            filter: _filter,
+            notificationId: 'all',
+          ),
+        );
       },
       failure: (failure) {
-        emit(NotificationsError(
-          failure.message,
-          _page,
-        ));
+        emit(
+          NotificationsError(
+            notificationsErrorOf(failure),
+            page: _page,
+            filter: _filter,
+          ),
+        );
       },
     );
   }
 
   /// Refreshes page one with the current filter.
-  Future<void> refresh() async {
+  Future<void> refresh() => _loadFirstPage();
+
+  Future<void> _loadFirstPage() async {
+    if (_closed) return;
     _cursor = null;
     _hasMore = true;
-    if (_disposed) return;
+    final requestId = ++_requestId;
     emit(const NotificationsLoading());
-    await _fetch();
+    await _fetch(requestId: requestId);
   }
 
-  Future<void> _fetch({bool append = false}) async {
+  Future<void> _fetch({required int requestId}) async {
     final result = await _repository.list(
       limit: _limit,
       cursor: _cursor,
       filter: _filter,
     );
 
-    if (_disposed) return;
+    if (_closed || requestId != _requestId) return;
 
     result.when(
       success: (page) {
-        final items = append ? [..._page.items, ...page.items] : page.items;
-        _page = page.copyWith(items: List.unmodifiable(items));
+        _page = page.copyWith(items: List.unmodifiable(page.items));
         _cursor = page.nextCursor;
         _hasMore = page.nextCursor != null;
         emit(NotificationsLoaded(page: _page, filter: _filter));
       },
       failure: (failure) {
-        emit(NotificationsError(
-          failure.message,
-          append ? _page : null,
-        ));
+        emit(
+          NotificationsError(notificationsErrorOf(failure), filter: _filter),
+        );
       },
     );
   }

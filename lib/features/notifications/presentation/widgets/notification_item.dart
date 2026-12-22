@@ -1,5 +1,7 @@
+import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
 import 'package:aqdy/features/notifications/domain/entities/notification_item.dart';
 import 'package:aqdy/features/notifications/l10n/generated/notifications_l10n_extension.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A single notification card inside the Notifications screen.
@@ -14,16 +16,20 @@ class NotificationItemCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
+    this.now,
   });
 
   final NotificationItem item;
   final VoidCallback onTap;
 
+  /// Fixed clock for tests; the device clock when null.
+  final DateTime? now;
+
   IconData _typeIcon() => switch (item.type) {
-        'analysis_done' => Icons.check_circle_outline,
-        'analysis_failed' => Icons.error_outline,
-        _ => Icons.access_alarm,
-      };
+    'analysis_done' => Icons.check_circle_outline,
+    'analysis_failed' => Icons.error_outline,
+    _ => Icons.access_alarm,
+  };
 
   Color _borderColor(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -67,19 +73,24 @@ class NotificationItemCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: const BorderRadius.all(Radius.circular(16)),
         child: Container(
-          margin: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 6),
+          margin: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 6,
+          ),
           decoration: BoxDecoration(
             color: item.read ? colors.surface : colors.surfaceContainerLowest,
             borderRadius: const BorderRadius.all(Radius.circular(16)),
-            border: Border(
-              left: BorderSide(
-                color: _borderColor(context),
-                width: 3,
-              ),
+            border: BorderDirectional(
+              start: BorderSide(color: _borderColor(context), width: 3),
             ),
           ),
           child: ListTile(
-            contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+            contentPadding: const EdgeInsetsDirectional.fromSTEB(
+              16,
+              12,
+              16,
+              12,
+            ),
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
@@ -119,7 +130,7 @@ class NotificationItemCard extends StatelessWidget {
                   const SizedBox(height: 4),
                 ],
                 Text(
-                  _relativeTime(item.createdAt),
+                  _relativeTime(context, item.createdAt),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -132,13 +143,15 @@ class NotificationItemCard extends StatelessWidget {
     );
   }
 
-  String _relativeTime(DateTime createdAt) {
-    final now = DateTime.now().toUtc();
-    final diff = now.difference(createdAt);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inDays < 1) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return createdAt.toString().substring(0, 10);
+  String _relativeTime(BuildContext context, DateTime createdAt) {
+    final clock = (now ?? DateTime.now()).toUtc();
+    final elapsed = clock.difference(createdAt.toUtc());
+    final l10n = context.sharedL10n;
+    if (elapsed.isNegative || elapsed.inMinutes < 1) return l10n.timeJustNow;
+    if (elapsed.inHours < 1) return l10n.timeMinutesAgo(elapsed.inMinutes);
+    if (elapsed.inDays < 1) return l10n.timeHoursAgo(elapsed.inHours);
+    if (elapsed.inDays < 7) return l10n.timeDaysAgo(elapsed.inDays);
+    return DateFormat.yMMMd(Localizations.localeOf(context).languageCode)
+        .format(createdAt.toLocal());
   }
 }
