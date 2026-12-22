@@ -34,7 +34,8 @@ Part of [`AGENTS.md`](../../AGENTS.md) (sections 5, 7, 9.1 and 11). Read it befo
 - `tool/gen_l10n.sh`: the **only** tool script (ARB EN/AR check, `flutter gen-l10n` per feature, delegate registry). Run it; only hh11909 edits it.
 - `.github/workflows/ci.yml`: ARB check, l10n generation, `flutter analyze`, `flutter test`, lane check (feature branches, Flutter paths only, warning only: it also warns on your own backend folder until hh11909 updates it; ignore that warning). `release.yml`: signed APK.
 - Flutter tests run with plain `flutter test`; there is no test script.
-- CI has **no Python job yet**: run `pytest` locally in `backend/` before every backend push.
+- `.github/workflows/backend-ci.yml`: `pytest` in `backend/`, without a database, so the tests that need
+  `TEST_DATABASE_URL` are skipped. Run `pytest` locally (with the test database) before every backend push.
 - `docs/tasks/`: one plan/TODO file per branch. `docs/onboarding.md`: first run on a machine.
 
 ## 11. Definition of done
