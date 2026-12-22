@@ -240,7 +240,7 @@ class AppHeaderAction extends StatelessWidget {
             )
           : Icon(icon, size: 20),
       style: IconButton.styleFrom(
-        backgroundColor: colors.surfaceContainerHighest,
+        backgroundColor: Colors.transparent,
         foregroundColor: colors.onSurface,
         fixedSize: const Size(40, 40),
         padding: EdgeInsets.zero,
