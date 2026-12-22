@@ -17,7 +17,7 @@ void main() {
     expect(dio.options.baseUrl, 'https://dev.example.test');
     expect(dio.options.connectTimeout, const Duration(seconds: 15));
     expect(dio.options.sendTimeout, const Duration(seconds: 30));
-    expect(dio.options.receiveTimeout, const Duration(seconds: 60));
+    expect(dio.options.receiveTimeout, const Duration(seconds: 120));
   });
 
   test('throws when networking is used without a backend', () {
