@@ -88,9 +88,111 @@ void main() {
         ),
       );
 
-      // Title line and generic body line both read "Analysis failed".
-      expect(find.text('Analysis failed'), findsNWidgets(2));
+      expect(find.text('Analysis failed'), findsOneWidget);
+      expect(find.text('Open the chat to try again.'), findsOneWidget);
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    });
+
+    testWidgets('analysis_done without a title uses the ready fallback', (
+      WidgetTester tester,
+    ) async {
+      final item = NotificationItem(
+        notificationId: 'n-4',
+        type: 'analysis_done',
+        chatId: 'chat-4',
+        title: null,
+        read: false,
+        createdAt: _now,
+      );
+
+      final localeCubit = _TestLocaleCubit();
+      await tester.pumpWidget(
+        localizedApp(
+          localeCubit: localeCubit,
+          home: NotificationItemCard(item: item, now: _now, onTap: () {}),
+        ),
+      );
+
+      expect(find.text('Analysis ready'), findsOneWidget);
+      expect(find.text('Your review is ready.'), findsOneWidget);
+      expect(find.text('Analysis failed'), findsNothing);
+    });
+
+    testWidgets('reminder_due without a title uses the due fallback', (
+      WidgetTester tester,
+    ) async {
+      final item = NotificationItem(
+        notificationId: 'n-5',
+        type: 'reminder_due',
+        chatId: 'chat-5',
+        title: '',
+        read: false,
+        createdAt: _now,
+      );
+
+      final localeCubit = _TestLocaleCubit();
+      await tester.pumpWidget(
+        localizedApp(
+          localeCubit: localeCubit,
+          home: NotificationItemCard(item: item, now: _now, onTap: () {}),
+        ),
+      );
+
+      expect(find.text('Reminder'), findsOneWidget);
+      expect(find.text('Your reminder is due.'), findsOneWidget);
+      expect(find.text('Analysis failed'), findsNothing);
+    });
+
+    testWidgets('fallbacks and failed body are localized in Arabic', (
+      WidgetTester tester,
+    ) async {
+      Future<void> pumpItem(NotificationItem item) async {
+        await tester.pumpWidget(
+          localizedApp(
+            localeCubit: _TestLocaleCubit(language: 'ar'),
+            home: NotificationItemCard(item: item, now: _now, onTap: () {}),
+          ),
+        );
+      }
+
+      await pumpItem(
+        NotificationItem(
+          notificationId: 'n-6',
+          type: 'analysis_done',
+          chatId: 'chat-6',
+          title: null,
+          read: false,
+          createdAt: _now,
+        ),
+      );
+      expect(find.text('التحليل جاهز'), findsOneWidget);
+      expect(find.text('مراجعتك جاهزة.'), findsOneWidget);
+
+      await pumpItem(
+        NotificationItem(
+          notificationId: 'n-7',
+          type: 'reminder_due',
+          chatId: 'chat-7',
+          title: null,
+          read: false,
+          createdAt: _now,
+        ),
+      );
+      expect(find.text('تذكير'), findsOneWidget);
+      expect(find.text('حان موعد تذكيرك.'), findsOneWidget);
+
+      await pumpItem(
+        NotificationItem(
+          notificationId: 'n-8',
+          type: 'analysis_failed',
+          chatId: 'chat-8',
+          title: null,
+          read: false,
+          createdAt: _now,
+        ),
+      );
+      expect(find.text('فشل التحليل'), findsOneWidget);
+      expect(find.text('افتح المحادثة وحاول مرة أخرى.'), findsOneWidget);
     });
 
     testWidgets('renders reminder_due notification', (
