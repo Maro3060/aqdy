@@ -86,11 +86,13 @@ class ChatComposer extends StatelessWidget {
           valueListenable: controller,
           builder: (context, value, _) {
             final trimmed = value.text.trim();
-            final needsContract = state.chatId == null && pending.isEmpty;
+            final needsContract = state.needsContract;
             final visibleIssue =
                 issue ??
                 (needsContract && trimmed.isNotEmpty
-                    ? ComposerIssue.contractRequired
+                    ? state.chatId == null
+                          ? ComposerIssue.contractRequired
+                          : ComposerIssue.analysisContractRequired
                     : null);
             final hasContent = trimmed.isNotEmpty || pending.isNotEmpty;
             return Column(

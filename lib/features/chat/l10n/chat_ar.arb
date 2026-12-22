@@ -252,6 +252,10 @@
   "@contractRequired": {
     "description": "Message shown when the user tries to start a new chat with text only."
   },
+  "analysisContractRequired": "لم تكتمل المراجعة. أرفق العقد مرة أخرى لبدء مراجعة جديدة.",
+  "@analysisContractRequired": {
+    "description": "Message shown when the user tries to send text only in a chat whose analysis did not finish."
+  },
   "removeAttachmentTooltip": "إزالة الملف",
   "@removeAttachmentTooltip": {
     "description": "Tooltip of the remove button on a pending attachment chip."

@@ -440,6 +440,12 @@ abstract class ChatL10n {
   /// **'Attach a contract (PDF or photo) to start'**
   String get contractRequired;
 
+  /// Message shown when the user tries to send text only in a chat whose analysis did not finish.
+  ///
+  /// In en, this message translates to:
+  /// **'The review didn\'t finish. Attach the contract again to start a new review.'**
+  String get analysisContractRequired;
+
   /// Tooltip of the remove button on a pending attachment chip.
   ///
   /// In en, this message translates to:

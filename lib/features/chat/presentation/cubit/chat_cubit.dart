@@ -128,6 +128,12 @@ class ChatCubit extends Cubit<ChatState> {
       emit(state.copyWith(composerIssue: ComposerIssue.contractRequired));
       return;
     }
+    if (!state.hasAnalysis && attachments.isEmpty) {
+      emit(
+        state.copyWith(composerIssue: ComposerIssue.analysisContractRequired),
+      );
+      return;
+    }
 
     final userMessage = UserMessage(
       id: _nextLocalId(),
@@ -158,8 +164,13 @@ class ChatCubit extends Cubit<ChatState> {
       case Success(:final value):
         job = value;
       case ResultFailure(:final failure):
+        // The text and files return to the composer, so drop the optimistic
+        // bubble; resending must not show the same message twice.
         emit(
           state.copyWith(
+            messages: state.messages
+                .where((message) => message.id != userMessage.id)
+                .toList(growable: false),
             isBusy: false,
             errorCode: chatErrorCodeOf(failure),
             pendingAttachments: attachments,

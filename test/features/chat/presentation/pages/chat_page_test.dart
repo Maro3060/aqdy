@@ -71,7 +71,12 @@ Future<void> _pickFile(
     ),
   ];
   final callsBefore = picker.calls;
-  await tester.tap(find.byIcon(Icons.attach_file));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(AppChatInputBar),
+      matching: find.byIcon(Icons.attach_file),
+    ),
+  );
   await tester.pumpAndSettle();
   await tester.tap(find.text(sourceLabel));
   await tester.pumpAndSettle();
@@ -497,30 +502,36 @@ void main() {
       expect(cubit.state.isBusy, isFalse);
     });
 
-    testWidgets('send failure shows localized error card and keeps message', (
-      tester,
-    ) async {
-      final repository = FakeChatRepository();
-      repository.sendResults.add(
-        const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
-      );
-      final picker = FakeAttachmentPicker();
-      await pumpChat(tester, repository, attachmentPicker: picker);
+    testWidgets(
+      'send failure shows localized error card and restores the file',
+      (tester) async {
+        final repository = FakeChatRepository();
+        repository.sendResults.add(
+          const Result.failure(ChatFailure(ChatErrorCode.planLimitReached)),
+        );
+        final picker = FakeAttachmentPicker();
+        final cubit = await pumpChat(
+          tester,
+          repository,
+          attachmentPicker: picker,
+        );
 
-      await _pickFile(tester, picker, 'lease_agreement.pdf');
-      await tester.tap(find.byIcon(Icons.arrow_upward));
-      await tester.pumpAndSettle();
+        await _pickFile(tester, picker, 'lease_agreement.pdf');
+        await tester.tap(find.byIcon(Icons.arrow_upward));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(ChatErrorCard), findsOneWidget);
-      expect(
-        find.text("You reached your plan's monthly limit"),
-        findsOneWidget,
-      );
-      expect(find.text("Couldn't finish"), findsOneWidget);
-      // One card in the failed message and one restored chip in the composer.
-      expect(find.text('lease_agreement.pdf'), findsNWidgets(2));
-      expect(find.byType(InputChip), findsOneWidget);
-    });
+        expect(cubit.state.messages, isEmpty);
+        expect(find.byType(ChatErrorCard), findsOneWidget);
+        expect(
+          find.text("You reached your plan's monthly limit"),
+          findsOneWidget,
+        );
+        expect(find.text("Couldn't finish"), findsOneWidget);
+        // Only the restored chip in the composer; no failed message bubble.
+        expect(find.text('lease_agreement.pdf'), findsOneWidget);
+        expect(find.byType(InputChip), findsOneWidget);
+      },
+    );
 
     testWidgets('a failed send restores the typed text and file chip', (
       tester,
@@ -542,10 +553,51 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pumpAndSettle();
 
+      expect(cubit.state.messages, isEmpty);
       expect(cubit.state.pendingAttachments.single.name, 'lease_agreement.pdf');
       expect(find.byType(InputChip), findsOneWidget);
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.controller!.text, 'Please check clause 4');
+    });
+
+    testWidgets('resending after a failed send shows the message once', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.enterText(find.byType(TextField), 'Please check clause 4');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pumpAndSettle();
+      expect(cubit.state.messages, isEmpty);
+
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      expect(repository.calls, hasLength(2));
+      expect(find.text('Please check clause 4'), findsOneWidget);
+      expect(cubit.state.messages.whereType<UserMessage>(), hasLength(1));
+
+      controller.add(
+        const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      );
+      await tester.pumpAndSettle();
+      expect(cubit.state.messages.whereType<UserMessage>(), hasLength(1));
     });
 
     testWidgets('job error removes partial answer and shows error card', (
@@ -760,6 +812,18 @@ void main() {
           text: 'Review this lease',
           fileCount: fileCount,
         ),
+        AnalysisMessage(
+          id: 'msg-2',
+          createdAt: savedAt.add(const Duration(minutes: 1)),
+          draft: const AnalysisDraft(
+            risk: _risk,
+            clauses: [_clause],
+            keyDates: _keyDates,
+            explanationMd: '## Summary\n\nOne sided.',
+          ),
+          isComplete: true,
+          analysisId: 'analysis-1',
+        ),
       ],
     );
 
@@ -899,8 +963,92 @@ void main() {
 
       expect(repository.calls.single['chatId'], 'chat-1');
       expect(repository.calls.single['text'], 'What about the deposit?');
-      expect(find.text('Ask for an itemized list.'), findsWidgets);
+      expect(cubit.state.messages, hasLength(4));
+      final followUp = cubit.state.messages.last as FollowUpMessage;
+      expect(followUp.markdown, 'Ask for an itemized list.');
+      expect(followUp.isComplete, isTrue);
+      final answer = find.text('Ask for an itemized list.');
+      await tester.drag(
+        find.descendant(
+          of: find.byType(ChatPage),
+          matching: find.byType(ListView),
+        ),
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      expect(answer, findsWidgets);
     });
+
+    testWidgets(
+      'a text-only follow-up in a failed chat shows the hint and does not send',
+      (tester) async {
+        const hint =
+            "The review didn't finish. Attach the contract again to start a "
+            'new review.';
+        final repository = FakeChatRepository();
+        repository.fetchResults.add(
+          Result.success(
+            ChatConversation(
+              chatId: 'chat-1',
+              title: 'Residential Lease',
+              messages: [
+                UserMessage(
+                  id: 'msg-1',
+                  createdAt: savedAt,
+                  text: 'Review this lease',
+                  fileCount: 1,
+                ),
+              ],
+              analysisFailed: true,
+            ),
+          ),
+        );
+        final picker = FakeAttachmentPicker();
+        final cubit = await pumpChat(
+          tester,
+          repository,
+          attachmentPicker: picker,
+        );
+        await cubit.openChat('chat-1');
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byType(TextField),
+          'What about the deposit?',
+        );
+        await tester.pump();
+        expect(find.text(hint), findsOneWidget);
+
+        await tester.tap(find.byIcon(Icons.arrow_upward));
+        await tester.pump();
+        expect(repository.calls, isEmpty);
+        expect(cubit.state.messages, hasLength(1));
+        expect(cubit.state.composerIssue, isNull);
+
+        repository.sendResults.add(const Result.success(analysisJob));
+        final controller = StreamController<ChatEvent>();
+        addTearDown(controller.close);
+        repository.streams[analysisJob.jobId] = controller.stream;
+        await _pickFile(tester, picker, 'lease_agreement.pdf');
+        await tester.pump();
+        expect(find.text(hint), findsNothing);
+
+        await tester.tap(find.byIcon(Icons.arrow_upward));
+        await tester.pump();
+        await tester.pump();
+        expect(repository.calls, hasLength(1));
+        expect(repository.calls.single['chatId'], 'chat-1');
+        expect(repository.calls.single['text'], 'What about the deposit?');
+
+        controller.add(
+          const ChatDoneEvent(
+            analysisId: 'analysis-1',
+            messageId: 'assistant-1',
+          ),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
   });
 
   group('Arabic', () {
@@ -926,6 +1074,41 @@ void main() {
       expect(find.text('اختيار من الجهاز'), findsOneWidget);
       expect(find.text('جوجل درايف'), findsOneWidget);
       expect(find.text('إلغاء'), findsOneWidget);
+    });
+
+    testWidgets('failed chat follow-up hint is localized and RTL', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(
+        Result.success(
+          ChatConversation(
+            chatId: 'chat-1',
+            title: 'Residential Lease',
+            messages: [
+              UserMessage(
+                id: 'msg-1',
+                createdAt: DateTime.utc(2026, 12, 17, 10),
+                text: 'Review this lease',
+                fileCount: 1,
+              ),
+            ],
+            analysisFailed: true,
+          ),
+        ),
+      );
+      final cubit = await pumpChat(tester, repository, language: 'ar');
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'ماذا عن التأمين؟');
+      await tester.pump();
+
+      final hint = find.text(
+        'لم تكتمل المراجعة. أرفق العقد مرة أخرى لبدء مراجعة جديدة.',
+      );
+      expect(hint, findsOneWidget);
+      expect(Directionality.of(tester.element(hint)), TextDirection.rtl);
     });
 
     testWidgets('export PDF action is localized and RTL', (tester) async {
