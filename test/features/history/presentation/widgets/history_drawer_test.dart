@@ -607,7 +607,11 @@ void main() {
         ],
       ),
     );
-    await _pumpHistory(tester, repository, theme: AppTheme.dark);
+    await _pumpHistory(
+      tester,
+      repository,
+      theme: AppTheme.dark(const Locale('en')),
+    );
 
     final context = tester.element(find.byType(HistoryDrawerSection));
     expect(Theme.of(context).brightness, Brightness.dark);

@@ -28,7 +28,7 @@ class SubscriptionHarness {
     cubit = SubscriptionCubit(
       SubscriptionRepositoryImpl(source, const FailureMapper()),
     );
-    this.theme = theme ?? AppTheme.light;
+    this.theme = theme ?? AppTheme.light(localeCubit.state);
   }
 
   final MemoryPreferencesStore prefs;

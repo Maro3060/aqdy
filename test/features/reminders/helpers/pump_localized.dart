@@ -31,8 +31,8 @@ Future<void> pumpLocalizedApp(
             ...featureL10nDelegates,
             ...GlobalMaterialLocalizations.delegates,
           ],
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
+          theme: AppTheme.light(locale),
+          darkTheme: AppTheme.dark(locale),
           themeMode: brightness == Brightness.dark
               ? ThemeMode.dark
               : ThemeMode.light,

@@ -73,7 +73,10 @@ void main() {
   testWidgets('the log-in link is drawn in the primary color', (tester) async {
     await pump(tester);
 
-    expect(textColor(tester, 'Log in'), AppTheme.light.colorScheme.primary);
+    expect(
+      textColor(tester, 'Log in'),
+      AppTheme.light(const Locale('en')).colorScheme.primary,
+    );
   });
 
   testWidgets('age and gender sit side by side', (tester) async {

@@ -39,7 +39,7 @@ Widget _shell({
     child: localizedApp(
       localeCubit: locale,
       home: Theme(
-        data: AppTheme.light,
+        data: AppTheme.light(locale.state),
         child: Scaffold(body: Center(child: child)),
       ),
     ),

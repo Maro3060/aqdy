@@ -22,7 +22,7 @@ Future<void> pumpPage(
   await tester.pumpWidget(
     localizedApp(
       localeCubit: localeCubit,
-      home: Theme(data: AppTheme.light, child: page),
+      home: Theme(data: AppTheme.light(localeCubit.state), child: page),
     ),
   );
   await tester.pumpAndSettle();

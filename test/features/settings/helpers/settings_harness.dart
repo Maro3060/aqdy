@@ -53,7 +53,7 @@ class SettingsHarness {
         child: localizedApp(
           localeCubit: localeCubit,
           home: Theme(
-            data: AppTheme.light,
+            data: AppTheme.light(localeCubit.state),
             child: Scaffold(body: content),
           ),
         ),

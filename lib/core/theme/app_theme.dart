@@ -1,36 +1,49 @@
-﻿// Light/dark themes derived from the Figma tokens in docs/ui-design.md ("Tokens").
+// Light/dark themes derived from the Figma tokens in docs/ui-design.md ("Tokens").
 //
 // Every ColorScheme slot below matches the sampled token exactly. Derived slots
 // (primaryContainer, onPrimaryContainer, ...) come from ColorScheme.fromSeed so
 // they stay Material-correct; only the token-listed slots are overridden.
 //
 // Font families: headings use IBM Plex Serif (EN) / Tajawal (AR); body uses
-// Fira Sans (EN) / Tajawal (AR). Font .ttf assets are not yet bundled in the
-// repo, so fontFamily names are wired into the text theme. Font assets need to
-// be added to pubspec.yaml flutter.fonts before they take effect; until then,
-// Flutter falls back to the default font.
+// Fira Sans (EN) / Tajawal (AR). Tajawal .ttf assets are bundled under
+// lib/core/fonts/ and declared in pubspec.yaml flutter.fonts, so Arabic text
+// renders with Tajawal when the app locale is 'ar'.
 import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:aqdy/core/theme/app_risk_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// App-wide light and dark themes derived from the Aqdy brand colors and Figma tokens.
 abstract final class AppTheme {
-  static final ThemeData light = _build(Brightness.light);
-  static final ThemeData dark = _build(Brightness.dark);
+  static ThemeData light(Locale locale) => _build(Brightness.light, locale);
+  static ThemeData dark(Locale locale) => _build(Brightness.dark, locale);
 
-  /// Font family for headings (display*, headline*, title*, app-bar titles).
+  /// Font family for headings (display*, headline*, title*, app-bar titles), English.
   static const String _headingEn = 'IBM Plex Serif';
 
-  /// Font family for body, labels, buttons, fields.
+  /// Font family for headings, Arabic.
+  static const String _headingAr = 'Tajawal';
+
+  /// Font family for body, labels, buttons, fields, English.
   static const String _bodyEn = 'Fira Sans';
 
-  static ThemeData _build(Brightness brightness) {
-    final scheme = brightness == Brightness.light ? _lightColorScheme : _darkColorScheme;
+  /// Font family for body, labels, buttons, fields, Arabic.
+  static const String _bodyAr = 'Tajawal';
+
+  static ThemeData _build(Brightness brightness, Locale locale) {
+    final scheme = brightness == Brightness.light
+        ? _lightColorScheme
+        : _darkColorScheme;
+    final isAr = locale.languageCode == 'ar';
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      extensions: [AppBrandColors.brand, brightness == Brightness.light ? AppRiskColors.light : AppRiskColors.dark],
-      textTheme: _textTheme(brightness),
+      extensions: [
+        AppBrandColors.brand,
+        brightness == Brightness.light
+            ? AppRiskColors.light
+            : AppRiskColors.dark,
+      ],
+      textTheme: _textTheme(brightness, locale),
       scaffoldBackgroundColor: scheme.surface,
       cardTheme: CardThemeData(
         elevation: 0,
@@ -45,7 +58,10 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerLow,
-        contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 18),
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
         border: OutlineInputBorder(
           borderRadius: const BorderRadius.all(Radius.circular(12)),
           borderSide: BorderSide(color: scheme.outlineVariant),
@@ -66,8 +82,8 @@ abstract final class AppTheme {
           borderRadius: const BorderRadius.all(Radius.circular(12)),
           borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
-        hintStyle: _textStyle(scheme.onSurfaceVariant, brightness),
-        labelStyle: _textStyle(scheme.onSurfaceVariant, brightness),
+        hintStyle: _textStyle(scheme.onSurfaceVariant, brightness, isAr),
+        labelStyle: _textStyle(scheme.onSurfaceVariant, brightness, isAr),
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
@@ -75,8 +91,12 @@ abstract final class AppTheme {
         backgroundColor: scheme.surfaceContainerLow,
         selectedColor: scheme.primary,
         checkmarkColor: scheme.onPrimary,
-        labelStyle: _textStyle(scheme.onSurface, brightness),
-        secondaryLabelStyle: _textStyle(scheme.onSurfaceVariant, brightness),
+        labelStyle: _textStyle(scheme.onSurface, brightness, isAr),
+        secondaryLabelStyle: _textStyle(
+          scheme.onSurfaceVariant,
+          brightness,
+          isAr,
+        ),
         secondarySelectedColor: scheme.primary,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -87,7 +107,9 @@ abstract final class AppTheme {
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
           disabledBackgroundColor: scheme.surfaceContainerHighest,
-          disabledForegroundColor: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+          disabledForegroundColor: scheme.onSurfaceVariant.withValues(
+            alpha: 0.6,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -108,7 +130,8 @@ abstract final class AppTheme {
     );
   }
 
-  static ColorScheme get _lightColorScheme => ColorScheme.fromSeed(
+  static ColorScheme get _lightColorScheme =>
+      ColorScheme.fromSeed(
         seedColor: const Color(0xFF2250D1),
         brightness: Brightness.light,
       ).copyWith(
@@ -125,7 +148,8 @@ abstract final class AppTheme {
         errorContainer: const Color(0xFFFEF2F2),
       );
 
-  static ColorScheme get _darkColorScheme => ColorScheme.fromSeed(
+  static ColorScheme get _darkColorScheme =>
+      ColorScheme.fromSeed(
         seedColor: const Color(0xFF6889FF),
         brightness: Brightness.dark,
       ).copyWith(
@@ -145,53 +169,51 @@ abstract final class AppTheme {
         onErrorContainer: const Color(0xFFFFFFFF),
       );
 
-  static TextTheme _textTheme(Brightness brightness) {
+  static TextTheme _textTheme(Brightness brightness, Locale locale) {
     final base = brightness == Brightness.light
         ? ThemeData(brightness: Brightness.light).textTheme
         : ThemeData(brightness: Brightness.dark).textTheme;
+    final isAr = locale.languageCode == 'ar';
     return base.copyWith(
-      displayLarge: _serif(base.displayLarge, brightness),
-      displayMedium: _serif(base.displayMedium, brightness),
-      displaySmall: _serif(base.displaySmall, brightness),
-      headlineLarge: _serif(base.headlineLarge, brightness),
-      headlineMedium: _serif(base.headlineMedium, brightness),
-      headlineSmall: _serif(base.headlineSmall, brightness),
-      titleLarge: _serif(base.titleLarge, brightness),
-      titleMedium: _serif(base.titleMedium, brightness),
-      titleSmall: _serif(base.titleSmall, brightness),
-      bodyLarge: _body(base.bodyLarge, brightness),
-      bodyMedium: _body(base.bodyMedium, brightness),
-      bodySmall: _body(base.bodySmall, brightness),
-      labelLarge: _body(base.labelLarge, brightness),
-      labelMedium: _body(base.labelMedium, brightness),
-      labelSmall: _body(base.labelSmall, brightness),
+      displayLarge: _serif(base.displayLarge, brightness, isAr),
+      displayMedium: _serif(base.displayMedium, brightness, isAr),
+      displaySmall: _serif(base.displaySmall, brightness, isAr),
+      headlineLarge: _serif(base.headlineLarge, brightness, isAr),
+      headlineMedium: _serif(base.headlineMedium, brightness, isAr),
+      headlineSmall: _serif(base.headlineSmall, brightness, isAr),
+      titleLarge: _serif(base.titleLarge, brightness, isAr),
+      titleMedium: _serif(base.titleMedium, brightness, isAr),
+      titleSmall: _serif(base.titleSmall, brightness, isAr),
+      bodyLarge: _body(base.bodyLarge, brightness, isAr),
+      bodyMedium: _body(base.bodyMedium, brightness, isAr),
+      bodySmall: _body(base.bodySmall, brightness, isAr),
+      labelLarge: _body(base.labelLarge, brightness, isAr),
+      labelMedium: _body(base.labelMedium, brightness, isAr),
+      labelSmall: _body(base.labelSmall, brightness, isAr),
     );
   }
 
-  static TextStyle? _serif(TextStyle? style, Brightness brightness) {
+  static TextStyle? _serif(TextStyle? style, Brightness brightness, bool isAr) {
     if (style == null) return null;
     return style.copyWith(
-      fontFamily: _headingEn,
+      fontFamily: isAr ? _headingAr : _headingEn,
       color: brightness == Brightness.light
           ? const Color(0xFF191C1E)
           : const Color(0xFFDFE2F1),
     );
   }
 
-  static TextStyle? _body(TextStyle? style, Brightness brightness) {
+  static TextStyle? _body(TextStyle? style, Brightness brightness, bool isAr) {
     if (style == null) return null;
     return style.copyWith(
-      fontFamily: _bodyEn,
+      fontFamily: isAr ? _bodyAr : _bodyEn,
       color: brightness == Brightness.light
           ? const Color(0xFF191C1E)
           : const Color(0xFFDFE2F1),
     );
   }
 
-  static TextStyle _textStyle(Color color, Brightness brightness) {
-    return TextStyle(
-      fontFamily: _bodyEn,
-      color: color,
-    );
+  static TextStyle _textStyle(Color color, Brightness brightness, bool isAr) {
+    return TextStyle(fontFamily: isAr ? _bodyAr : _bodyEn, color: color);
   }
 }

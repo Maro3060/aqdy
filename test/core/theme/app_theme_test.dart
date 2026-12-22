@@ -1,4 +1,4 @@
-﻿import 'package:aqdy/core/theme/app_brand_colors.dart';
+import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:aqdy/core/theme/app_risk_colors.dart';
 import 'package:aqdy/core/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +8,7 @@ void main() {
   final brand = AppBrandColors.brand;
 
   test('light theme has light brightness and brand colors', () {
-    final theme = AppTheme.light;
+    final theme = AppTheme.light(const Locale('en'));
 
     expect(theme.brightness, Brightness.light);
     expect(theme.colorScheme.brightness, Brightness.light);
@@ -17,7 +17,7 @@ void main() {
   });
 
   test('dark theme has dark brightness and brand colors', () {
-    final theme = AppTheme.dark;
+    final theme = AppTheme.dark(const Locale('en'));
 
     expect(theme.brightness, Brightness.dark);
     expect(theme.colorScheme.brightness, Brightness.dark);
@@ -26,7 +26,7 @@ void main() {
   });
 
   test('light color scheme matches the Figma tokens', () {
-    final scheme = AppTheme.light.colorScheme;
+    final scheme = AppTheme.light(const Locale('en')).colorScheme;
 
     expect(scheme.surface, const Color(0xFFF7F9FB));
     expect(scheme.surfaceContainerLowest, const Color(0xFFFFFFFF));
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('dark color scheme matches the Figma tokens', () {
-    final scheme = AppTheme.dark.colorScheme;
+    final scheme = AppTheme.dark(const Locale('en')).colorScheme;
 
     expect(scheme.surface, const Color(0xFF0F131D));
     expect(scheme.surfaceContainerLowest, const Color(0xFF0A0E18));
@@ -61,7 +61,7 @@ void main() {
   });
 
   test('light risk colors have safe/caution/danger pairs', () {
-    final risk = AppTheme.light.extension<AppRiskColors>()!;
+    final risk = AppTheme.light(const Locale('en')).extension<AppRiskColors>()!;
 
     expect(risk.safe.foreground, const Color(0xFF15803D));
     expect(risk.safe.container, const Color(0xFFD1FAE5));
@@ -72,7 +72,7 @@ void main() {
   });
 
   test('dark risk colors have safe/caution/danger pairs', () {
-    final risk = AppTheme.dark.extension<AppRiskColors>()!;
+    final risk = AppTheme.dark(const Locale('en')).extension<AppRiskColors>()!;
 
     expect(risk.safe.foreground, const Color(0xFF4ADE80));
     expect(risk.safe.container, const Color(0xFF064E3B));
@@ -83,7 +83,7 @@ void main() {
   });
 
   test('risk color extension maps risk levels and severities', () {
-    final risk = AppTheme.light.extension<AppRiskColors>()!;
+    final risk = AppTheme.light(const Locale('en')).extension<AppRiskColors>()!;
 
     expect(risk.forRisk('safe'), risk.safe);
     expect(risk.forRisk('caution'), risk.caution);
@@ -96,13 +96,36 @@ void main() {
     expect(risk.forSeverity('unknown'), risk.caution);
   });
 
-  test('text theme uses IBM Plex Serif for headings and Fira Sans for body', () {
-    final theme = AppTheme.light;
+  test(
+    'text theme uses IBM Plex Serif for headings and Fira Sans for body',
+    () {
+      final theme = AppTheme.light(const Locale('en'));
 
-    expect(theme.textTheme.displayLarge?.fontFamily, 'IBM Plex Serif');
-    expect(theme.textTheme.headlineLarge?.fontFamily, 'IBM Plex Serif');
-    expect(theme.textTheme.titleLarge?.fontFamily, 'IBM Plex Serif');
-    expect(theme.textTheme.bodyLarge?.fontFamily, 'Fira Sans');
-    expect(theme.textTheme.labelLarge?.fontFamily, 'Fira Sans');
+      expect(theme.textTheme.displayLarge?.fontFamily, 'IBM Plex Serif');
+      expect(theme.textTheme.headlineLarge?.fontFamily, 'IBM Plex Serif');
+      expect(theme.textTheme.titleLarge?.fontFamily, 'IBM Plex Serif');
+      expect(theme.textTheme.bodyLarge?.fontFamily, 'Fira Sans');
+      expect(theme.textTheme.labelLarge?.fontFamily, 'Fira Sans');
+    },
+  );
+
+  test('Arabic light theme uses Tajawal for headings and body', () {
+    final theme = AppTheme.light(const Locale('ar'));
+
+    expect(theme.textTheme.displayLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.headlineLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.titleLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.bodyLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.labelLarge?.fontFamily, 'Tajawal');
+  });
+
+  test('Arabic dark theme uses Tajawal for headings and body', () {
+    final theme = AppTheme.dark(const Locale('ar'));
+
+    expect(theme.textTheme.displayLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.headlineLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.titleLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.bodyLarge?.fontFamily, 'Tajawal');
+    expect(theme.textTheme.labelLarge?.fontFamily, 'Tajawal');
   });
 }
