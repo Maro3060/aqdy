@@ -21,6 +21,10 @@
       }
     }
   },
+  "notificationReviewReadyFallback": "Your review is ready.",
+  "@notificationReviewReadyFallback": {
+    "description": "Body line for analysis_done notifications when the contract title is missing."
+  },
   "notificationReminderDueBody": "Your reminder \"{title}\" is due.",
   "@notificationReminderDueBody": {
     "description": "Body line for reminder_due notifications with the reminder name.",
@@ -30,9 +34,13 @@
       }
     }
   },
-  "notificationFailedGeneric": "Analysis failed",
+  "notificationReminderDueFallback": "Your reminder is due.",
+  "@notificationReminderDueFallback": {
+    "description": "Body line for reminder_due notifications when the reminder name is missing."
+  },
+  "notificationFailedGeneric": "Open the chat to try again.",
   "@notificationFailedGeneric": {
-    "description": "Generic body text for analysis_failed notifications (no title)."
+    "description": "Body line for analysis_failed notifications, inviting the user to retry in the chat."
   },
   "navNotificationsLabel": "Notifications",
   "@navNotificationsLabel": {

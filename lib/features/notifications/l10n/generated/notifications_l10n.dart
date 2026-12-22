@@ -116,16 +116,28 @@ abstract class NotificationsL10n {
   /// **'Your review of \"{title}\" is ready.'**
   String notificationReviewReady(String title);
 
+  /// Body line for analysis_done notifications when the contract title is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review is ready.'**
+  String get notificationReviewReadyFallback;
+
   /// Body line for reminder_due notifications with the reminder name.
   ///
   /// In en, this message translates to:
   /// **'Your reminder \"{title}\" is due.'**
   String notificationReminderDueBody(String title);
 
-  /// Generic body text for analysis_failed notifications (no title).
+  /// Body line for reminder_due notifications when the reminder name is missing.
   ///
   /// In en, this message translates to:
-  /// **'Analysis failed'**
+  /// **'Your reminder is due.'**
+  String get notificationReminderDueFallback;
+
+  /// Body line for analysis_failed notifications, inviting the user to retry in the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the chat to try again.'**
   String get notificationFailedGeneric;
 
   /// Notifications screen title and drawer nav item label.

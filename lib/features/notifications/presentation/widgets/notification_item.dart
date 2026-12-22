@@ -51,14 +51,18 @@ class NotificationItemCard extends StatelessWidget {
 
   String _bodyLine(BuildContext context) {
     final l10n = context.notificationsL10n;
-    final title = item.title;
-    if (title == null || title.isEmpty) {
-      return l10n.notificationFailedGeneric;
-    }
+    final title = item.title ?? '';
+    final hasTitle = title.isNotEmpty;
     return switch (item.type) {
-      'analysis_done' => l10n.notificationReviewReady(title),
-      'reminder_due' => l10n.notificationReminderDueBody(title),
-      _ => l10n.notificationFailedGeneric,
+      'analysis_done' =>
+        hasTitle
+            ? l10n.notificationReviewReady(title)
+            : l10n.notificationReviewReadyFallback,
+      'analysis_failed' => l10n.notificationFailedGeneric,
+      _ =>
+        hasTitle
+            ? l10n.notificationReminderDueBody(title)
+            : l10n.notificationReminderDueFallback,
     };
   }
 

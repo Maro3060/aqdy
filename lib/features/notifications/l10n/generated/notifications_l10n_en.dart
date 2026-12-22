@@ -23,12 +23,18 @@ class NotificationsL10nEn extends NotificationsL10n {
   }
 
   @override
+  String get notificationReviewReadyFallback => 'Your review is ready.';
+
+  @override
   String notificationReminderDueBody(String title) {
     return 'Your reminder \"$title\" is due.';
   }
 
   @override
-  String get notificationFailedGeneric => 'Analysis failed';
+  String get notificationReminderDueFallback => 'Your reminder is due.';
+
+  @override
+  String get notificationFailedGeneric => 'Open the chat to try again.';
 
   @override
   String get navNotificationsLabel => 'Notifications';

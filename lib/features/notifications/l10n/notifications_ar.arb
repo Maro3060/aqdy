@@ -21,6 +21,10 @@
       }
     }
   },
+  "notificationReviewReadyFallback": "مراجعتك جاهزة.",
+  "@notificationReviewReadyFallback": {
+    "description": "Body line for analysis_done notifications when the contract title is missing."
+  },
   "notificationReminderDueBody": "حان موعد تذكيرك \"{title}\".",
   "@notificationReminderDueBody": {
     "description": "Body line for reminder_due notifications with the reminder name.",
@@ -30,9 +34,13 @@
       }
     }
   },
-  "notificationFailedGeneric": "فشل التحليل",
+  "notificationReminderDueFallback": "حان موعد تذكيرك.",
+  "@notificationReminderDueFallback": {
+    "description": "Body line for reminder_due notifications when the reminder name is missing."
+  },
+  "notificationFailedGeneric": "افتح المحادثة وحاول مرة أخرى.",
   "@notificationFailedGeneric": {
-    "description": "Generic body text for analysis_failed notifications (no title)."
+    "description": "Body line for analysis_failed notifications, inviting the user to retry in the chat."
   },
   "navNotificationsLabel": "الإشعارات",
   "@navNotificationsLabel": {
