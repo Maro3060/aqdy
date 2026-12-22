@@ -106,6 +106,9 @@ final class _FakePushClient implements PushClient {
   Future<void> initialize() async {}
 
   @override
+  Future<void> requestPermission() async {}
+
+  @override
   Future<String?> currentToken() async {
     events.add('token');
     return 'fcm-token';

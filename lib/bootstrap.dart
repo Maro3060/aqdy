@@ -77,4 +77,13 @@ Future<void> bootstrap(Widget Function() builder) async {
   await getIt<ThemeModeCubit>().load();
 
   runApp(builder());
+
+  // 6. Notification permission prompt after the first frame so the initial
+  //    screen is visible before the OS dialog appears. Push listeners and the
+  //    cold-start initial tap are already active from start() above.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Permission result is non-critical; a denial must not crash the app.
+    // ignore: unawaited_futures
+    getIt<PushService>().requestPermission();
+  });
 }
