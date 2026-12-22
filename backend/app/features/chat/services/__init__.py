@@ -46,10 +46,33 @@ def _gemini_error_code(exc: Exception) -> str:
 class JobRunner:
     # In-memory fallback
     _jobs = {}
+    _subscribers: dict[str, int] = {}
+    _sub_lock = threading.Lock()
 
     # A queued/running job untouched this long died with its process (restart, Render sleep).
     # The longest run is about 2 Gemini calls x 90 s.
     STALE_AFTER = timedelta(minutes=10)
+
+    @classmethod
+    def add_subscriber(cls, job_id: str) -> None:
+        key = str(job_id)
+        with cls._sub_lock:
+            cls._subscribers[key] = cls._subscribers.get(key, 0) + 1
+
+    @classmethod
+    def remove_subscriber(cls, job_id: str) -> None:
+        key = str(job_id)
+        with cls._sub_lock:
+            count = cls._subscribers.get(key, 0) - 1
+            if count <= 0:
+                cls._subscribers.pop(key, None)
+            else:
+                cls._subscribers[key] = count
+
+    @classmethod
+    def has_subscribers(cls, job_id: str) -> bool:
+        with cls._sub_lock:
+            return cls._subscribers.get(str(job_id), 0) > 0
 
     @classmethod
     def create_job(cls, user_id: str, chat_id: str, message_id: str, kind: str, file_paths: str = None) -> Job:
@@ -83,8 +106,9 @@ class JobRunner:
             db.commit()
             cls._jobs[job_id] = job
             
-            # Notify user on completion or failure. The status is already saved: a failed push must not undo it.
-            if status in ["completed", "failed"]:
+            # Notify user on completion or failure of analysis jobs when no SSE stream is attached.
+            # The status is already saved: a failed push must not undo it.
+            if status in ("completed", "failed") and job.kind == "analysis" and not cls.has_subscribers(str(job.id)):
                 try:
                     notif_type = "analysis_done" if status == "completed" else "analysis_failed"
                     user = db.get(User, job.user_id)
@@ -92,7 +116,7 @@ class JobRunner:
                     notification_id = add_notification(job.user_id, notif_type, str(job.chat_id))
                     send_to_user(
                         job.user_id,
-                        {"chat_id": str(job.chat_id), "notification_id": notification_id},
+                        {"type": notif_type, "chat_id": str(job.chat_id), "notification_id": notification_id},
                         notification=_push_message(notif_type, locale),
                     )
                 except Exception as e:
