@@ -89,6 +89,8 @@ class AppShell extends StatefulWidget {
     this.onSettings,
     this.showBackArrow = false,
     this.onBackTap,
+    this.showLanguageSwitch = false,
+    this.onSetLocale,
   });
 
   /// The screen for the current route.
@@ -121,6 +123,12 @@ class AppShell extends StatefulWidget {
   /// Called when the back arrow is tapped; used when [showBackArrow] is true.
   final VoidCallback? onBackTap;
 
+  /// Shows the language switch in the header (auth header mode only).
+  final bool showLanguageSwitch;
+
+  /// Called when the user picks a different language, with the new locale code.
+  final void Function(String code)? onSetLocale;
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
@@ -144,7 +152,8 @@ class _AppShellState extends State<AppShell> {
           final routeHeader = _header.hasRouteHeader;
           return Scaffold(
             appBar: AppHeader(
-              showLanguageSwitch: false,
+              showLanguageSwitch: widget.showLanguageSwitch,
+              onSetLocale: widget.onSetLocale,
               title: routeHeader ? _header.title : widget.title,
               avatar: widget.avatar,
               actions: routeHeader ? _header.actions : widget.actions,

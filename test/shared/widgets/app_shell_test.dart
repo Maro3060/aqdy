@@ -18,6 +18,8 @@ void main() {
     VoidCallback? onSettings,
     bool showBackArrow = false,
     VoidCallback? onBackTap,
+    bool showLanguageSwitch = false,
+    void Function(String code)? onSetLocale,
   }) {
     return localizedApp(
       localeCubit: localeCubit ?? LocaleCubit(MemoryPreferencesStore()),
@@ -30,6 +32,8 @@ void main() {
         onSettings: onSettings,
         showBackArrow: showBackArrow,
         onBackTap: onBackTap,
+        showLanguageSwitch: showLanguageSwitch,
+        onSetLocale: onSetLocale,
         child: const Text('chat body'),
       ),
     );
@@ -189,6 +193,22 @@ void main() {
     expect(remindMe, 1);
     await tapItem('Settings');
     expect(settings, 1);
+  });
+
+  testWidgets('shell language switch calls onSetLocale with new code', (
+    tester,
+  ) async {
+    final codes = <String>[];
+    await tester.pumpWidget(
+      shell(showLanguageSwitch: true, onSetLocale: (code) => codes.add(code)),
+    );
+
+    await tester.tap(
+      find.text('EN / \u0639\u0631\u0628\u064a', findRichText: true),
+    );
+    await tester.pumpAndSettle();
+
+    expect(codes, ['ar']);
   });
 
   testWidgets('hides items without a callback and renders the profile footer', (

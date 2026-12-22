@@ -26,6 +26,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     this.showLanguageSwitch = true,
     this.showBackArrow = false,
     this.onBackTap,
+    this.onSetLocale,
   });
 
   /// Replaces the \"Aqdy AI\" brand title when set.
@@ -46,6 +47,12 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// Callback for the back arrow. Required when [showBackArrow] is true.
   final VoidCallback? onBackTap;
+
+  /// Called when the user picks a different language, with the new locale
+  /// code (e.g. 'ar' or 'en'). The caller is responsible for saving it to the
+  /// server (e.g. via `SettingsCubit.updateLocale`). When null, the language
+  /// switch only toggles `LocaleCubit` locally.
+  final void Function(String code)? onSetLocale;
 
   final IconData brandIcon;
 
@@ -137,7 +144,13 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                   Tooltip(
                     message: l10n.languageSwitchTooltip,
                     child: TextButton(
-                      onPressed: () => context.read<LocaleCubit>().toggle(),
+                      onPressed: () {
+                        final cubit = context.read<LocaleCubit>();
+                        cubit.toggle();
+                        if (onSetLocale != null) {
+                          onSetLocale!(cubit.state.languageCode);
+                        }
+                      },
                       style: TextButton.styleFrom(
                         backgroundColor: colors.surfaceContainerHighest,
                         foregroundColor: colors.onSurface,
