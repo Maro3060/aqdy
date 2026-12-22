@@ -232,7 +232,9 @@ void main() {
     expect(harness.cubit.state.actionError, isNull);
   });
 
-  testWidgets('sign out calls only Firebase sign-out', (tester) async {
+  testWidgets('sign out calls the account sign-out without a server request', (
+    tester,
+  ) async {
     harness = SettingsHarness();
     await harness.pump(tester);
 
