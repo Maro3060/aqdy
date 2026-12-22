@@ -108,6 +108,8 @@ class _UsageBar extends StatelessWidget {
               limit == null
                   ? l10n.usageUnlimited
                   : l10n.usageRatio(used, limit),
+              // A Western-digit fraction must keep LTR order in Arabic RTL.
+              textDirection: limit == null ? null : TextDirection.ltr,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
