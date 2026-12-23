@@ -9,6 +9,8 @@ and flags scams, exploitation, and unfair clauses.
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Arabic-blue)
 ![License](https://img.shields.io/badge/license-GPL--2.0-green)
 
+> **Note:** This app was a project for us to work on and to test how far we could get.
+
 ## Overview
 
 Users upload photos or PDFs of a contract. Aqdy extracts and analyzes the document with Google Gemini,
