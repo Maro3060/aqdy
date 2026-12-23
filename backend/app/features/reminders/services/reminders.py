@@ -36,7 +36,7 @@ def _serialize_reminder(reminder: Reminder, chat_title: str | None) -> dict:
         "chat_id": str(reminder.chat_id),
         "chat_title": chat_title,
         "remind_at": _format_utc(reminder.remind_at),
-        "sent": bool(reminder.sent),
+        "sent": reminder.remind_at <= datetime.now(timezone.utc),
         "created_at": _format_utc(reminder.created_at),
     }
 

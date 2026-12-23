@@ -1,7 +1,7 @@
 """/v1/chats history routes on the real test database (docs/api-contract.md, "History")."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -182,7 +182,8 @@ def test_title_is_consistent_across_history_chat_and_reminders(api, client, db, 
     chat = _chat(db, 1, title="Lease agreement")
     chat_id = chat.id
     _analysis(db, chat, title="Lease agreement")
-    db.add(Reminder(user_id=UID, chat_id=chat_id, name="Renew lease", remind_at=_at(20)))
+    db.add(Reminder(user_id=UID, chat_id=chat_id, name="Renew lease",
+                    remind_at=datetime.now(timezone.utc) + timedelta(days=1)))
     db.commit()
 
     history_title = _items(api.get())[0]["title"]

@@ -663,3 +663,6 @@ def test_get_filters_by_remind_at_not_sent_flag(api, db):
     assert past.status_code == 200
     assert [item["reminder_id"] for item in upcoming.get_json()["items"]] == [str(future_sent_id)]
     assert [item["reminder_id"] for item in past.get_json()["items"]] == [str(past_unsent_id)]
+    # `sent` follows the time too: nothing on the server sets it any more.
+    assert upcoming.get_json()["items"][0]["sent"] is False
+    assert past.get_json()["items"][0]["sent"] is True

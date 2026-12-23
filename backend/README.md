@@ -64,8 +64,8 @@ https://aqdy.onrender.com. It sleeps after 15 minutes idle; the first request th
 The start command applies new migrations on every deploy. `--threads 8` matters: each open job stream
 (`GET /v1/jobs/{id}/events`) holds a thread until the job ends, so a single-threaded worker would block
 every other request meanwhile. Jobs themselves run in a background thread of the web process
-(`JobRunner.start`). Due reminders are sent by a loop in another background thread, every 5 minutes
-(`start_dispatch_loop`); it sleeps with the service, so a reminder can go out late. A restart or sleep kills running jobs and their temp files: the job stream reports
+(`JobRunner.start`). The server sends no reminders: the app schedules
+them on the phone. A restart or sleep kills running jobs and their temp files: the job stream reports
 such a job (no change for 10 minutes) as `error` `internal`, and the user uploads again. gunicorn does not run on Windows; use
 `flask run` locally. Only the backend lead changes the service settings; ask them for the values.
 
