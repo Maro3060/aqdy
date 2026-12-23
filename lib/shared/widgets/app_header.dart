@@ -21,7 +21,6 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.title,
     this.actions = const [],
-    this.brandIcon = Icons.auto_awesome,
     this.avatar,
     this.showLanguageSwitch = true,
     this.showBackArrow = false,
@@ -54,8 +53,6 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   /// switch only toggles `LocaleCubit` locally.
   final void Function(String code)? onSetLocale;
 
-  final IconData brandIcon;
-
   static const double height = 64;
 
   @override
@@ -78,14 +75,13 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         )
       else if (showLanguageSwitch)
         // Auth header: brand mark instead of the menu (no drawer there).
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: 0.08),
-            shape: BoxShape.circle,
+        ClipOval(
+          child: Image.asset(
+            'assets/brand/logo.png',
+            width: 40,
+            height: 40,
+            fit: BoxFit.cover,
           ),
-          child: Icon(brandIcon, size: 20, color: colors.primary),
         )
       else
         Builder(
