@@ -1,12 +1,12 @@
-![Aqdy logo](docs/ui/logo.png)
+![1.00](docs/ui/logo.png)
 
 # Aqdy (عقدي)
 
 An AI-powered mobile legal assistant that reviews contracts, explains them in plain language,
 and flags scams, exploitation, and unfair clauses.
 
-![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-Python%203.12%2B-000000?logo=flask&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter\&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-Python%203.12%2B-000000?logo=flask\&logoColor=white)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-3DDC84)
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Arabic-blue)
 ![License](https://img.shields.io/badge/license-GPL--2.0-green)
@@ -23,39 +23,39 @@ The app is fully bilingual (**English LTR** and **Arabic RTL**) and supports **l
 
 ## Features
 
-- **Contract analysis** — upload JPG, PNG, HEIC, or PDF files; get a structured analysis with risk level,
+* **Contract analysis** — upload JPG, PNG, HEIC, or PDF files; get a structured analysis with risk level,
   flagged clauses (with short quotes), key dates, summary, and a plain-language explanation.
-- **Streaming results** — analysis parts appear progressively as they are generated over Server-Sent Events.
-- **Follow-up questions** — ask further questions about the stored analysis in the same chat.
-- **Read-only PDF export** — download a flattened PDF with no form fields or editable blocks.
-- **History** — search and filter past contracts by risk level, date, or contract type, and delete chats.
-- **Notifications** — get notified when an analysis finishes while the app is in the background.
-- **Reminders** — create, edit, and delete reminders; the phone schedules local notifications and offers
+* **Streaming results** — analysis parts appear progressively as they are generated over Server-Sent Events.
+* **Follow-up questions** — ask further questions about the stored analysis in the same chat.
+* **Read-only PDF export** — download a flattened PDF with no form fields or editable blocks.
+* **History** — search and filter past contracts by risk level, date, or contract type, and delete chats.
+* **Notifications** — get notified when an analysis finishes while the app is in the background.
+* **Reminders** — create, edit, and delete reminders; the phone schedules local notifications and offers
   key dates from the analysis as suggestions.
-- **Authentication** — email/password and Google sign-in through Firebase Authentication.
-- **Plans** — Standard and Pro tiers; payment is UI-only in v1 (no real billing).
+* **Authentication** — email/password and Google sign-in through Firebase Authentication.
+* **Plans** — Standard and Pro tiers; payment is UI-only in v1 (no real billing).
 
 ### Design previews
 
 Figma frames live in [`docs/ui/`](docs/ui/); full screen specifications are in
 [`docs/ui-design.md`](docs/ui-design.md).
 
-| Chat (light) | Chat (dark) | Chat (Arabic, RTL) |
-|---|---|---|
-| <img src="docs/ui/chat-light-with-drawer.png" alt="Chat screen, light theme" width="220" /> | <img src="docs/ui/chat-dark.png" alt="Chat screen, dark theme" width="220" /> | <img src="docs/ui/chat-ar-light-with-drawer.png" alt="Chat screen in Arabic" width="220" /> |
-| **Login** | **Reminders** | **Notifications** |
-| <img src="docs/ui/login-light.png" alt="Login screen" width="220" /> | <img src="docs/ui/reminders-light-with-drawer.png" alt="Reminders screen" width="220" /> | <img src="docs/ui/notifications-light.png" alt="Notifications screen" width="220" /> |
+| Chat (light)                                                                                | Chat (dark)                                                                              | Chat (Arabic, RTL)                                                                          |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| <img src="docs/ui/chat-light-with-drawer.png" alt="Chat screen, light theme" width="220" /> | <img src="docs/ui/chat-dark.png" alt="Chat screen, dark theme" width="220" />            | <img src="docs/ui/chat-ar-light-with-drawer.png" alt="Chat screen in Arabic" width="220" /> |
+| **Login**                                                                                   | **Reminders**                                                                            | **Notifications**                                                                           |
+| <img src="docs/ui/login-light.png" alt="Login screen" width="220" />                        | <img src="docs/ui/reminders-light-with-drawer.png" alt="Reminders screen" width="220" /> | <img src="docs/ui/notifications-light.png" alt="Notifications screen" width="220" />        |
 
 ## Tech stack
 
-| Layer | Technology |
-|---|---|
-| Mobile app | Flutter, `flutter_bloc`, `go_router`, `get_it`, Dio, Firebase Auth & Messaging, `flutter_local_notifications`, `flutter_markdown_plus` |
-| Backend | Python 3.12+, Flask, SQLAlchemy, Alembic, `google-genai` (Gemini), Firebase Admin (FCM), `fpdf2` / `uharfbuzz` / `pypdf` (PDF) |
-| Database | Supabase Postgres (accessed only by Flask) |
-| AI | Google Gemini through the `google-genai` Python SDK |
-| Auth & push | Firebase Authentication and Firebase Cloud Messaging (Spark plan) |
-| CI | GitHub Actions: Flutter analyze/tests + ARB check, backend `pytest` with Postgres 16, signed APK release workflow |
+| Layer       | Technology                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile app  | Flutter, `flutter_bloc`, `go_router`, `get_it`, Dio, Firebase Auth & Messaging, `flutter_local_notifications`, `flutter_markdown_plus` |
+| Backend     | Python 3.12+, Flask, SQLAlchemy, Alembic, `google-genai` (Gemini), Firebase Admin (FCM), `fpdf2` / `uharfbuzz` / `pypdf` (PDF)         |
+| Database    | Supabase Postgres (accessed only by Flask)                                                                                             |
+| AI          | Google Gemini through the `google-genai` Python SDK                                                                                    |
+| Auth & push | Firebase Authentication and Firebase Cloud Messaging (Spark plan)                                                                      |
+| CI          | GitHub Actions: Flutter analyze/tests + ARB check, backend `pytest` with Postgres 16, signed APK release workflow                      |
 
 ## Architecture
 
@@ -70,11 +70,11 @@ flowchart LR
   FCM --> App
 ```
 
-- The app talks **only** to Flask (plus Firebase Auth to sign in and FCM to receive pushes). It never calls
+* The app talks **only** to Flask (plus Firebase Auth to sign in and FCM to receive pushes). It never calls
   Gemini or the database directly and holds no AI or database keys.
-- Flask verifies the Firebase ID token, validates uploads, calls Gemini, stores analyses in Postgres,
+* Flask verifies the Firebase ID token, validates uploads, calls Gemini, stores analyses in Postgres,
   generates PDFs, and sends push notifications.
-- Uploaded files stay in a temporary folder only until the analysis job ends and are then deleted. Only
+* Uploaded files stay in a temporary folder only until the analysis job ends and are then deleted. Only
   the analysis JSON is stored. Never log contract contents or AI responses.
 
 More detail: [`docs/architecture.md`](docs/architecture.md). Every endpoint:
@@ -109,9 +109,9 @@ More detail: [`docs/architecture.md`](docs/architecture.md). Every endpoint:
 
 Prerequisites:
 
-- Flutter stable with the Android toolchain (`flutter doctor`), Git, and Git Bash for `.sh` scripts.
-- Python 3.12+ only if you run the backend locally.
-- `android/app/google-services.json` for Android builds. It is shared privately by the Firebase admin and
+* Flutter stable with the Android toolchain (`flutter doctor`), Git, and Git Bash for `.sh` scripts.
+* Python 3.12+ only if you run the backend locally.
+* `android/app/google-services.json` for Android builds. It is shared privately by the Firebase admin and
   is git-ignored; get it from the team before building.
 
 Full first-time setup, including Firebase fingerprints and backend keys:
@@ -121,7 +121,7 @@ Full first-time setup, including Firebase fingerprints and backend keys:
 
 From the repo root on `develop`:
 
-```bash
+```Shell
 flutter pub get
 bash tool/gen_l10n.sh
 flutter analyze
@@ -130,13 +130,13 @@ flutter test
 
 Run the app without a backend (uses fake data):
 
-```bash
+```Shell
 flutter run
 ```
 
 Point the app at a backend with `--dart-define=BASE_URL=...`:
 
-```bash
+```Shell
 # Shared test backend (built from develop, HTTPS)
 flutter run --dart-define=BASE_URL=https://aqdy.onrender.com
 
@@ -157,7 +157,7 @@ backend is `https://aqdy.onrender.com`; it sleeps after 15 minutes idle, so wake
 Detailed instructions, deployment, and test database setup are in
 [`backend/README.md`](backend/README.md). Short version from `backend/`:
 
-```bash
+```Shell
 python -m venv .venv
 .venv\Scripts\activate        # Windows
 # source .venv/bin/activate   # macOS / Linux
@@ -173,13 +173,13 @@ service-account JSON files.
 
 ## Testing
 
-| Check | Command |
-|---|---|
-| Flutter static analysis | `flutter analyze` |
-| All Flutter tests | `flutter test` |
-| Feature tests | `flutter test test/features/<feature>/` |
-| EN/AR ARB validation | `bash tool/gen_l10n.sh --check` |
-| Backend tests | `cd backend && python -m pytest` |
+| Check                   | Command                                 |
+| ----------------------- | --------------------------------------- |
+| Flutter static analysis | `flutter analyze`                       |
+| All Flutter tests       | `flutter test`                          |
+| Feature tests           | `flutter test test/features/<feature>/` |
+| EN/AR ARB validation    | `bash tool/gen_l10n.sh --check`         |
+| Backend tests           | `cd backend && python -m pytest`        |
 
 Backend tests mock Firebase, Gemini, and FCM. Tests that need a database use `TEST_DATABASE_URL` and are
 skipped when it is not set; CI runs them against Postgres 16.
@@ -189,31 +189,31 @@ products, and the shared test backend is used by the whole team.
 
 ## Documentation
 
-| Read | For |
-|---|---|
-| [`AGENTS.md`](AGENTS.md) | team rules: lanes, branches, tests, l10n (for people and AI agents) |
-| [`docs/onboarding.md`](docs/onboarding.md) | first run on a new machine |
-| [`docs/architecture.md`](docs/architecture.md) | how the app, Flask, Gemini, Postgres and Firebase fit together |
-| [`docs/api-contract.md`](docs/api-contract.md) | every endpoint between the app and Flask |
-| [`docs/analysis-schema.md`](docs/analysis-schema.md) | the analysis result, streaming order, system prompts |
-| [`docs/ui-design.md`](docs/ui-design.md) | screen layouts, tokens, shared widgets, and Figma frames |
-| [`docs/team-plan.md`](docs/team-plan.md) | roles and order of work |
-| [`aqdy-spec.md`](aqdy-spec.md) | product spec: screens and behavior |
-| [`backend/README.md`](backend/README.md) | Flask setup, database migrations, Render deployment, and backend tests |
+| Read                                                 | For                                                                    |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`AGENTS.md`](AGENTS.md)                             | team rules: lanes, branches, tests, l10n (for people and AI agents)    |
+| [`docs/onboarding.md`](docs/onboarding.md)           | first run on a new machine                                             |
+| [`docs/architecture.md`](docs/architecture.md)       | how the app, Flask, Gemini, Postgres and Firebase fit together         |
+| [`docs/api-contract.md`](docs/api-contract.md)       | every endpoint between the app and Flask                               |
+| [`docs/analysis-schema.md`](docs/analysis-schema.md) | the analysis result, streaming order, system prompts                   |
+| [`docs/ui-design.md`](docs/ui-design.md)             | screen layouts, tokens, shared widgets, and Figma frames               |
+| [`docs/team-plan.md`](docs/team-plan.md)             | roles and order of work                                                |
+| [`aqdy-spec.md`](aqdy-spec.md)                       | product spec: screens and behavior                                     |
+| [`backend/README.md`](backend/README.md)             | Flask setup, database migrations, Render deployment, and backend tests |
 
 AI agents (Claude Code, Antigravity, Cursor, Copilot) read `AGENTS.md` through `CLAUDE.md`, `GEMINI.md`,
 `.cursor/rules/` and `.github/copilot-instructions.md`.
 
 ## Team
 
-| Contributor | Area |
-|---|---|
-| [@hh11909](https://github.com/hh11909) | Flutter platform lead: core groundwork, settings, subscription |
-| [@MazenGomaa](https://github.com/MazenGomaa) | Backend lead: Flask groundwork, auth, profile/me, PDF export, deployment |
-| [@amr0khaled](https://github.com/amr0khaled) | Chat backend: uploads, Gemini, jobs/SSE, follow-ups |
-| [@Maro3060](https://github.com/Maro3060) | Flutter chat screen |
-| [@nesmaelsayed393](https://github.com/nesmaelsayed393) | History and notifications (Flutter + Flask) |
-| [@8asmalaHesham](https://github.com/8asmalaHesham) | Reminders (Flutter + Flask) |
+| Contributor                                            | Area                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| [@hh11909](https://github.com/hh11909)                 | Flutter platform lead: core groundwork, settings, subscription           |
+| [@MazenGomaa](https://github.com/MazenGomaa)           | Backend lead: Flask groundwork, auth, profile/me, PDF export, deployment |
+| [@amr0khaled](https://github.com/amr0khaled)           | Chat backend: uploads, Gemini, jobs/SSE, follow-ups                      |
+| [@Maro3060](https://github.com/Maro3060)               | Flutter chat screen                                                      |
+| [@nesmaelsayed393](https://github.com/nesmaelsayed393) | History and notifications (Flutter + Flask)                              |
+| [@8asmalaHesham](https://github.com/8asmalaHesham)     | Reminders (Flutter + Flask)                                              |
 
 ## Contributing
 
