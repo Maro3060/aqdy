@@ -19,7 +19,7 @@ Handles secure receipt, validation (magic bytes / content-based MIME checking), 
      - HEIC/HEIF (`ftypheic`, `ftypheix`, etc.)
    - Rejects all other formats (e.g., .docx, .txt, .xlsx, audio/video) with `FileValidationError`.
 2. **Size & Count Limits**:
-   - `MAX_FILE_SIZE = 25 * 1024 * 1024` (25MB).
+   - `MAX_FILE_SIZE = 20 * 1024 * 1024` (20 MB).
    - `MAX_FILES_COUNT = 10`.
 3. **Temp Lifecycle**:
    - Saved to OS temp directory using UUID-prefixed filenames: `{uuid}_{filename}`.
