@@ -1,2 +1,0 @@
-# Shell scripts must keep LF line endings: CRLF breaks them in Git Bash and on CI.
-*.sh text eol=lf
