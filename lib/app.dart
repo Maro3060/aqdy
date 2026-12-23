@@ -75,6 +75,10 @@ class App extends StatefulWidget {
 }
 
 class _AppState extends State<App> {
+  /// Bumped on every New chat, so the chat route starts over even when it is
+  /// already the current route.
+  int _newChatCount = 0;
+
   // Created once so a language change does not rebuild the route stack.
   // Feature route lists are passed in here as each feature delivers them.
   late final AppRouter _appRouter = AppRouter(
@@ -98,7 +102,7 @@ class _AppState extends State<App> {
             }
           },
         ),
-        onNewChat: () => context.go(AppRoutes.chat),
+        onNewChat: () => context.go(AppRoutes.chat, extra: ++_newChatCount),
         onNotifications: () => context.go(AppRoutes.notifications),
         onRemindMe: () => context.go(AppRoutes.reminders),
         onSetLocale: widget.settingsCubit == null

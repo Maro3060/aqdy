@@ -13,6 +13,8 @@ final List<RouteBase> chatRoutes = [
   GoRoute(
     path: AppRoutes.chat,
     builder: (context, state) => BlocProvider(
+      // New chat passes a new `extra`, which replaces the current chat.
+      key: ValueKey(state.extra),
       create: (_) => getIt<ChatCubit>(),
       child: ChatPage(attachmentPicker: getIt<AttachmentPicker>()),
     ),
