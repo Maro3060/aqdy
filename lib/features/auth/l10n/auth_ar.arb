@@ -1,0 +1,191 @@
+{
+  "@@locale": "ar",
+  "loginTitle": "مرحبًا بعودتك",
+  "@loginTitle": {
+    "description": "Heading of the login screen."
+  },
+  "loginSubtitle": "سجّل الدخول لمراجعة عقودك",
+  "@loginSubtitle": {
+    "description": "Line under the login heading."
+  },
+  "emailLabel": "البريد الإلكتروني",
+  "@emailLabel": {
+    "description": "Label above the email field."
+  },
+  "passwordLabel": "كلمة المرور",
+  "@passwordLabel": {
+    "description": "Label above the password field."
+  },
+  "showPassword": "إظهار كلمة المرور",
+  "@showPassword": {
+    "description": "Tooltip of the button that reveals the password."
+  },
+  "hidePassword": "إخفاء كلمة المرور",
+  "@hidePassword": {
+    "description": "Tooltip of the button that hides the password."
+  },
+  "loginButton": "تسجيل الدخول",
+  "@loginButton": {
+    "description": "Primary button of the login screen."
+  },
+  "continueWithGoogle": "المتابعة باستخدام Google",
+  "@continueWithGoogle": {
+    "description": "Google sign-in button on the login screen."
+  },
+  "orDivider": "أو المتابعة عبر",
+  "@orDivider": {
+    "description": "Divider text between the email form and the Google button."
+  },
+  "noAccountPrompt": "ليس لديك حساب؟",
+  "@noAccountPrompt": {
+    "description": "Text before the link to the sign-up screen."
+  },
+  "goToSignUp": "إنشاء حساب",
+  "@goToSignUp": {
+    "description": "Link from the login screen to the sign-up screen."
+  },
+  "signUpTitle": "أنشئ حسابك",
+  "@signUpTitle": {
+    "description": "Heading of the sign-up screen."
+  },
+  "signUpSubtitle": "افحص العقود قبل أن توقّعها",
+  "@signUpSubtitle": {
+    "description": "Line under the sign-up heading."
+  },
+  "fullNameLabel": "الاسم الكامل",
+  "@fullNameLabel": {
+    "description": "Label above the full name field."
+  },
+  "genderLabel": "النوع",
+  "@genderLabel": {
+    "description": "Label above the gender selector."
+  },
+  "genderMale": "ذكر",
+  "@genderMale": {
+    "description": "Gender option: male."
+  },
+  "genderFemale": "أنثى",
+  "@genderFemale": {
+    "description": "Gender option: female."
+  },
+  "ageLabel": "العمر",
+  "@ageLabel": {
+    "description": "Label above the age field."
+  },
+  "createAccountButton": "إنشاء الحساب",
+  "@createAccountButton": {
+    "description": "Primary button of the sign-up screen."
+  },
+  "signUpWithGoogle": "التسجيل باستخدام Google",
+  "@signUpWithGoogle": {
+    "description": "Google sign-up button on the sign-up screen."
+  },
+  "haveAccountPrompt": "لديك حساب بالفعل؟",
+  "@haveAccountPrompt": {
+    "description": "Text before the link to the login screen."
+  },
+  "goToLogin": "تسجيل الدخول",
+  "@goToLogin": {
+    "description": "Link from the sign-up screen to the login screen."
+  },
+  "completeProfileTitle": "أكمل ملفك الشخصي",
+  "@completeProfileTitle": {
+    "description": "Heading of the screen that asks for missing profile details after Google sign-in."
+  },
+  "completeProfileSubtitle": "بعض التفاصيل قبل أن تبدأ",
+  "@completeProfileSubtitle": {
+    "description": "Line under the complete-profile heading."
+  },
+  "completeProfileButton": "متابعة",
+  "@completeProfileButton": {
+    "description": "Primary button of the complete-profile screen."
+  },
+  "errorRequired": "هذا الحقل مطلوب",
+  "@errorRequired": {
+    "description": "Validation message for an empty required field."
+  },
+  "errorInvalidEmail": "أدخل بريدًا إلكترونيًا صحيحًا",
+  "@errorInvalidEmail": {
+    "description": "Validation message for a malformed email."
+  },
+  "errorPasswordTooShort": "استخدم 6 أحرف على الأقل",
+  "@errorPasswordTooShort": {
+    "description": "Validation message for a password shorter than 6 characters."
+  },
+  "errorGenderRequired": "اختر النوع",
+  "@errorGenderRequired": {
+    "description": "Validation message when no gender is selected."
+  },
+  "errorAgeRange": "أدخل عمرًا بين 13 و120",
+  "@errorAgeRange": {
+    "description": "Validation message for an age that is not a whole number from 13 to 120."
+  },
+  "errorInvalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+  "@errorInvalidCredentials": {
+    "description": "Error when Firebase rejects the email or password."
+  },
+  "errorEmailInUse": "يوجد حساب يستخدم هذا البريد الإلكتروني بالفعل",
+  "@errorEmailInUse": {
+    "description": "Error when signing up with an email that has an account."
+  },
+  "errorWeakPassword": "اختر كلمة مرور أقوى",
+  "@errorWeakPassword": {
+    "description": "Error when Firebase rejects the password as weak."
+  },
+  "errorNetwork": "لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى",
+  "@errorNetwork": {
+    "description": "Error when the device is offline."
+  },
+  "errorTooManyRequests": "محاولات كثيرة جدًا. حاول لاحقًا",
+  "@errorTooManyRequests": {
+    "description": "Error when Firebase blocks sign-in after many attempts."
+  },
+  "errorUnknown": "حدث خطأ ما. حاول مرة أخرى",
+  "@errorUnknown": {
+    "description": "Generic error message."
+  },
+  "errorProfileNotSaved": "تم إنشاء حسابك، لكن لم تُحفظ بياناتك. حاول مرة أخرى",
+  "@errorProfileNotSaved": {
+    "description": "Error when the Firebase account exists but saving the profile failed; pressing the button again retries only the profile."
+  },
+  "forgotPassword": "نسيت كلمة المرور؟",
+  "@forgotPassword": {
+    "description": "Link under the password field that opens the password reset sheet."
+  },
+  "resetPasswordTitle": "إعادة تعيين كلمة المرور",
+  "@resetPasswordTitle": {
+    "description": "Heading of the password reset sheet."
+  },
+  "resetPasswordBody": "أدخل بريدك الإلكتروني وسنرسل لك رابطًا لاختيار كلمة مرور جديدة.",
+  "@resetPasswordBody": {
+    "description": "Text under the password reset heading."
+  },
+  "sendResetLink": "إرسال رابط إعادة التعيين",
+  "@sendResetLink": {
+    "description": "Button of the password reset sheet."
+  },
+  "resetLinkSent": "إذا كان هناك حساب بهذا البريد، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور",
+  "@resetLinkSent": {
+    "description": "Confirmation after a reset request; the same whether or not the email has an account."
+  },
+  "emailHint": "name@example.com",
+  "@emailHint": {
+    "description": "Placeholder inside the email field."
+  },
+  "passwordHint": "كلمة المرور الخاصة بك",
+  "@passwordHint": {
+    "description": "Placeholder inside the login password field."
+  },
+  "newPasswordHint": "6 أحرف على الأقل",
+  "@newPasswordHint": {
+    "description": "Placeholder inside the sign-up password field."
+  },
+  "fullNameHint": "اسمك الكامل",
+  "@fullNameHint": {
+    "description": "Placeholder inside the full name field."
+  },
+  "ageHint": "مثال: 30",
+  "@ageHint": {
+    "description": "Placeholder inside the age field."
+  }
+}

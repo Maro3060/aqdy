@@ -2,139 +2,132 @@
 
 > Single source of truth for every AI coding agent on this repo (Claude Code, Antigravity, Cursor, Copilot, Codex, ...).
 > Tool-specific files (`CLAUDE.md`, `GEMINI.md`, `.cursor/rules`, ...) only point here. Read this file fully before acting.
+>
+> This file holds the rules for every session. The details live in `docs/agents/`, and you **must** read each
+> one when its trigger below applies, before you act. They are kept apart so they are not loaded when unused.
+
+| Read | When | Sections |
+|---|---|---|
+| [`docs/agents/lanes.md`](docs/agents/lanes.md) | Before your first edit in a task | 2, 3, 4 |
+| [`docs/agents/workflow.md`](docs/agents/workflow.md) | Before you start a task, and again before you finish it | 5, 7, 9.1, 11 |
+| [`docs/agents/flutter.md`](docs/agents/flutter.md) | Before you write or change Flutter code or ARB files | 6 (Flutter), 8 |
+| [`docs/agents/backend.md`](docs/agents/backend.md) | Before you write or change code in `backend/` | 6 (backend) |
 
 ## 0. Prime directive
 
 You are a **task-scoped contributor**, not a maintainer.
 
-- Deliver the assigned task **inside one feature folder** with the **smallest possible diff**.
+- Deliver the assigned task **inside your lane** (section 2: the paths your dev owns) with the **smallest possible diff**.
 - If anything outside your lane must change, **stop and propose it** (section 4). Never edit it yourself.
 - Many developers work on parallel branches. Every file you touch outside your lane is a future merge conflict.
+
+## 0.1 First run on a machine (before any task)
+
+At the start of a session, before section 5, run these quick checks:
+
+- `flutter --version` works.
+- `android/app/google-services.json` exists (Firebase config, shared privately, git-ignored).
+- If `backend/requirements.txt` exists and the dev works on the backend: `backend/.venv/` and `backend/.env` exist.
+
+If any check fails, or the dev says this is a new machine, **stop and do the onboarding in
+[`docs/onboarding.md`](docs/onboarding.md) with the dev first**: tools, Flutter, Firebase (including
+generating the debug SHA-1/SHA-256 fingerprints for the dev to send to the Firebase admin), backend and
+database. Start the task only after it, and list anything still open.
+
+## 0.2 Who you work for (before any task)
+
+Each dev owns a fixed set of paths and tasks, listed in [`docs/team-plan.md`](docs/team-plan.md) under a
+`## <GitHub username>` heading.
+
+1. Find the dev's GitHub username: `gh api user -q .login`. If that fails (no `gh`, not logged in), ask the dev.
+2. Open their section in `docs/team-plan.md`. Tell the dev which section you will follow and wait for them to
+   confirm.
+3. Their **Owns** list, plus the team plan's "Every dev also owns", is your lane (section 2). Their next task is the first one in **Tasks (in order)**
+   without a merged PR; if unsure, ask.
+4. Username not in `docs/team-plan.md`: ask before doing anything. A `docs/<task>` task is open to anyone.
 
 ## 1. Project snapshot
 
 - **Aqdy** is an AI mobile legal assistant (iOS & Android). Users upload images/PDFs of contracts; the AI flags scams and exploitation, checks fairness for both parties, explains in Markdown, and exports a flattened, read-only PDF.
-- Stack: Flutter, `flutter_bloc`, feature-first clean architecture.
+- Stack: Flutter app (`flutter_bloc`, feature-first clean architecture) + Flask backend in `backend/` (Python).
+  The app talks **only** to Flask; Flask calls Gemini, Supabase Postgres and Firebase (token check, FCM).
+  Firebase in the app: Auth and FCM only.
 - Bilingual: English (LTR) and Arabic (RTL). Light and dark themes.
 - Product spec: `aqdy-spec.md`. Do not invent behavior that contradicts it.
+- Read before coding: [`docs/architecture.md`](docs/architecture.md) (how the parts fit),
+  [`docs/api-contract.md`](docs/api-contract.md) (every endpoint),
+  [`docs/analysis-schema.md`](docs/analysis-schema.md) (the analysis result and prompts),
+  [`docs/team-plan.md`](docs/team-plan.md) (who owns which paths, and the tasks in order),
+  [`docs/ui-design.md`](docs/ui-design.md) (how each screen looks; Figma frames in `docs/ui/`).
 
-Feature folders (the team confirms this list; ask if your task fits none):
+Feature folders (the team confirms this list; ask if your task fits none). Flutter features live in
+`lib/features/<feature>/`, backend features in `backend/app/features/<feature>/`:
 
-| Feature folder | Covers |
-|---|---|
-| `auth` | Login, sign up, Google auth |
-| `chat` | Chat screen, file attach, Markdown viewer, PDF export action |
-| `history` | Drawer history, search, filter chips |
-| `notifications` | Notifications feed, push/local notifications |
-| `reminders` | Remind Me list, create-reminder modal |
-| `settings` | Settings, account switcher, theme, language, payment-method modal |
-| `subscription` | Standard / Pro tiers, upgrade |
+| Flutter feature | Covers | Backend feature |
+|---|---|---|
+| `auth` | Login, sign up, Google auth | `me` |
+| `chat` | Chat screen, file attach, Markdown viewer, PDF export action | `chat`, `pdf` |
+| `history` | Drawer history, search, filter chips | `history` |
+| `notifications` | Notifications feed, push/local notifications | `notifications` |
+| `reminders` | Remind Me list, create-reminder modal | `reminders` |
+| `settings` | Settings, account switcher, theme, language, payment-method modal | none (calls `me`) |
+| `subscription` | Standard / Pro tiers, upgrade | none (calls `me`) |
 
 ## 2. Your lane
 
-Your `<feature>` comes from the branch name `feature/<feature>/<task>` or from the task description.
-
-**You may create/edit ONLY:**
-
-- `lib/features/<feature>/**` (including its own `l10n/` folder)
-- `test/features/<feature>/**`
-- `docs/tasks/<branch>.md` (your plan and TODO file)
-
-**Everything else is out of your lane.** Features never import each other (section 6).
+Your lane is the **Owns** list of your dev's section in `docs/team-plan.md`, plus "Every dev also owns" and
+your own `docs/tasks/<branch>.md`. Everything else is out of your lane. Branch names and the docs lane:
+[`docs/agents/lanes.md`](docs/agents/lanes.md).
 
 ## 3. Protected shared paths (stop and propose, never edit)
 
-- `lib/core/**` and `lib/shared/**` (includes `lib/core/l10n/`)
-- `lib/main.dart`, `lib/app.dart`, `lib/bootstrap.dart`
-- Router, dependency injection (DI) and theme files, wherever they live
-- `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`
-- CI config (`.github/workflows/**` etc.), `build.yaml`
-- `tool/**` scripts (you may **run** `tool/gen_l10n.sh`, never edit it)
-- Another feature's folder, including its ARB files
-
-This includes adding or upgrading packages: dependencies are a shared change. Use only what is already in `pubspec.yaml`.
+Everything not in your lane is protected: `lib/core/**`, `lib/shared/**`, `lib/main.dart`, `lib/app.dart`,
+`lib/bootstrap.dart`, router/DI/theme files, `pubspec.*`, CI, `tool/**`, other features (Flutter and backend),
+backend core and Alembic setup, and the contracts `docs/api-contract.md` and `docs/analysis-schema.md`.
+Adding or upgrading packages is a shared change. Full list: [`docs/agents/lanes.md`](docs/agents/lanes.md).
 
 ## 4. When you need a protected change
 
-1. **Stop** work that depends on it.
-2. **Tell the dev in chat**: what you need, which file, and why.
-3. **Write a proposal** (do not edit the file) in two places: the "Shared-code proposals" section of `docs/tasks/<branch>.md` and the PR description. Include the exact suggested diff in a fenced code block.
-4. Continue only with work that does not depend on it. Do **not** work around the restriction by copying shared logic into your feature unless the dev explicitly approves.
+Stop, tell the dev, and write the proposal with its exact diff in your task file and the PR description.
+Do not work around it. Steps: [`docs/agents/lanes.md`](docs/agents/lanes.md).
 
 ## 5. Task workflow (mandatory, in order)
 
-1. **Branch check.** Run `git branch --show-current`.
-   - If it is not the branch for this feature/task (`feature/<feature>/<task>`), create and switch to a new one: `git checkout -b feature/<feature>/<task>` from the project's integration branch. If the base is unclear, ask the dev.
-   - If the working tree has uncommitted changes you did not make, **stop and ask**. Do not stash, reset, or discard anything.
-2. **Plan.** Copy `docs/tasks/_TEMPLATE.md` to `docs/tasks/<branch>.md` (use the branch name as the path, e.g. `docs/tasks/feature/auth/login.md`). Fill in the goal, the files you expect to touch (scope declaration), the steps, and a **TODO checklist**. If a needed file falls outside your lane, handle it via section 4 before coding.
-3. **Tests first.** Write the tests for the task before the implementation, and confirm they fail for the right reason.
-4. **Implement step by step.** After **each** step:
-   - run `flutter analyze` and the feature's tests (`flutter test test/features/<feature>/`),
-   - tick the TODO item in `docs/tasks/<branch>.md`,
-   - commit (Conventional Commits, section 7),
-   - **push the task branch** (`git push -u origin <branch>`).
-5. **Finish.** Run the definition of done (section 10), then open a **draft** PR if the dev wants one. Never merge.
+Who and branch, plan in `docs/tasks/<branch>.md` (UI tasks: read `docs/ui-design.md` and its frames first),
+tests first, then implement step by step: check, tick, commit, push after each step. Steps:
+[`docs/agents/workflow.md`](docs/agents/workflow.md).
 
 ## 6. Code conventions
 
-**Architecture** (per feature):
-
-```
-lib/features/<feature>/
-├── data/          # datasources, models (DTOs), repository implementations
-├── domain/        # entities, abstract repositories, use cases (pure Dart)
-├── presentation/  # bloc|cubit/, pages/, widgets/
-└── l10n/          # <feature>_en.arb, <feature>_ar.arb
-```
-
-- Dependencies point inward: `presentation` -> `domain` <- `data`.
-- **Never import code from another feature.** If you need something shared, use what exists in `shared/` or `core/`; if it does not exist, propose it (section 4).
-- Follow the existing error-handling pattern in `lib/core/error/`. Do not invent a new one.
-- Bloc/Cubit classes depend on use cases or repositories, never on Dio, Firebase, etc. Blocs never call other Blocs.
-- Add a use case only when it holds real logic or combines repositories; otherwise call the repository.
-
-**State management:**
-
-- **Cubit by default.** Use **Bloc** only when you need events, debounce/throttle, or event traceability.
-- States are **sealed classes extending `Equatable`**, handled with exhaustive `switch`.
-- Use `BlocBuilder` for UI, `BlocListener` for one-off side effects, `BlocSelector`/`buildWhen` to limit rebuilds.
-
-**Tests:**
-
-- Mirror `lib/` under `test/features/<feature>/`.
-- Every new Bloc/Cubit and every new use case gets tests. Use the test libraries already in `pubspec.yaml` (propose additions via section 4).
-
-**UI:**
-
-- No hardcoded colors, text styles, or user-facing strings. Use `Theme.of(context)` and l10n.
-- RTL-safe widgets: `EdgeInsetsDirectional`, `AlignmentDirectional`, `start`/`end` instead of `left`/`right`.
-- Use skeleton loaders while Markdown/AI responses stream. Keep transitions smooth (60fps target).
+Flutter: [`docs/agents/flutter.md`](docs/agents/flutter.md). Backend:
+[`docs/agents/backend.md`](docs/agents/backend.md).
 
 ## 7. Git rules
 
-- Branch: `feature/<feature>/<task>`. One task = one branch = one small PR.
-- Commits: **Conventional Commits** with the feature as scope, e.g. `feat(auth): add login cubit`, `test(auth): cover email validation`. Types: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`.
-- Commit on your own task branch only. Push the task branch after each step.
-- Draft PR allowed. **Never merge**, never push to any other branch.
+One task = one branch = one small PR into `develop`. Conventional Commits with the feature as scope. Commit
+and push only your own task branch. **Never merge.** Details: [`docs/agents/workflow.md`](docs/agents/workflow.md).
 
 ## 8. Localization (EN/AR)
 
-- Each feature owns `lib/features/<feature>/l10n/<feature>_en.arb` and `<feature>_ar.arb`, with its own generated class `<Feature>L10n` and a `context.<feature>L10n` extension.
-- **Never** edit another feature's ARB files or the shared core set (`lib/core/l10n/`). If a string is needed in core, propose it in the PR description and a dev adds it.
-- Generate **only** via `tool/gen_l10n.sh` (one `flutter gen-l10n` run per feature). Never hand-edit generated files.
-- The delegate registry is generated into `l10n.dart` by that script. Do not edit `app.dart` or hand-edit the registry. If it conflicts on merge, regenerate; do not hand-resolve.
-- New feature checklist: create both ARB files, run the script, add the `context.<feature>L10n` extension.
-- Every key must exist in **both** EN and AR, each with an `@key` description.
+Each feature owns its own ARB files (EN and AR); generate only with `tool/gen_l10n.sh`. Rules:
+[`docs/agents/flutter.md`](docs/agents/flutter.md).
 
 ## 9. Product invariants (from the spec)
 
 - Chat attachments accept **only images (JPG, PNG, HEIC) and `.pdf`**. Reject everything else (.docx, .txt, .xlsx, audio, video) with a clear validation message. Validate on the client by MIME type; the server validates again.
 - Exported PDFs must be **flattened and read-only**: no form fields, no interactive inputs, no editable blocks.
 - Contract documents are sensitive. Never log contract contents, and never commit real or sample personal contracts.
+- Uploaded files are **never stored**: Flask keeps them in a temp folder only until the analysis job ends, then deletes them. Only the analysis JSON is stored. Never log file names, contract text, analysis text or AI responses; log ids and error codes.
+- Test only with made-up contracts: the Gemini free tier may use prompts to improve Google's products.
+- Keys and config files (`backend/.env`, `google-services.json`, `GoogleService-Info.plist`, `firebase_options.dart`, service-account JSON) are git-ignored and shared privately. Commit only `*.example` files with placeholders.
+
+## 9.1 Tooling: where things live
+
+`tool/gen_l10n.sh`, CI and test commands: [`docs/agents/workflow.md`](docs/agents/workflow.md).
 
 ## 10. Never do
 
-- Destructive commands: `rm -rf` outside your feature/test folders, `git reset --hard`, `git push --force` (or `--force-with-lease`), `git clean -fd`, `git checkout .`. Do not rewrite history of pushed commits.
+- Destructive commands: `rm -rf` outside your lane's folders, `git reset --hard`, `git push --force` (or `--force-with-lease`), `git clean -fd`, `git checkout .`. Do not rewrite history of pushed commits.
 - Edit generated files: `*.g.dart`, `*.freezed.dart`, generated l10n classes, the `l10n.dart` registry. Regenerate with the project tooling instead.
 - Touch `android/`, `ios/`, or other platform runner folders (`web/`, `macos/`, `linux/`, `windows/`).
 - Refactor, rename, move, reformat, or "clean up" anything outside the task scope. Format only the files you changed (`dart format <your files>`), never `dart format .` on the repo. No drive-by fixes: note them under "Observed issues" in your task file instead.
@@ -144,14 +137,8 @@ lib/features/<feature>/
 
 ## 11. Definition of done
 
-- [ ] All changes are inside your lane (`git diff --stat` shows only `lib/features/<feature>/`, `test/features/<feature>/`, `docs/tasks/<branch>.md`)
-- [ ] Tests written first; new Bloc/Cubit/use cases covered
-- [ ] `flutter analyze` is clean
-- [ ] `flutter test test/features/<feature>/` passes
-- [ ] EN and AR strings exist for every new key; no hardcoded strings or colors
-- [ ] TODO checklist fully ticked; all steps committed and pushed
-- [ ] Shared-code proposals (if any) written in the task file and the PR description
-- [ ] Draft PR opened only if the dev asked; never merged
+The checklist is in [`docs/agents/workflow.md`](docs/agents/workflow.md). Run all of it before you say a
+task is done.
 
 ## 12. When unsure
 

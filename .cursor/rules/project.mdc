@@ -3,6 +3,6 @@ description: Aqdy project rules. Scope, protected paths, git workflow, testing, 
 alwaysApply: true
 ---
 
-Read `AGENTS.md` at the repository root in full and follow it exactly before making any change.
+Read `AGENTS.md` at the repository root in full and each `docs/agents/` file it tells you to read, and follow them exactly before making any change.
 
 If this rule and `AGENTS.md` disagree, `AGENTS.md` wins.
