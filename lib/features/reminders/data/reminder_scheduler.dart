@@ -1,10 +1,10 @@
 import 'dart:convert';
+import 'dart:developer';
+import 'dart:ui' show Locale;
 
 import 'package:aqdy/core/services/notifications/firebase_push_client.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
 import 'package:aqdy/features/reminders/l10n/generated/reminders_l10n.dart';
-
-import 'dart:ui' show Locale;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -34,13 +34,19 @@ abstract interface class ReminderScheduler {
 /// (`FirebasePushClient` through `PushService.start`). This scheduler reuses
 /// that initialized plugin and never calls `initialize()` itself, so the
 /// existing notification-tap callback is not replaced.
+///
+/// A plugin failure is logged by type and never thrown: the reminder itself is
+/// already saved on the server.
 final class FlutterLocalReminderScheduler implements ReminderScheduler {
   FlutterLocalReminderScheduler({
     FlutterLocalNotificationsPlugin? notifications,
     DateTime Function()? clock,
-    this._locale = const Locale('en'),
+    Locale Function()? locale,
   }) : _notifications = notifications ?? FlutterLocalNotificationsPlugin(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _locale = locale ?? _defaultLocale;
+
+  static Locale _defaultLocale() => const Locale('en');
 
   static const _channelId = 'aqdy_reminders';
   static const _channelName = 'Aqdy';
@@ -66,7 +72,9 @@ final class FlutterLocalReminderScheduler implements ReminderScheduler {
 
   final FlutterLocalNotificationsPlugin _notifications;
   final DateTime Function() _clock;
-  final Locale _locale;
+
+  /// The app language when a reminder is scheduled.
+  final Locale Function() _locale;
   final Set<int> _scheduledIds = <int>{};
 
   /// The deterministic notification ID for [reminderId].
@@ -91,14 +99,14 @@ final class FlutterLocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> schedule(Reminder reminder) async {
+  Future<void> schedule(Reminder reminder) => _guard(() async {
     final remindAt = reminder.remindAt.toUtc();
     if (!remindAt.isAfter(_clock().toUtc())) return;
 
     final id = notificationIdFor(reminder.reminderId);
     await _notifications.zonedSchedule(
       id: id,
-      title: lookupRemindersL10n(_locale).notificationTitle,
+      title: lookupRemindersL10n(_locale()).notificationTitle,
       body: reminder.name,
       scheduledDate: tz.TZDateTime.from(remindAt, tz.UTC),
       notificationDetails: _details,
@@ -110,17 +118,17 @@ final class FlutterLocalReminderScheduler implements ReminderScheduler {
       }),
     );
     _scheduledIds.add(id);
-  }
+  });
 
   @override
-  Future<void> cancel(String reminderId) async {
+  Future<void> cancel(String reminderId) => _guard(() async {
     final id = notificationIdFor(reminderId);
     await _notifications.cancel(id: id);
     _scheduledIds.remove(id);
-  }
+  });
 
   @override
-  Future<void> cancelAll() async {
+  Future<void> cancelAll() => _guard(() async {
     // Never call plugin.cancelAll(): that would also remove FCM foreground
     // notifications and any other notification shown by the app.
     final ids = <int>{..._scheduledIds};
@@ -147,6 +155,15 @@ final class FlutterLocalReminderScheduler implements ReminderScheduler {
     _scheduledIds.clear();
     for (final id in ids) {
       await _notifications.cancel(id: id);
+    }
+  });
+
+  static Future<void> _guard(Future<void> Function() call) async {
+    try {
+      await call();
+    } catch (error) {
+      // Type only: the message could hold the reminder's name.
+      log('${error.runtimeType}', name: 'ReminderScheduler');
     }
   }
 

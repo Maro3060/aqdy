@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Locale;
 
 import 'package:aqdy/features/reminders/data/reminder_scheduler.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
@@ -59,6 +60,34 @@ void main() {
       'reminder_id': 'reminder-1',
     });
     expect(notifications.cancelAllCalls, 0);
+  });
+
+  test('uses the current app language for the title', () async {
+    var locale = const Locale('ar');
+    scheduler = FlutterLocalReminderScheduler(
+      notifications: notifications,
+      clock: () => _now,
+      locale: () => locale,
+    );
+
+    await scheduler.schedule(_reminder(id: 'r1'));
+    locale = const Locale('en');
+    await scheduler.schedule(_reminder(id: 'r2'));
+
+    expect(notifications.scheduled.map((call) => call.title), [
+      'تذكير',
+      'Reminder',
+    ]);
+  });
+
+  test('a plugin failure never reaches the caller', () async {
+    notifications.failure = StateError('plugin failed');
+
+    await scheduler.schedule(_reminder());
+    await scheduler.cancel('reminder-1');
+    await scheduler.cancelAll();
+
+    expect(notifications.scheduled, isEmpty);
   });
 
   test('skips reminders in the past or exactly now', () async {
@@ -228,6 +257,13 @@ final class _FakeLocalNotifications implements FlutterLocalNotificationsPlugin {
   final active = <ActiveNotification>[];
   int cancelAllCalls = 0;
 
+  /// Thrown by every call when set.
+  Object? failure;
+
+  void _maybeFail() {
+    if (failure case final failure?) throw failure;
+  }
+
   @override
   Future<void> zonedSchedule({
     required int id,
@@ -239,6 +275,7 @@ final class _FakeLocalNotifications implements FlutterLocalNotificationsPlugin {
     String? payload,
     DateTimeComponents? matchDateTimeComponents,
   }) async {
+    _maybeFail();
     scheduled.add(
       _ScheduledNotification(
         id: id,
@@ -254,6 +291,7 @@ final class _FakeLocalNotifications implements FlutterLocalNotificationsPlugin {
 
   @override
   Future<void> cancel({required int id, String? tag}) async {
+    _maybeFail();
     cancelled.add(id);
   }
 
@@ -263,8 +301,10 @@ final class _FakeLocalNotifications implements FlutterLocalNotificationsPlugin {
   }
 
   @override
-  Future<List<PendingNotificationRequest>>
-  pendingNotificationRequests() async => List.of(pending);
+  Future<List<PendingNotificationRequest>> pendingNotificationRequests() async {
+    _maybeFail();
+    return List.of(pending);
+  }
 
   @override
   Future<List<ActiveNotification>> getActiveNotifications() async =>

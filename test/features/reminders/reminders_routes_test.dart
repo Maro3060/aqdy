@@ -37,6 +37,9 @@ class _FakePushClient implements PushClient {
   Future<void> initialize() async {}
 
   @override
+  Future<void> requestPermission() async {}
+
+  @override
   Future<String?> currentToken() async => null;
 
   @override
@@ -102,8 +105,8 @@ void main() {
           ...featureL10nDelegates,
           ...GlobalMaterialLocalizations.delegates,
         ],
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
+        theme: AppTheme.light(const Locale('en')),
+        darkTheme: AppTheme.dark(const Locale('en')),
       ),
     );
     await tester.pumpAndSettle();
