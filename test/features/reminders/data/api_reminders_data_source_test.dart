@@ -163,6 +163,12 @@ void main() {
         'items': [_reminderJson(remindAt: 'not a date')],
       },
       {
+        'items': [_reminderJson(remindAt: '2027-01-15T09:00:00')],
+      },
+      {
+        'items': [_reminderJson(createdAt: '2026-12-01T09:00:00')],
+      },
+      {
         'items': [_reminderJson(createdAt: '')],
       },
       {
@@ -179,6 +185,19 @@ void main() {
         'items': [
           {..._reminderJson(), 'chat_id': ''},
         ],
+      },
+      {
+        'items': [
+          {..._reminderJson(), 'chat_title': 7},
+        ],
+      },
+      {
+        'items': [_reminderJson()],
+        'next_cursor': 123,
+      },
+      {
+        'items': [_reminderJson()],
+        'next_cursor': ['cursor-2'],
       },
     ]) {
       api.responses.add(response);
@@ -310,7 +329,7 @@ void main() {
           'updated_at': '2026-12-15T09:30:00Z',
         },
       ],
-      'next_cursor': 'ignored',
+      'next_cursor': null,
     });
 
     final contracts = await source.getContracts();
@@ -324,6 +343,39 @@ void main() {
       ContractSummary(chatId: 'chat-3', title: null),
     ]);
   });
+
+  test(
+    'getContracts follows next_cursor until every contract is loaded',
+    () async {
+      api.responses.add({
+        'items': [
+          {'chat_id': 'chat-1', 'title': 'Lease'},
+          {'chat_id': 'chat-2', 'title': null},
+        ],
+        'next_cursor': 'cursor-2',
+      });
+      api.responses.add({
+        'items': [
+          {'chat_id': 'chat-3', 'title': 'Sale'},
+        ],
+        'next_cursor': '',
+      });
+
+      final contracts = await source.getContracts();
+
+      expect(api.calls, hasLength(2));
+      for (final call in api.calls) {
+        expect((call.method, call.path), ('GET', '/v1/chats'));
+      }
+      expect(api.calls[0].query, {'limit': 50});
+      expect(api.calls[1].query, {'limit': 50, 'cursor': 'cursor-2'});
+      expect(contracts, const [
+        ContractSummary(chatId: 'chat-1', title: 'Lease'),
+        ContractSummary(chatId: 'chat-2', title: null),
+        ContractSummary(chatId: 'chat-3', title: 'Sale'),
+      ]);
+    },
+  );
 
   test('getContracts rejects malformed responses', () async {
     for (final response in <Object?>[
@@ -348,10 +400,73 @@ void main() {
           {'chat_id': 7},
         ],
       },
+      {
+        'items': [
+          {'chat_id': 'chat-1', 'title': 7},
+        ],
+      },
+      {
+        'items': [
+          {'chat_id': 'chat-1', 'title': 'Lease'},
+        ],
+        'next_cursor': 123,
+      },
     ]) {
       api.responses.add(response);
       await expectLater(source.getContracts(), throwsA(isA<ServerException>()));
     }
+  });
+
+  test('getContracts rejects a malformed later page', () async {
+    api.responses.add({
+      'items': [
+        {'chat_id': 'chat-1', 'title': 'Lease'},
+      ],
+      'next_cursor': 'cursor-2',
+    });
+    api.responses.add({'items': 'not a list'});
+
+    await expectLater(source.getContracts(), throwsA(isA<ServerException>()));
+    expect(api.calls, hasLength(2));
+  });
+
+  test(
+    'getContracts rejects a malformed next_cursor on a later page',
+    () async {
+      api.responses.add({
+        'items': [
+          {'chat_id': 'chat-1', 'title': 'Lease'},
+        ],
+        'next_cursor': 'cursor-2',
+      });
+      api.responses.add({
+        'items': [
+          {'chat_id': 'chat-2', 'title': 'Sale'},
+        ],
+        'next_cursor': 123,
+      });
+
+      await expectLater(source.getContracts(), throwsA(isA<ServerException>()));
+      expect(api.calls, hasLength(2));
+    },
+  );
+
+  test('getContracts rejects a repeated next_cursor', () async {
+    api.responses.add({
+      'items': [
+        {'chat_id': 'chat-1', 'title': 'Lease'},
+      ],
+      'next_cursor': 'cursor-2',
+    });
+    api.responses.add({
+      'items': [
+        {'chat_id': 'chat-2', 'title': 'Sale'},
+      ],
+      'next_cursor': 'cursor-2',
+    });
+
+    await expectLater(source.getContracts(), throwsA(isA<ServerException>()));
+    expect(api.calls, hasLength(2));
   });
 
   test(
@@ -539,21 +654,6 @@ void main() {
       },
       {
         'key_dates': [
-          {'label': 'Missing date', 'kind': 'renewal'},
-        ],
-      },
-      {
-        'key_dates': [
-          {'label': 'Bad date', 'date': '2027-02-30', 'kind': 'renewal'},
-        ],
-      },
-      {
-        'key_dates': [
-          {'label': 'Bad format', 'date': '15/01/2027', 'kind': 'renewal'},
-        ],
-      },
-      {
-        'key_dates': [
           {'label': 'Bad kind', 'date': '2027-01-15', 'kind': 'expired'},
         ],
       },
@@ -573,4 +673,73 @@ void main() {
       ]);
     }
   });
+
+  test(
+    'getKeyDates skips invalid dates and keeps remaining suggestions',
+    () async {
+      api.responses.add({
+        'messages': [
+          {'kind': 'analysis', 'analysis_id': 'analysis-1'},
+        ],
+      });
+      api.responses.add({
+        'analysis_id': 'analysis-1',
+        'key_dates': [
+          {'label': 'Renewal', 'date': '2027-01-15', 'kind': 'renewal'},
+          {'label': 'Missing date', 'kind': 'notice'},
+          {'label': 'Bad date', 'date': '2027-02-30', 'kind': 'renewal'},
+          {'label': 'Non-leap day', 'date': '2027-02-29', 'kind': 'renewal'},
+          {'label': 'Month 13', 'date': '2027-13-01', 'kind': 'renewal'},
+          {'label': 'Month 00', 'date': '2027-00-10', 'kind': 'renewal'},
+          {'label': 'Day 00', 'date': '2027-03-00', 'kind': 'renewal'},
+          {'label': 'Day 32', 'date': '2027-01-32', 'kind': 'renewal'},
+          {'label': 'Timestamp', 'date': '2027-01-15T00:00:00Z', 'kind': 'end'},
+          {'label': 'Bad format', 'date': '15/01/2027', 'kind': 'renewal'},
+          {'label': 'Non-string date', 'date': 20270115, 'kind': 'end'},
+          {'label': 'Payment', 'date': '2027-03-10', 'kind': 'payment'},
+          {'label': 'Leap day', 'date': '2028-02-29', 'kind': 'end'},
+        ],
+      });
+
+      final dates = await source.getKeyDates('chat-1');
+
+      expect(dates, [
+        KeyDate(
+          label: 'Renewal',
+          date: DateTime(2027, 1, 15),
+          kind: KeyDateKind.renewal,
+        ),
+        KeyDate(
+          label: 'Payment',
+          date: DateTime(2027, 3, 10),
+          kind: KeyDateKind.payment,
+        ),
+        KeyDate(
+          label: 'Leap day',
+          date: DateTime(2028, 2, 29),
+          kind: KeyDateKind.end,
+        ),
+      ]);
+    },
+  );
+
+  test(
+    'getKeyDates returns an empty list when all dates are invalid',
+    () async {
+      api.responses.add({
+        'messages': [
+          {'kind': 'analysis', 'analysis_id': 'analysis-1'},
+        ],
+      });
+      api.responses.add({
+        'analysis_id': 'analysis-1',
+        'key_dates': [
+          {'label': 'Missing date', 'kind': 'renewal'},
+          {'label': 'Bad date', 'date': '2027-02-30', 'kind': 'renewal'},
+        ],
+      });
+
+      expect(await source.getKeyDates('chat-1'), isEmpty);
+    },
+  );
 }

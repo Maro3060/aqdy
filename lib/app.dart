@@ -20,6 +20,7 @@ import 'package:aqdy/features/chat/chat_routes.dart';
 import 'package:aqdy/features/history/history_drawer.dart';
 import 'package:aqdy/features/notifications/l10n/generated/notifications_l10n_extension.dart';
 import 'package:aqdy/features/notifications/notifications_routes.dart';
+import 'package:aqdy/features/reminders/data/reminder_scheduler.dart';
 import 'package:aqdy/features/reminders/reminders_routes.dart';
 import 'package:aqdy/features/settings/l10n/generated/settings_l10n_extension.dart';
 import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
@@ -45,6 +46,7 @@ class App extends StatefulWidget {
     this.connectionCubit,
     this.settingsCubit,
     this.subscriptionCubit,
+    this.reminderScheduler,
     this.pushTaps,
   });
 
@@ -65,6 +67,9 @@ class App extends StatefulWidget {
 
   /// Subscription actions shared by the shell and subscription screen.
   final SubscriptionCubit? subscriptionCubit;
+
+  /// Reminder notifications cleared on sign-out so the next user never sees them.
+  final ReminderScheduler? reminderScheduler;
 
   /// Push-notification taps from the platform, wired by the composition root.
   /// Each map carries the push data; `chat_id` opens that chat.
@@ -220,6 +225,9 @@ class _AppState extends State<App> {
     final subscription = widget.subscriptionCubit;
     if (subscription != null && !widget.authSession.isSignedIn) {
       subscription.reset();
+    }
+    if (!widget.authSession.isSignedIn) {
+      unawaited(widget.reminderScheduler?.cancelAll());
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:aqdy/core/di/injection.dart';
 import 'package:aqdy/core/router/app_routes.dart';
+import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/features/reminders/presentation/cubit/reminder_form_cubit.dart';
 import 'package:aqdy/features/reminders/presentation/cubit/reminders_cubit.dart';
 import 'package:aqdy/features/reminders/presentation/pages/reminders_page.dart';
@@ -15,6 +16,9 @@ final List<RouteBase> remindersRoutes = [
       create: (_) => getIt<RemindersCubit>(),
       child: RemindersPage(
         onOpenContract: (chatId) => context.go(AppRoutes.chatFor(chatId)),
+        foregroundMessages: getIt.isRegistered<PushClient>()
+            ? getIt<PushClient>().foregroundMessages
+            : null,
         formCubitBuilder: (initial) =>
             getIt<ReminderFormCubit>(param1: initial),
       ),

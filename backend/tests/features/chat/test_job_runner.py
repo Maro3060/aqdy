@@ -724,20 +724,21 @@ def test_run_analysis_ignores_blank_or_non_string_title():
 
 
 def test_run_analysis_failure_leaves_chat_title_unchanged():
-    job, user_message = _analysis_job_and_message()
-    chat = MagicMock(title=None)
-    mock_gs = MagicMock()
-    mock_gs.analyze_contract.side_effect = RuntimeError("boom")
+    for initial_title in (None, "Existing Title"):
+        job, user_message = _analysis_job_and_message()
+        chat = MagicMock(title=initial_title)
+        mock_gs = MagicMock()
+        mock_gs.analyze_contract.side_effect = RuntimeError("boom")
 
-    with patch("app.features.chat.services.db") as mock_db, \
-         patch("app.features.chat.services.refund_use"), \
-         patch("app.features.chat.services.add_notification", return_value="n1"), \
-         patch("app.features.chat.services.send_to_user"), \
-         patch("app.features.chat.services.FilesService.cleanup_file"):
-        _mock_db(mock_db, job, chat=chat, user_message=user_message)
-        JobRunner.run_job(str(job.id), mock_gs)
+        with patch("app.features.chat.services.db") as mock_db, \
+             patch("app.features.chat.services.refund_use"), \
+             patch("app.features.chat.services.add_notification", return_value="n1"), \
+             patch("app.features.chat.services.send_to_user"), \
+             patch("app.features.chat.services.FilesService.cleanup_file"):
+            _mock_db(mock_db, job, chat=chat, user_message=user_message)
+            JobRunner.run_job(str(job.id), mock_gs)
 
-    assert chat.title is None
+        assert chat.title == initial_title
 
 
 def test_run_analysis_later_analysis_updates_chat_title():

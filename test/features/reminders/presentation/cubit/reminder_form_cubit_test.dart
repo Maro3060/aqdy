@@ -15,16 +15,19 @@ import '../../helpers/fakes.dart';
 void main() {
   const rental = ContractSummary(chatId: 'c1', title: 'Rental contract');
   late FakeRemindersRepository repository;
+  late FakeReminderScheduler scheduler;
   late DateTime now;
 
   setUp(() {
     repository = FakeRemindersRepository();
+    scheduler = FakeReminderScheduler();
     now = DateTime(2027, 3, 10, 8);
   });
 
   ReminderFormCubit build({Reminder? initial, DateTime? clock}) {
     final cubit = ReminderFormCubit(
       repository,
+      scheduler: scheduler,
       initial: initial,
       clock: () => clock ?? now,
     );
@@ -32,18 +35,44 @@ void main() {
     return cubit;
   }
 
-  test('create starts on local today at 09:00 without contracts yet', () {
-    final cubit = build();
+  test(
+    'create starts at the next upcoming local 09:00 without contracts yet',
+    () {
+      final cubit = build();
 
-    final state = cubit.state;
-    expect(state.mode, ReminderFormMode.create);
-    expect(state.name, isEmpty);
-    expect(state.scheduledAt, DateTime(2027, 3, 10, 9));
-    expect(state.scheduledAt.isUtc, isFalse);
-    expect(state.selectedChatId, isNull);
-    expect(state.contracts, isEmpty);
-    expect(state.contractsLoading, isFalse);
-    expect(state.submitting, isFalse);
+      final state = cubit.state;
+      expect(state.mode, ReminderFormMode.create);
+      expect(state.name, isEmpty);
+      expect(state.scheduledAt, DateTime(2027, 3, 10, 9));
+      expect(state.scheduledAt.isUtc, isFalse);
+      expect(state.selectedChatId, isNull);
+      expect(state.contracts, isEmpty);
+      expect(state.contractsLoading, isFalse);
+      expect(state.submitting, isFalse);
+    },
+  );
+
+  test('create defaults to tomorrow 09:00 when today 09:00 has passed', () {
+    final cubit = build(clock: DateTime(2027, 3, 10, 10, 30));
+
+    expect(cubit.state.scheduledAt, DateTime(2027, 3, 11, 9));
+    expect(cubit.state.scheduledAt.isUtc, isFalse);
+  });
+
+  test('create defaults to tomorrow 09:00 when the clock is exactly 09:00', () {
+    final cubit = build(clock: DateTime(2027, 3, 10, 9));
+
+    expect(cubit.state.scheduledAt, DateTime(2027, 3, 11, 9));
+  });
+
+  test('create rolls the 09:00 default over month and year boundaries', () {
+    final monthEnd = build(clock: DateTime(2027, 1, 31, 10));
+    final yearEnd = build(clock: DateTime(2027, 12, 31, 10));
+    final newYearBeforeNine = build(clock: DateTime(2028, 1, 1, 8, 59));
+
+    expect(monthEnd.state.scheduledAt, DateTime(2027, 2, 1, 9));
+    expect(yearEnd.state.scheduledAt, DateTime(2028, 1, 1, 9));
+    expect(newYearBeforeNine.state.scheduledAt, DateTime(2028, 1, 1, 9));
   });
 
   test('load fetches the active contracts for the dropdown', () async {
@@ -240,7 +269,8 @@ void main() {
   test(
     'submit validates name, contract and future date before calling the API',
     () async {
-      final cubit = build(clock: DateTime(2027, 3, 10, 12));
+      final cubit = build(clock: DateTime(2027, 3, 10, 12))
+        ..setDate(DateTime(2027, 3, 10));
 
       final states = await collect(cubit, cubit.submit);
 
@@ -312,6 +342,92 @@ void main() {
     },
   );
 
+  test('create success schedules the created reminder', () async {
+    final cubit = build();
+    repository.onGetContracts = () => Result.success([rental]);
+    repository.onGetKeyDates = (_) => Result.success([]);
+    repository.onCreateReminder = (_, _, _) => Result.success(
+      sampleReminder(id: 'r1', remindAt: DateTime.utc(2027, 4, 1, 9)),
+    );
+    await cubit.load();
+    await cubit.selectContract('c1');
+    cubit.nameChanged('Renewal');
+    cubit.setDate(DateTime(2027, 4, 1));
+    cubit.setTime(hour: 9, minute: 0);
+
+    await cubit.submit();
+
+    expect(scheduler.scheduled, hasLength(1));
+    expect(scheduler.scheduled.single.reminderId, 'r1');
+    expect(scheduler.cancelled, isEmpty);
+  });
+
+  test('create failure does not schedule', () async {
+    final cubit = build();
+    repository.onGetContracts = () => Result.success([rental]);
+    repository.onGetKeyDates = (_) => Result.success([]);
+    repository.onCreateReminder = (_, _, _) =>
+        const Result.failure(networkRemindersFailure);
+    await cubit.load();
+    await cubit.selectContract('c1');
+    cubit.nameChanged('Renewal');
+
+    await cubit.submit();
+
+    expect(scheduler.scheduled, isEmpty);
+    expect(scheduler.cancelled, isEmpty);
+    expect(cubit.state.submitted, isFalse);
+  });
+
+  test(
+    'update success cancels the old and schedules the updated reminder',
+    () async {
+      final cubit = build(
+        initial: sampleReminder(
+          id: 'r1',
+          name: 'Old',
+          remindAt: DateTime.utc(2027, 4, 1, 9),
+        ),
+      );
+    repository.onGetKeyDates = (_) => Result.success([]);
+    repository.onUpdateReminder = (id, _) => Result.success(
+      sampleReminder(
+        id: id,
+        name: 'New',
+        remindAt: DateTime.utc(2027, 5, 1, 9),
+      ),
+    );
+    cubit.nameChanged('New');
+
+      await cubit.submit();
+
+      expect(scheduler.cancelled, ['r1']);
+      expect(scheduler.scheduled, hasLength(1));
+      expect(scheduler.scheduled.single.reminderId, 'r1');
+      expect(scheduler.scheduled.single.name, 'New');
+    },
+  );
+
+  test('update failure does not cancel or schedule', () async {
+    final cubit = build(
+      initial: sampleReminder(
+        id: 'r1',
+        name: 'Old',
+        remindAt: DateTime.utc(2027, 4, 1, 9),
+      ),
+    );
+    repository.onGetKeyDates = (_) => Result.success([]);
+    repository.onUpdateReminder = (_, _) =>
+        const Result.failure(networkRemindersFailure);
+    cubit.nameChanged('New');
+
+    await cubit.submit();
+
+    expect(scheduler.cancelled, isEmpty);
+    expect(scheduler.scheduled, isEmpty);
+    expect(cubit.state.submitted, isFalse);
+  });
+
   test('a create failure keeps the form open with the mapped error and allows retry', () async {
     final cubit = build();
     repository.onGetContracts = () => const Result.success([rental]);
@@ -376,6 +492,72 @@ void main() {
     ]);
     expect(cubit.state.submitted, isTrue);
   });
+
+  test('editing a reminder with non-minute seconds preserves its time when only the name changes', () async {
+    final remindAt = DateTime.utc(2027, 1, 5, 6, 30, 45, 123);
+    final cubit = build(
+      initial: sampleReminder(id: 'r1', name: 'Pay rent', remindAt: remindAt),
+      clock: DateTime(2027, 1, 1, 12),
+    );
+    expect(cubit.state.scheduledAt, remindAt.toLocal());
+
+    cubit.nameChanged('Rent due');
+    await cubit.submit();
+
+    expect(repository.updateCalls, [
+      ('r1', const ReminderUpdate(name: 'Rent due')),
+    ]);
+    expect(cubit.state.submitted, isTrue);
+  });
+
+  test('editing the date of a reminder with non-minute seconds keeps its time of day', () async {
+    final remindAt = DateTime.utc(2027, 1, 5, 6, 30, 45, 123);
+    final cubit = build(
+      initial: sampleReminder(id: 'r1', name: 'Pay rent', remindAt: remindAt),
+      clock: DateTime(2027, 1, 1, 12),
+    );
+
+    cubit.setDate(DateTime(2027, 1, 6));
+    await cubit.submit();
+
+    final local = remindAt.toLocal();
+    final expected = DateTime(
+      local.year,
+      local.month,
+      6,
+      local.hour,
+      local.minute,
+      local.second,
+      local.millisecond,
+      local.microsecond,
+    ).toUtc();
+    expect(repository.updateCalls, [
+      ('r1', ReminderUpdate(remindAt: expected)),
+    ]);
+  });
+
+  test(
+    're-picking the same time keeps the existing seconds of an edited reminder',
+    () async {
+      final remindAt = DateTime.utc(2027, 1, 5, 6, 30, 45, 123);
+      final cubit = build(
+        initial: sampleReminder(id: 'r1', name: 'Pay rent', remindAt: remindAt),
+        clock: DateTime(2027, 1, 1, 12),
+      );
+      final local = remindAt.toLocal();
+
+      cubit
+        ..nameChanged('Rent due')
+        ..setTime(hour: local.hour, minute: local.minute);
+      await cubit.submit();
+
+      expect(cubit.state.scheduledAt, local);
+      expect(repository.updateCalls, [
+        ('r1', const ReminderUpdate(name: 'Rent due')),
+      ]);
+      expect(cubit.state.submitted, isTrue);
+    },
+  );
 
   test(
     'edit validates a newly chosen date and time is in the future',

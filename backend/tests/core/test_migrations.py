@@ -22,6 +22,15 @@ def test_single_head(alembic_cfg):
     assert len(ScriptDirectory.from_config(alembic_cfg).get_heads()) == 1
 
 
+def test_offline_sql_clears_legacy_new_chat_titles(alembic_cfg, capsys):
+    command.upgrade(alembic_cfg, "head", sql=True)
+    sql = capsys.readouterr().out
+
+    assert "UPDATE chats c" in sql
+    assert "SET title = NULL" in sql
+    assert "c.title = 'New Chat'" in sql
+
+
 def test_offline_sql_has_all_tables_and_cascades(alembic_cfg, capsys):
     command.upgrade(alembic_cfg, "head", sql=True)
     sql = capsys.readouterr().out

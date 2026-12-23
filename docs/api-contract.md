@@ -160,8 +160,11 @@ History list, newest first. Query (all optional): `q` (search in title and conte
 }
 ```
 
-`title`, `risk_level` and `contract_type` come from the chat's latest analysis (null while the first
-analysis is still running or failed).
+`title` is the chat's current title: the same value returned by `GET /v1/chats/{chat_id}` and as
+`chat_title` in Reminders. New chats start with `null`; a successful analysis sets the title from the
+analysis `contract_title` (trimmed, at most 300 characters), while a failed analysis leaves it unchanged.
+`risk_level` and `contract_type` come from the chat's latest analysis (null while the first analysis is
+still running or failed).
 
 ### `GET /v1/chats/{chat_id}`
 
