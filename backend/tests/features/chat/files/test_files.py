@@ -41,8 +41,9 @@ def test_invalid_file_rejected():
 def test_file_size_exceeded():
     large_data = b'%PDF-1.4' + b'\x00' * (26 * 1024 * 1024)
     file = FileStorage(stream=io.BytesIO(large_data), filename='large.pdf')
-    with pytest.raises(FileValidationError, match="size exceeds"):
+    with pytest.raises(FileValidationError, match="size exceeds") as exc:
         FilesService.validate_and_save_file(file)
+    assert "20 MB" in str(exc.value)
 
 
 def test_validate_total_size_under_20mb_ok():

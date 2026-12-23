@@ -369,7 +369,9 @@ class FilesService:
         file.stream.seek(0)
 
         if size > cls.MAX_FILE_SIZE:
-            raise FileValidationError("File size exceeds the 25MB limit.", 413, "file_too_large")
+            raise FileValidationError(
+                f"File size exceeds the {cls.MAX_FILE_SIZE // (1024 * 1024)} MB limit.", 413, "file_too_large"
+            )
 
         # Save to temp folder
         temp_dir = tempfile.gettempdir()
