@@ -53,7 +53,16 @@ void main() {
     await _pump(tester);
 
     expect(find.byIcon(Icons.menu), findsNothing);
-    expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
+    expect(find.byIcon(Icons.auto_awesome), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == 'assets/brand/logo.png',
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('Aqdy', findRichText: true), findsOneWidget);
   });
 
