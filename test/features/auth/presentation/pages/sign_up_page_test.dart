@@ -70,6 +70,14 @@ void main() {
     expect(find.text('Log in'), findsOneWidget);
   });
 
+  testWidgets('the system back button returns to login', (tester) async {
+    await pump(tester);
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+
+    expect(loginTaps, 1);
+  });
+
   testWidgets('the log-in link is drawn in the primary color', (tester) async {
     await pump(tester);
 
