@@ -353,12 +353,6 @@ def test_fail_if_stale():
     update_status.assert_called_once_with(str(old.id), "failed", "internal")
 
 
-def test_worker_imports_job():
-    import worker
-
-    assert worker.Job is Job
-
-
 def test_failed_analysis_refunds_scan_once():
     job = _make_job(str(uuid.uuid4()), kind="analysis", user_id="user-42",
                     created_at=datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc))
@@ -443,7 +437,7 @@ def test_failed_analysis_refunds_created_month_not_current():
          patch("app.features.chat.services.add_notification", return_value="n1"), \
          patch("app.features.chat.services.send_to_user"):
         _mock_db(mock_db, job)
-        JobRunner.update_job_status(str(job.id), "failed", "worker_error")
+        JobRunner.update_job_status(str(job.id), "failed", "internal")
 
     refund.assert_called_once_with("user-9", "scan", "2026-01")
 

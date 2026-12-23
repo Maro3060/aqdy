@@ -187,7 +187,7 @@ class JobRunner:
         job = db.get(Job, job_id)
         if not job:
             return
-        # Claim it atomically: if another runner (thread or worker.py) has it, or it already ended, stop.
+        # Claim it atomically: if another runner has it, or it already ended, stop.
         claimed = db.execute(
             update(Job).where(Job.id == job.id, Job.status == "queued").values(status="running")
         ).rowcount
