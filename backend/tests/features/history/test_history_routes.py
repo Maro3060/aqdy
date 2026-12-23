@@ -1,7 +1,7 @@
 """/v1/chats history routes on the real test database (docs/api-contract.md, "History")."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -47,11 +47,18 @@ def _analysis_data(
     }
 
 
-def _chat(db, n: int, *, user: str = UID, updated_at: datetime | None = None) -> Chat:
+def _chat(
+    db,
+    n: int,
+    *,
+    user: str = UID,
+    updated_at: datetime | None = None,
+    title: str | None = None,
+) -> Chat:
     chat = Chat(
         id=_id(n),
         user_id=user,
-        title=f"Chat {n}",
+        title=title,
         created_at=_at(1),
         updated_at=updated_at or _at(10),
     )
@@ -141,10 +148,10 @@ def test_list_returns_only_the_callers_chats_newest_first(api, db):
     assert body["next_cursor"] is None
 
 
-def test_list_uses_the_latest_analysis_for_title_risk_and_type(api, db):
+def test_list_uses_chat_title_and_latest_analysis_for_risk_and_type(api, db):
     db.add(User(id=UID))
     db.flush()
-    chat = _chat(db, 1)
+    chat = _chat(db, 1, title="Current chat title")
     _analysis(db, chat, title="Old title", risk="safe", contract_type="employment", created_at=_at(9))
     _analysis(db, chat, title="Latest title", risk="danger", contract_type="rental", created_at=_at(10))
     db.commit()
@@ -152,14 +159,14 @@ def test_list_uses_the_latest_analysis_for_title_risk_and_type(api, db):
     item = _items(api.get())[0]
     assert item == {
         "chat_id": str(_id(1)),
-        "title": "Latest title",
+        "title": "Current chat title",
         "risk_level": "danger",
         "contract_type": "rental",
         "updated_at": "2026-12-10T12:00:00Z",
     }
 
 
-def test_list_has_null_analysis_fields_while_the_first_analysis_is_missing(api, db):
+def test_list_has_null_fields_while_the_first_analysis_is_missing(api, db):
     db.add(User(id=UID))
     db.flush()
     _chat(db, 1)
@@ -167,6 +174,27 @@ def test_list_has_null_analysis_fields_while_the_first_analysis_is_missing(api, 
 
     item = _items(api.get())[0]
     assert (item["title"], item["risk_level"], item["contract_type"]) == (None, None, None)
+
+
+def test_title_is_consistent_across_history_chat_and_reminders(api, client, db, auth_header):
+    db.add(User(id=UID))
+    db.flush()
+    chat = _chat(db, 1, title="Lease agreement")
+    chat_id = chat.id
+    _analysis(db, chat, title="Lease agreement")
+    db.add(Reminder(user_id=UID, chat_id=chat_id, name="Renew lease",
+                    remind_at=datetime.now(timezone.utc) + timedelta(days=1)))
+    db.commit()
+
+    history_title = _items(api.get())[0]["title"]
+    chat_title = client.get(
+        f"/v1/chats/{chat_id}", headers=auth_header
+    ).get_json()["title"]
+    reminders_resp = client.get("/v1/reminders", headers=auth_header)
+    assert reminders_resp.status_code == 200
+    reminder_title = reminders_resp.get_json()["items"][0]["chat_title"]
+
+    assert history_title == chat_title == reminder_title == "Lease agreement"
 
 
 def test_q_searches_the_latest_analysis_title_and_content(api, db):

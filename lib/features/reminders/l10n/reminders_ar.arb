@@ -178,5 +178,9 @@
   "loadingLabel": "جارٍ تحميل التذكيرات",
   "@loadingLabel": {
     "description": "Accessibility label of the loading spinner on the reminders screen."
+  },
+  "notificationTitle": "تذكير",
+  "@notificationTitle": {
+    "description": "Title of a scheduled local reminder notification."
   }
 }

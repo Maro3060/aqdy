@@ -178,5 +178,9 @@
   "loadingLabel": "Loading reminders",
   "@loadingLabel": {
     "description": "Accessibility label of the loading spinner on the reminders screen."
+  },
+  "notificationTitle": "Reminder",
+  "@notificationTitle": {
+    "description": "Title of a scheduled local reminder notification."
   }
 }

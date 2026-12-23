@@ -63,15 +63,14 @@ its rows in the other features' tables, with no code from those features.
 beyond the short quotes inside the analysis. Search "by content" searches the analysis text.
 
 **On the device:** login session (Firebase), theme and language (`PreferencesStore`), tokens or secrets
-(`SecureStore`). Reminders are not on the device: Flask stores them and sends their pushes.
+(`SecureStore`). Flask stores the reminders; the phone only holds their scheduled notifications.
 
 ## Reminders
 
-The app creates, edits and deletes reminders through Flask (`/v1/reminders`). An outside scheduler (for
-the testing phase a free cron service; Cloud Scheduler on Cloud Run before launch) calls
-`POST /internal/reminders/dispatch` every few minutes with a secret header. Flask finds the due reminders,
-sends an FCM push to each of the user's devices, adds a `reminder_due` notification and marks the reminder
-sent. The call also wakes the Render server when it sleeps.
+The app creates, edits and deletes reminders through Flask (`/v1/reminders`). The phone shows
+them: `ReminderScheduler` schedules a local notification per upcoming reminder, and `ReminderSync` reloads and
+reschedules all of them at app start, at sign-in, when Remind me opens, on a language change and after a chat is
+deleted. Signing out cancels them. The server sends nothing, so reminders arrive while Render sleeps.
 
 ## Flutter app
 
@@ -119,7 +118,7 @@ backend/
 │       ├── pdf/             # Arabic PDF export: GET /v1/analyses/{id}/pdf
 │       ├── history/         # GET /v1/chats (search, filters), DELETE /v1/chats/{id}
 │       ├── notifications/   # notifications, devices; FCM service; /v1/notifications, /v1/devices
-│       └── reminders/       # reminders; /v1/reminders, POST /internal/reminders/dispatch
+│       └── reminders/       # reminders; /v1/reminders
 │           # each feature: __init__.py (exposes `bp`, a Blueprint), routes.py, models.py, services/
 ├── migrations/versions/     # Alembic, one chain
 ├── prompts/                 # system prompts (analysis_system.md, chat_system.md)

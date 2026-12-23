@@ -129,7 +129,7 @@ The primary workspace where users interact with the Aqdy AI.
 
   - Appends an unread notification item to this screen linking directly to the completed chat session.
 
-- Reminders: when a reminder (Screen 5) is due, the same happens: a push notification and an unread item linking to the contract's chat.
+- Reminders: when a reminder (Screen 5) is due, the phone shows a notification that opens the contract's chat. It adds no item to this feed.
 
 ### Screen 3: Settings Screen
 - Grouped list view for application and account preferences:
@@ -174,7 +174,7 @@ The primary workspace where users interact with the Aqdy AI.
 
   - Date & Time Picker: Native wheel or calendar/clock selector.
 
-  - Create Button: Validates inputs, saves the reminder to the user's account, and closes the modal. At the chosen time the server sends a push notification, on every device the user is logged in on, that opens the contract's chat.
+  - Create Button: Validates inputs, saves the reminder to the user's account, and closes the modal. At the chosen time the phone shows a notification, scheduled on the device, that opens the contract's chat.
 
   - Suggestions: For the selected contract, offer its key dates from the analysis (renewal, notice, payment, end) to prefill the name and date. Reminders are stored on the server, so they appear on every device of the user; each can be edited or deleted.
 

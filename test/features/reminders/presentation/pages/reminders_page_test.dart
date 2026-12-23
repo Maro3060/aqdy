@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/features/reminders/domain/entities/contract_summary.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder_page.dart';
@@ -38,6 +41,7 @@ Future<_Harness> _pumpPage(
   String language = 'en',
   Brightness brightness = Brightness.light,
   DateTime Function()? clock,
+  Stream<PushMessageData>? foregroundMessages,
 }) async {
   final cubit = RemindersCubit(repository);
   addTearDown(cubit.close);
@@ -50,6 +54,7 @@ Future<_Harness> _pumpPage(
       child: RemindersPage(
         onOpenContract: openedContracts.add,
         clock: clock ?? () => _now,
+        foregroundMessages: foregroundMessages,
         formCubitBuilder: (initial) {
           final form = ReminderFormCubit(
             repository,
@@ -158,6 +163,113 @@ void main() {
     expect(find.text('Original reminder'), findsNothing);
   });
 
+  testWidgets('a foreground reminder_due push refreshes the current list', (
+    tester,
+  ) async {
+    final pushes = StreamController<PushMessageData>.broadcast();
+    addTearDown(pushes.close);
+    var refreshed = false;
+    repository.onGetReminders = (_, _, _) => Result.success(
+      ReminderPage(
+        items: [
+          sampleReminder(
+            id: 'r1',
+            name: refreshed ? 'Updated reminder' : 'Original reminder',
+          ),
+        ],
+      ),
+    );
+
+    await _pumpPage(
+      tester,
+      repository: repository,
+      foregroundMessages: pushes.stream,
+    );
+    expect(find.text('Original reminder'), findsOneWidget);
+
+    pushes.add(const PushMessageData(data: {'type': 'analysis_done'}));
+    await tester.pumpAndSettle();
+    expect(repository.listCalls, hasLength(1));
+    expect(find.text('Original reminder'), findsOneWidget);
+
+    refreshed = true;
+    pushes.add(
+      const PushMessageData(
+        data: {'type': 'reminder_due', 'reminder_id': 'r1'},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.listCalls, [
+      (ReminderStatus.upcoming, null, null),
+      (ReminderStatus.upcoming, null, null),
+    ]);
+    expect(find.text('Updated reminder'), findsOneWidget);
+    expect(find.text('Original reminder'), findsNothing);
+  });
+
+  testWidgets('a failed automatic refresh keeps the loaded cards', (
+    tester,
+  ) async {
+    var calls = 0;
+    repository.onGetReminders = (_, _, _) {
+      calls++;
+      return calls == 2
+          ? const Result.failure(networkRemindersFailure)
+          : Result.success(
+              ReminderPage(
+                items: [
+                  sampleReminder(
+                    id: 'r1',
+                    name: calls == 1 ? 'Original reminder' : 'Updated reminder',
+                  ),
+                ],
+              ),
+            );
+    };
+
+    await _pumpPage(tester, repository: repository);
+    expect(find.text('Original reminder'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(repository.listCalls, hasLength(2));
+    expect(find.text('Original reminder'), findsOneWidget);
+    expect(
+      find.text('No connection. Check your internet and try again'),
+      findsNothing,
+    );
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(repository.listCalls, hasLength(3));
+    expect(find.text('Updated reminder'), findsOneWidget);
+    expect(find.text('Original reminder'), findsNothing);
+  });
+
+  testWidgets('blank contract titles fall back to Untitled contract', (
+    tester,
+  ) async {
+    repository.onGetReminders = (_, _, _) => Result.success(
+      ReminderPage(
+        items: [
+          sampleReminder(id: 'r1', name: 'No title', chatTitle: null),
+          sampleReminder(id: 'r2', name: 'Empty title', chatTitle: ''),
+        ],
+      ),
+    );
+
+    await _pumpPage(tester, repository: repository);
+
+    expect(find.text('No title'), findsOneWidget);
+    expect(find.text('Empty title'), findsOneWidget);
+    expect(find.text('Untitled contract'), findsNWidgets(2));
+  });
+
   testWidgets('status labels update while the page stays open', (tester) async {
     var now = _local(2026, 12, 18, 8);
     repository.onGetReminders = (_, _, _) => Result.success(
@@ -181,6 +293,41 @@ void main() {
 
     expect(find.text('Due now'), findsOneWidget);
     expect(find.text('In 5 minutes'), findsNothing);
+  });
+
+  testWidgets('countdown decreases each minute before the reminder is due', (
+    tester,
+  ) async {
+    var now = _local(2026, 12, 18, 8);
+    repository.onGetReminders = (_, _, _) => Result.success(
+      ReminderPage(
+        items: [
+          sampleReminder(
+            id: 'r1',
+            name: 'Renewal notice',
+            remindAt: _local(2026, 12, 18, 8, 3).toUtc(),
+          ),
+        ],
+      ),
+    );
+
+    await _pumpPage(tester, repository: repository, clock: () => now);
+    expect(find.text('In 3 minutes'), findsOneWidget);
+    expect(repository.listCalls, hasLength(1));
+
+    now = _local(2026, 12, 18, 8, 1);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(find.text('In 2 minutes'), findsOneWidget);
+    expect(find.text('In 3 minutes'), findsNothing);
+    expect(repository.listCalls, hasLength(1));
+
+    now = _local(2026, 12, 18, 8, 2);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(find.text('In 1 minute'), findsOneWidget);
+    expect(find.text('In 2 minutes'), findsNothing);
+    expect(repository.listCalls, hasLength(1));
   });
 
   testWidgets('a reminder crossing its due time refreshes the list', (
@@ -243,6 +390,144 @@ void main() {
     expect(find.text('Past item'), findsOneWidget);
     expect(find.text('Sent'), findsOneWidget);
     expect(find.text('Upcoming item'), findsNothing);
+  });
+
+  testWidgets('Past tab refreshes while open so newly sent reminders appear', (
+    tester,
+  ) async {
+    var now = _local(2026, 12, 18, 8);
+    var sent = false;
+    repository.onGetReminders = (status, _, _) => Result.success(
+      ReminderPage(
+        items: [
+          if (status == ReminderStatus.past && sent)
+            sampleReminder(
+              id: 'r1',
+              name: 'Renewal notice',
+              remindAt: _local(2026, 12, 18, 8, 1).toUtc(),
+              sent: true,
+            ),
+        ],
+      ),
+    );
+
+    await _pumpPage(tester, repository: repository, clock: () => now);
+    await tester.tap(find.text('Past'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Renewal notice'), findsNothing);
+    expect(find.text('No past reminders'), findsOneWidget);
+    expect(repository.listCalls, [
+      (ReminderStatus.upcoming, null, null),
+      (ReminderStatus.past, null, null),
+    ]);
+
+    now = _local(2026, 12, 18, 8, 2);
+    sent = true;
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+
+    expect(repository.listCalls, [
+      (ReminderStatus.upcoming, null, null),
+      (ReminderStatus.past, null, null),
+      (ReminderStatus.past, null, null),
+    ]);
+    expect(find.text('Renewal notice'), findsOneWidget);
+    expect(find.text('Sent'), findsOneWidget);
+    expect(find.text('No past reminders'), findsNothing);
+  });
+
+  testWidgets('a failed Past-tab refresh keeps the loaded sent reminders', (
+    tester,
+  ) async {
+    var calls = 0;
+    repository.onGetReminders = (status, _, _) {
+      calls++;
+      if (calls == 3) {
+        return const Result.failure(networkRemindersFailure);
+      }
+      return Result.success(
+        ReminderPage(
+          items: [
+            if (status == ReminderStatus.past)
+              sampleReminder(
+                id: 'p1',
+                name: 'Past item',
+                remindAt: _local(2026, 12, 1).toUtc(),
+                sent: true,
+              ),
+          ],
+        ),
+      );
+    };
+
+    await _pumpPage(tester, repository: repository, clock: () => _now);
+    await tester.tap(find.text('Past'));
+    await tester.pumpAndSettle();
+    expect(find.text('Past item'), findsOneWidget);
+    expect(find.text('Sent'), findsOneWidget);
+
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+
+    expect(repository.listCalls, [
+      (ReminderStatus.upcoming, null, null),
+      (ReminderStatus.past, null, null),
+      (ReminderStatus.past, null, null),
+    ]);
+    expect(find.text('Past item'), findsOneWidget);
+    expect(find.text('Sent'), findsOneWidget);
+    expect(
+      find.text('No connection. Check your internet and try again'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a foreground reminder_due push refreshes the open Past tab', (
+    tester,
+  ) async {
+    final pushes = StreamController<PushMessageData>.broadcast();
+    addTearDown(pushes.close);
+    var sent = false;
+    repository.onGetReminders = (status, _, _) => Result.success(
+      ReminderPage(
+        items: [
+          if (status == ReminderStatus.past && sent)
+            sampleReminder(
+              id: 'p1',
+              name: 'Past item',
+              remindAt: _local(2026, 12, 1).toUtc(),
+              sent: true,
+            ),
+        ],
+      ),
+    );
+
+    await _pumpPage(
+      tester,
+      repository: repository,
+      clock: () => _now,
+      foregroundMessages: pushes.stream,
+    );
+    await tester.tap(find.text('Past'));
+    await tester.pumpAndSettle();
+    expect(find.text('No past reminders'), findsOneWidget);
+
+    sent = true;
+    pushes.add(
+      const PushMessageData(
+        data: {'type': 'reminder_due', 'reminder_id': 'p1'},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.listCalls, [
+      (ReminderStatus.upcoming, null, null),
+      (ReminderStatus.past, null, null),
+      (ReminderStatus.past, null, null),
+    ]);
+    expect(find.text('Past item'), findsOneWidget);
+    expect(find.text('Sent'), findsOneWidget);
   });
 
   testWidgets('shows the empty state for each tab', (tester) async {

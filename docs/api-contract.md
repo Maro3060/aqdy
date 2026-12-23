@@ -160,8 +160,11 @@ History list, newest first. Query (all optional): `q` (search in title and conte
 }
 ```
 
-`title`, `risk_level` and `contract_type` come from the chat's latest analysis (null while the first
-analysis is still running or failed).
+`title` is the chat's current title: the same value returned by `GET /v1/chats/{chat_id}` and as
+`chat_title` in Reminders. New chats start with `null`; a successful analysis sets the title from the
+analysis `contract_title` (trimmed, at most 300 characters), while a failed analysis leaves it unchanged.
+`risk_level` and `contract_type` come from the chat's latest analysis (null while the first analysis is
+still running or failed).
 
 ### `GET /v1/chats/{chat_id}`
 
@@ -229,12 +232,12 @@ builds the visible text from `type` with l10n.
   unknown token or another user's token also gets `204` and nothing changes.
 - Push payload: a visible notification (text in the user's `locale`) plus data
   `{"type": "analysis_done", "chat_id": "uuid", "notification_id": "uuid"}`. Tapping it opens that chat.
-  Reminder pushes: see Reminders.
+  Reminders are not pushes: see Reminders.
 
 ## Reminders
 
-Reminders are **stored by Flask** and sent as FCM pushes, so they follow the user to every device they
-log in on. The app schedules no local alarms. "Select contract" lists chats from `GET /v1/chats`, and the
+Reminders are **stored by Flask** and **shown by the app** as local notifications scheduled on the phone, so
+they arrive on time even while the server sleeps. "Select contract" lists chats from `GET /v1/chats`, and the
 create form can suggest name and date from the analysis's `key_dates`.
 
 A reminder:
@@ -251,12 +254,13 @@ A reminder:
 }
 ```
 
-`remind_at` is UTC: the app converts the user's local date and time before sending. `chat_title` is the
+`remind_at` is UTC: the app converts the user's local date and time before sending. `sent` is `true` once
+`remind_at` has passed. `chat_title` is the
 chat's current title (null while its first analysis has no title).
 
 ### `GET /v1/reminders`
 
-Query: `status` = `upcoming` (not sent yet, soonest first, the default) or `past` (sent, newest first),
+Query: `status` = `upcoming` (`remind_at` in the future, soonest first, the default) or `past` (newest first),
 `limit`, `cursor`. Returns `{"items": [reminder, ...], "next_cursor": null}`.
 
 ### `POST /v1/reminders`
@@ -266,21 +270,21 @@ Body `{"name": "...", "chat_id": "uuid", "remind_at": "..."}` -> `201` the remin
 
 ### `PATCH /v1/reminders/{reminder_id}`
 
-Body: any of `name`, `remind_at` (same rules). Returns the reminder. Changing `remind_at` of a sent
+Body: any of `name`, `remind_at` (same rules). Returns the reminder. Changing `remind_at` of a past
 reminder makes it upcoming again.
 
 ### `DELETE /v1/reminders/{reminder_id}` -> `204`.
 
-### Sending
+### Showing them on the phone
 
-- When `remind_at` arrives, Flask sends an FCM push to every device of the user and adds a notification of
-  type `reminder_due` (see Notifications). Push data:
-  `{"type": "reminder_due", "chat_id": "uuid", "reminder_id": "uuid", "notification_id": "uuid"}`.
-  Tapping it opens that chat. Then the reminder is `sent: true`.
-- Flask checks for due reminders when an outside scheduler calls `POST /internal/reminders/dispatch`
-  with the header `X-Dispatch-Secret` (a Flask setting), every few minutes *(tunable)*. This is not an app
-  endpoint. It works even while the Render test server sleeps, because the call wakes it. So a push can
-  arrive a few minutes after `remind_at`.
+- The app schedules a local notification for each upcoming reminder when it is created or edited, and cancels
+  it on delete. It loads the upcoming reminders again and reschedules all of them at app start, at sign-in,
+  when Remind me opens, on a language change and after a chat is deleted. Signing out cancels them.
+- So a reminder made on one phone reaches the user's other phones the next time the app opens there.
+- Notification payload: `{"type": "reminder_due", "chat_id": "uuid", "reminder_id": "uuid"}`. Tapping it opens
+  that chat. It can arrive a few minutes after `remind_at` (Android inexact alarms).
+- Flask sends no reminder push and adds no `reminder_due` item to the Notifications feed. (Items added before
+  this change stay.) `POST /internal/reminders/dispatch` is no longer called and will be removed.
 - Deleting a chat deletes its reminders.
 
 ## Subscription

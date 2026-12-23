@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:aqdy/features/reminders/data/reminder_scheduler.dart';
+import 'package:aqdy/features/reminders/data/reminder_sync.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
 import 'package:aqdy/features/reminders/domain/reminders_failure.dart';
 import 'package:aqdy/features/reminders/domain/repositories/reminders_repository.dart';
@@ -66,9 +70,12 @@ final class RemindersLoadFailure extends RemindersState {
 }
 
 class RemindersCubit extends Cubit<RemindersState> {
-  RemindersCubit(this._repository) : super(const RemindersInitial());
+  RemindersCubit(this._repository, [this._scheduler, this._sync])
+    : super(const RemindersInitial());
 
   final RemindersRepository _repository;
+  final ReminderScheduler? _scheduler;
+  final ReminderSync? _sync;
 
   ReminderStatus _status = ReminderStatus.upcoming;
 
@@ -201,6 +208,9 @@ class RemindersCubit extends Cubit<RemindersState> {
     );
   }
 
+  /// Reschedules this phone's reminder notifications from the server.
+  Future<void> resyncScheduledReminders() async => _sync?.resync();
+
   /// Deletes a reminder and removes it from the loaded list on success.
   ///
   /// Returns the mapped error on failure; the loaded items stay untouched.
@@ -209,6 +219,7 @@ class RemindersCubit extends Cubit<RemindersState> {
     if (isClosed) return null;
     return result.when<RemindersError?>(
       success: (_) {
+        unawaited(_scheduler?.cancel(reminderId));
         final current = state;
         if (current is RemindersLoaded) {
           emit(

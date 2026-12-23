@@ -20,6 +20,7 @@ import 'package:aqdy/features/chat/chat_routes.dart';
 import 'package:aqdy/features/history/history_drawer.dart';
 import 'package:aqdy/features/notifications/l10n/generated/notifications_l10n_extension.dart';
 import 'package:aqdy/features/notifications/notifications_routes.dart';
+import 'package:aqdy/features/reminders/data/reminder_sync.dart';
 import 'package:aqdy/features/reminders/reminders_routes.dart';
 import 'package:aqdy/features/settings/l10n/generated/settings_l10n_extension.dart';
 import 'package:aqdy/features/settings/presentation/cubit/settings_cubit.dart';
@@ -45,6 +46,7 @@ class App extends StatefulWidget {
     this.connectionCubit,
     this.settingsCubit,
     this.subscriptionCubit,
+    this.reminderSync,
     this.pushTaps,
   });
 
@@ -65,6 +67,9 @@ class App extends StatefulWidget {
 
   /// Subscription actions shared by the shell and subscription screen.
   final SubscriptionCubit? subscriptionCubit;
+
+  /// Keeps this phone's reminder notifications in step with the signed-in user.
+  final ReminderSync? reminderSync;
 
   /// Push-notification taps from the platform, wired by the composition root.
   /// Each map carries the push data; `chat_id` opens that chat.
@@ -97,6 +102,8 @@ class _AppState extends State<App> {
         history: HistoryDrawer(
           onOpenChat: (chatId) => context.go(AppRoutes.chatFor(chatId)),
           onChatDeleted: (chatId) {
+            // The server deletes the chat's reminders with it.
+            _syncReminders();
             if (state.matchedLocation == AppRoutes.chatFor(chatId)) {
               context.go(AppRoutes.chat);
             }
@@ -225,6 +232,16 @@ class _AppState extends State<App> {
     if (subscription != null && !widget.authSession.isSignedIn) {
       subscription.reset();
     }
+    _syncReminders();
+  }
+
+  /// Reschedules the signed-in user's reminders; clears them when signed out.
+  void _syncReminders() {
+    final reminders = widget.reminderSync;
+    if (reminders == null) return;
+    unawaited(
+      widget.authSession.isSignedIn ? reminders.resync() : reminders.clear(),
+    );
   }
 
   @override
@@ -272,7 +289,9 @@ class _AppState extends State<App> {
         if (subscriptionCubit != null)
           BlocProvider.value(value: subscriptionCubit),
       ],
-      child: BlocBuilder<LocaleCubit, Locale>(
+      child: BlocConsumer<LocaleCubit, Locale>(
+        // Scheduled notifications hold text in the language they were set in.
+        listener: (context, locale) => _syncReminders(),
         builder: (context, locale) {
           if (themeModeCubit == null) {
             return appFor(locale, ThemeMode.system);

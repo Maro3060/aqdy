@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from app.core.config import Settings
@@ -57,19 +59,9 @@ def _settings(testing: bool) -> Settings:
     )
 
 
-def test_create_app_starts_dispatch_loop_outside_tests(monkeypatch):
+def test_create_app_starts_no_reminder_loop():
     from app import create_app
 
-    started = []
-    monkeypatch.setattr("app.start_dispatch_loop", started.append)
-    app = create_app(_settings(testing=False))
-    assert started == [app]
+    create_app(_settings(testing=False))
 
-
-def test_create_app_does_not_start_dispatch_loop_in_tests(monkeypatch):
-    from app import create_app
-
-    started = []
-    monkeypatch.setattr("app.start_dispatch_loop", started.append, raising=False)
-    create_app(_settings(testing=True))
-    assert started == []
+    assert "reminders-dispatch" not in [t.name for t in threading.enumerate()]

@@ -10,11 +10,13 @@ import '../../helpers/fakes.dart';
 
 void main() {
   late FakeRemindersRepository repository;
+  late FakeReminderScheduler scheduler;
   late RemindersCubit cubit;
 
   setUp(() {
     repository = FakeRemindersRepository();
-    cubit = RemindersCubit(repository);
+    scheduler = FakeReminderScheduler();
+    cubit = RemindersCubit(repository, scheduler);
   });
 
   tearDown(() => cubit.close());
@@ -251,6 +253,8 @@ void main() {
 
     expect(error, isNull);
     expect(repository.deleteCalls, ['r1']);
+    expect(scheduler.cancelled, ['r1']);
+    expect(scheduler.scheduled, isEmpty);
     expect(
       cubit.state,
       RemindersLoaded(
@@ -274,6 +278,8 @@ void main() {
     final error = await cubit.deleteReminder('r1');
 
     expect(error, RemindersError.network);
+    expect(scheduler.cancelled, isEmpty);
+    expect(scheduler.scheduled, isEmpty);
     expect(
       cubit.state,
       RemindersLoaded(status: ReminderStatus.upcoming, items: [item]),

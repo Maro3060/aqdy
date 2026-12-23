@@ -1,8 +1,11 @@
 import 'package:aqdy/core/config/app_config.dart';
 import 'package:aqdy/core/error/failure_mapper.dart';
+import 'package:aqdy/core/locale/locale_cubit.dart';
 import 'package:aqdy/features/reminders/data/datasources/api_reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/datasources/fake_reminders_data_source.dart';
 import 'package:aqdy/features/reminders/data/datasources/reminders_data_source.dart';
+import 'package:aqdy/features/reminders/data/reminder_scheduler.dart';
+import 'package:aqdy/features/reminders/data/reminder_sync.dart';
 import 'package:aqdy/features/reminders/data/repositories/reminders_repository_impl.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
 import 'package:aqdy/features/reminders/domain/repositories/reminders_repository.dart';
@@ -22,8 +25,17 @@ void registerRemindersDependencies(GetIt getIt) {
     ..registerLazySingleton<RemindersRepository>(
       () => RemindersRepositoryImpl(getIt(), const FailureMapper()),
     )
-    ..registerFactory<RemindersCubit>(() => RemindersCubit(getIt()))
+    ..registerLazySingleton<ReminderScheduler>(
+      () => FlutterLocalReminderScheduler(
+        locale: () => getIt<LocaleCubit>().state,
+      ),
+    )
+    ..registerLazySingleton<ReminderSync>(() => ReminderSync(getIt(), getIt()))
+    ..registerFactory<RemindersCubit>(
+      () => RemindersCubit(getIt(), getIt(), getIt()),
+    )
     ..registerFactoryParam<ReminderFormCubit, Reminder?, void>(
-      (initial, _) => ReminderFormCubit(getIt(), initial: initial),
+      (initial, _) =>
+          ReminderFormCubit(getIt(), scheduler: getIt(), initial: initial),
     );
 }

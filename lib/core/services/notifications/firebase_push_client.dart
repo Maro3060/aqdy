@@ -33,6 +33,13 @@ Map<String, String> decodePushPayload(String? payload) {
   }
 }
 
+/// The payload of a local notification whose tap launched the app, or null.
+Map<String, String>? launchTapData(NotificationAppLaunchDetails? details) {
+  if (details == null || !details.didNotificationLaunchApp) return null;
+  final data = decodePushPayload(details.notificationResponse?.payload);
+  return data.isEmpty ? null : data;
+}
+
 /// Production adapter around Firebase Auth, FCM and local notifications.
 final class FirebasePushClient implements PushClient {
   factory FirebasePushClient({
@@ -115,6 +122,11 @@ final class FirebasePushClient implements PushClient {
     if (initialMessage != null) {
       _initialTap = _tapData(initialMessage);
     }
+    // Same for a local notification (a reminder, or a push shown while the app
+    // was open): its tap does not reach the callback above on a cold start.
+    _initialTap ??= launchTapData(
+      await _notifications.getNotificationAppLaunchDetails(),
+    );
 
     _initialized = true;
   }

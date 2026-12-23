@@ -81,11 +81,21 @@ class ApiRemindersDataSource implements RemindersDataSource {
 
   @override
   Future<List<ContractSummary>> getContracts() async {
-    final response = await _api.get(
-      _chatsPath,
-      queryParameters: {'limit': _contractsLimit},
-    );
-    return _toContracts(response);
+    final contracts = <ContractSummary>[];
+    final seenCursors = <String>{};
+    String? cursor;
+    while (true) {
+      final response = await _api.get(
+        _chatsPath,
+        queryParameters: {'limit': _contractsLimit, 'cursor': ?cursor},
+      );
+      final page = _toContractPage(response);
+      contracts.addAll(page.items);
+      cursor = page.nextCursor;
+      if (cursor == null) break;
+      if (!seenCursors.add(cursor)) _invalidResponse();
+    }
+    return List.unmodifiable(contracts);
   }
 
   /// No endpoint returns a chat's key dates directly: read the chat to find
@@ -118,13 +128,16 @@ class ApiRemindersDataSource implements RemindersDataSource {
       items.add(_toReminder(raw));
     }
 
-    final rawCursor = map['next_cursor'];
     return ReminderPage(
       items: List.unmodifiable(items),
-      nextCursor: rawCursor is String && rawCursor.isNotEmpty
-          ? rawCursor
-          : null,
+      nextCursor: _parseNextCursor(map['next_cursor']),
     );
+  }
+
+  static String? _parseNextCursor(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! String) _invalidResponse();
+    return raw.isEmpty ? null : raw;
   }
 
   static Reminder _toReminder(Object? json) {
@@ -148,6 +161,7 @@ class ApiRemindersDataSource implements RemindersDataSource {
     }
 
     final rawTitle = map['chat_title'];
+    if (rawTitle != null && rawTitle is! String) _invalidResponse();
     return Reminder(
       reminderId: reminderId,
       name: name,
@@ -162,11 +176,15 @@ class ApiRemindersDataSource implements RemindersDataSource {
   static DateTime _parseDateTime(Object? raw) {
     if (raw is! String) _invalidResponse();
     final parsed = DateTime.tryParse(raw);
-    if (parsed == null) _invalidResponse();
-    return parsed.toUtc();
+    // API timestamps are UTC; a timestamp without an explicit zone (parsed as
+    // local time) is malformed and must not be silently shifted.
+    if (parsed == null || !parsed.isUtc) _invalidResponse();
+    return parsed;
   }
 
-  static List<ContractSummary> _toContracts(Object? json) {
+  static ({List<ContractSummary> items, String? nextCursor}) _toContractPage(
+    Object? json,
+  ) {
     if (json is! Map) _invalidResponse();
     final map = Map<String, dynamic>.from(json);
     final rawItems = map['items'];
@@ -179,6 +197,7 @@ class ApiRemindersDataSource implements RemindersDataSource {
       final chatId = item['chat_id'];
       if (chatId is! String || chatId.isEmpty) _invalidResponse();
       final rawTitle = item['title'];
+      if (rawTitle != null && rawTitle is! String) _invalidResponse();
       contracts.add(
         ContractSummary(
           chatId: chatId,
@@ -186,7 +205,10 @@ class ApiRemindersDataSource implements RemindersDataSource {
         ),
       );
     }
-    return List.unmodifiable(contracts);
+    return (
+      items: List<ContractSummary>.unmodifiable(contracts),
+      nextCursor: _parseNextCursor(map['next_cursor']),
+    );
   }
 
   static String? _latestAnalysisId(Object? json) {
@@ -218,6 +240,8 @@ class ApiRemindersDataSource implements RemindersDataSource {
     for (final raw in rawDates) {
       if (raw is! Map) _invalidResponse();
       final item = Map<String, dynamic>.from(raw);
+      final date = _parseLocalDate(item['date']);
+      if (date == null) continue;
       final label = item['label'];
       if (label is! String) _invalidResponse();
       final kind = switch (item['kind']) {
@@ -227,22 +251,21 @@ class ApiRemindersDataSource implements RemindersDataSource {
         'end' => KeyDateKind.end,
         _ => _invalidResponse(),
       };
-      dates.add(
-        KeyDate(label: label, date: _parseLocalDate(item['date']), kind: kind),
-      );
+      dates.add(KeyDate(label: label, date: date, kind: kind));
     }
     return List.unmodifiable(dates);
   }
 
-  /// Date-only `YYYY-MM-DD`, returned at local midnight as the domain expects.
-  static DateTime _parseLocalDate(Object? raw) {
-    if (raw is! String || !_datePattern.hasMatch(raw)) _invalidResponse();
+  /// Date-only `YYYY-MM-DD`, returned at local midnight as the domain expects,
+  /// or null when the value is missing or not a real calendar date.
+  static DateTime? _parseLocalDate(Object? raw) {
+    if (raw is! String || !_datePattern.hasMatch(raw)) return null;
     final year = int.parse(raw.substring(0, 4));
     final month = int.parse(raw.substring(5, 7));
     final day = int.parse(raw.substring(8, 10));
     final date = DateTime(year, month, day);
     if (date.year != year || date.month != month || date.day != day) {
-      _invalidResponse();
+      return null;
     }
     return date;
   }
