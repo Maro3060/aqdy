@@ -1,5 +1,3 @@
-![1.00](docs/ui/logo.png)
-
 # Aqdy (عقدي)
 
 An AI-powered mobile legal assistant that reviews contracts, explains them in plain language,
@@ -34,11 +32,6 @@ The app is fully bilingual (**English LTR** and **Arabic RTL**) and supports **l
   key dates from the analysis as suggestions.
 * **Authentication** — email/password and Google sign-in through Firebase Authentication.
 * **Plans** — Standard and Pro tiers; payment is UI-only in v1 (no real billing).
-
-### Design previews
-
-Figma frames live in [`docs/ui/`](docs/ui/); full screen specifications are in
-[`docs/ui-design.md`](docs/ui-design.md).
 
 | Chat (light)                                                                                | Chat (dark)                                                                              | Chat (Arabic, RTL)                                                                          |
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
