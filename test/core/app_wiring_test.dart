@@ -86,6 +86,38 @@ void main() {
     },
   );
 
+  testWidgets('New chat on the home screen starts a fresh chat every time', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+
+    Finder composer() => find.descendant(
+      of: find.byType(ChatPage),
+      matching: find.byType(TextField),
+    );
+    String composerText() =>
+        tester.widget<TextField>(composer()).controller!.text;
+
+    for (var i = 0; i < 2; i++) {
+      await tester.enterText(composer(), 'draft question');
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(_drawerText('New chat'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Drawer), findsNothing);
+      expect(composerText(), isEmpty);
+    }
+
+    // A router refresh (e.g. the auth session notifying) keeps the chat.
+    await tester.enterText(composer(), 'draft question');
+    GoRouter.of(tester.element(find.byType(AppShell))).refresh();
+    await tester.pumpAndSettle();
+    expect(composerText(), 'draft question');
+  });
+
   testWidgets('history item opens its chat route instead of an unknown route', (
     tester,
   ) async {
