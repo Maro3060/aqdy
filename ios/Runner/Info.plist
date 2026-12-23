@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Aqdy uses the camera to take photos of your contract pages for analysis.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Aqdy opens your photos so you can choose contract pages for analysis.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
