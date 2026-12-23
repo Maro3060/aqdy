@@ -73,10 +73,13 @@ final class ChatDoneEvent extends ChatEvent {
 
 /// `error` event or a failed stream.
 final class ChatErrorEvent extends ChatEvent {
-  const ChatErrorEvent(this.code);
+  const ChatErrorEvent(this.code, {this.retryAt});
 
   final ChatErrorCode code;
 
+  /// When the Gemini quota resets, for [ChatErrorCode.quotaExhausted].
+  final DateTime? retryAt;
+
   @override
-  List<Object?> get props => [code];
+  List<Object?> get props => [code, retryAt];
 }

@@ -63,8 +63,8 @@ void main() {
         reason: '$label is in the card',
       );
     }
-    expect(find.widgetWithText(ChoiceChip, 'Male'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, 'Female'), findsOneWidget);
+    expect(find.text('Male'), findsOneWidget);
+    expect(find.text('Female'), findsOneWidget);
     expect(find.widgetWithText(AppPrimaryButton, 'Create account'), findsOne);
     expect(find.text('Sign up with Google'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
@@ -83,6 +83,43 @@ void main() {
     final male = tester.getCenter(find.text('Male'));
     expect(male.dx, greaterThan(age.dx));
     expect((male.dy - age.dy).abs(), lessThan(40));
+  });
+
+  testWidgets('the gender choices share one row as tall as the age field', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final age = tester.getRect(fieldWithLabel('Age'));
+    for (final label in ['Male', 'Female']) {
+      final choice = tester.getRect(
+        find
+            .ancestor(of: find.text(label), matching: find.byType(InkWell))
+            .first,
+      );
+      expect(choice.height, age.height, reason: label);
+      expect(choice.center.dy, age.center.dy, reason: label);
+    }
+  });
+
+  testWidgets('a gender choice reports its selected state', (tester) async {
+    await pump(tester);
+
+    await tapVisible(tester, find.text('Female'));
+
+    expect(
+      tester.getSemantics(find.text('Female')),
+      matchesSemantics(
+        label: 'Female',
+        isButton: true,
+        hasSelectedState: true,
+        isSelected: true,
+        isInMutuallyExclusiveGroup: true,
+        hasTapAction: true,
+        isFocusable: true,
+        hasFocusAction: true,
+      ),
+    );
   });
 
   testWidgets('an empty form shows the field errors', (tester) async {

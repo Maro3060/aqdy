@@ -2,7 +2,9 @@ import os
 import re
 import json
 import logging
+from datetime import datetime, time, timedelta, timezone
 from typing import Optional
+from zoneinfo import ZoneInfo
 import httpx
 from google import genai
 from google.genai import errors as genai_errors
@@ -13,10 +15,32 @@ logger = logging.getLogger(__name__)
 # Per-call limit so a hung Gemini request fails the job (ai_failed) instead of hanging it forever.
 GEMINI_TIMEOUT_MS = 90_000
 GEMINI_MODEL = "gemini-flash-latest"
+# Gemini's per-day quotas reset at midnight Pacific time.
+_QUOTA_ZONE = ZoneInfo("America/Los_Angeles")
 
 
 def is_rate_limited(exc: Exception) -> bool:
     return isinstance(exc, genai_errors.APIError) and exc.code == 429
+
+
+def is_daily_quota(exc: Exception) -> bool:
+    """A 429 for the per-day quota (not the per-minute one): it lasts until the daily reset."""
+    if not is_rate_limited(exc) or not isinstance(exc.details, dict):
+        return False
+    for detail in exc.details.get("error", {}).get("details", []):
+        for violation in detail.get("violations", []):
+            if "PerDay" in violation.get("quotaId", ""):
+                return True
+    return False
+
+
+def next_quota_reset(after: datetime) -> datetime:
+    """When the Gemini daily quota resets after `after`: the next midnight Pacific time, in UTC."""
+    if after.tzinfo is None:
+        after = after.replace(tzinfo=timezone.utc)
+    local = after.astimezone(_QUOTA_ZONE)
+    midnight = datetime.combine(local.date() + timedelta(days=1), time(0), tzinfo=_QUOTA_ZONE)
+    return midnight.astimezone(timezone.utc)
 
 
 def _is_retryable_follow_up_error(exc: Exception) -> bool:

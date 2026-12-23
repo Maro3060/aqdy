@@ -193,9 +193,22 @@
   "@errorInvalidFileType": {
     "description": "Error card text for code invalid_file_type."
   },
-  "errorRateLimited": "Too many requests. Try again shortly",
+  "errorRateLimited": "The AI is busy right now (Gemini free tier per-minute limit). Try again in a minute",
   "@errorRateLimited": {
     "description": "Error card text for code rate_limited."
+  },
+  "errorQuotaExhausted": "Aqdy's free AI limit for today (Gemini free tier) is used up. It resets in a few hours. Try again then",
+  "@errorQuotaExhausted": {
+    "description": "Error card text for code quota_exhausted when the reset time is unknown."
+  },
+  "errorQuotaExhaustedAt": "Aqdy's free AI limit for today (Gemini free tier) is used up. It resets at {time}. Try again then",
+  "@errorQuotaExhaustedAt": {
+    "description": "Error card text for code quota_exhausted; time is the local reset time, e.g. 10:00 AM.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "errorInternal": "Something went wrong. Try again",
   "@errorInternal": {

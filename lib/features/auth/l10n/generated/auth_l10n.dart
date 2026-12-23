@@ -62,8 +62,7 @@ import 'auth_l10n_en.dart';
 /// be consistent with the languages listed in the AuthL10n.supportedLocales
 /// property.
 abstract class AuthL10n {
-  AuthL10n(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AuthL10n(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -82,16 +81,15 @@ abstract class AuthL10n {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
-    Locale('en'),
+    Locale('en')
   ];
 
   /// Heading of the login screen.
@@ -375,12 +373,6 @@ abstract class AuthL10n {
   /// In en, this message translates to:
   /// **'e.g. 30'**
   String get ageHint;
-
-  /// Brand line under the app name on the auth screens; Arabic in both languages, as in docs/ui-design.md "Login" item 2.
-  ///
-  /// In en, this message translates to:
-  /// **'عقدي للذكاء القانوني'**
-  String get brandTagline;
 }
 
 class _AuthL10nDelegate extends LocalizationsDelegate<AuthL10n> {
@@ -392,26 +384,25 @@ class _AuthL10nDelegate extends LocalizationsDelegate<AuthL10n> {
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AuthL10nDelegate old) => false;
 }
 
 AuthL10n lookupAuthL10n(Locale locale) {
+
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'ar':
-      return AuthL10nAr();
-    case 'en':
-      return AuthL10nEn();
+    case 'ar': return AuthL10nAr();
+    case 'en': return AuthL10nEn();
   }
 
   throw FlutterError(
     'AuthL10n.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
+    'that was used.'
   );
 }

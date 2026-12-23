@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aqdy/core/services/notifications/push_service.dart';
 import 'package:aqdy/core/theme/app_brand_colors.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
 import 'package:aqdy/features/reminders/domain/reminders_failure.dart';
@@ -29,6 +30,7 @@ class RemindersPage extends StatefulWidget {
     required this.onOpenContract,
     required this.formCubitBuilder,
     this.clock,
+    this.foregroundMessages,
   });
 
   /// Called with the chat id when a card's linked-contract box is tapped.
@@ -40,6 +42,9 @@ class RemindersPage extends StatefulWidget {
   /// Reference time for status pills; defaults to [DateTime.now].
   final DateTime Function()? clock;
 
+  /// Foreground FCM payloads; a `reminder_due` push refreshes the list.
+  final Stream<PushMessageData>? foregroundMessages;
+
   @override
   State<RemindersPage> createState() => _RemindersPageState();
 }
@@ -50,6 +55,7 @@ class _RemindersPageState extends State<RemindersPage>
 
   final _scrollController = ScrollController();
   Timer? _ticker;
+  StreamSubscription<PushMessageData>? _foregroundSubscription;
 
   DateTime _now() => (widget.clock ?? DateTime.now)();
 
@@ -58,14 +64,32 @@ class _RemindersPageState extends State<RemindersPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = Timer.periodic(_tickInterval, _onTick);
+    _foregroundSubscription = widget.foregroundMessages?.listen(
+      _onForegroundMessage,
+      onError: (Object _, StackTrace _) {},
+    );
     _scrollController.addListener(_onScroll);
     context.read<RemindersCubit>().load();
+    unawaited(context.read<RemindersCubit>().resyncScheduledReminders());
+  }
+
+  @override
+  void didUpdateWidget(covariant RemindersPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.foregroundMessages != widget.foregroundMessages) {
+      unawaited(_foregroundSubscription?.cancel());
+      _foregroundSubscription = widget.foregroundMessages?.listen(
+        _onForegroundMessage,
+        onError: (Object _, StackTrace _) {},
+      );
+    }
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_foregroundSubscription?.cancel());
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
@@ -80,19 +104,29 @@ class _RemindersPageState extends State<RemindersPage>
     unawaited(cubit.refreshSilently());
   }
 
+  void _onForegroundMessage(PushMessageData message) {
+    if (!mounted || message.data['type'] != 'reminder_due') return;
+    setState(() {});
+    unawaited(context.read<RemindersCubit>().refreshSilently());
+  }
+
   void _onTick(Timer timer) {
     if (!mounted) return;
     final cubit = context.read<RemindersCubit>();
     final state = cubit.state;
     final now = _now();
     setState(() {});
-    if (state is RemindersLoaded &&
-        state.status == ReminderStatus.upcoming &&
+    final shouldRefresh =
+        state is RemindersLoaded &&
+        state.status == cubit.status &&
         !state.loadingMore &&
-        state.items.any(
-          (reminder) =>
-              !reminder.sent && !reminder.remindAt.toUtc().isAfter(now.toUtc()),
-        )) {
+        (state.status == ReminderStatus.past ||
+            state.items.any(
+              (reminder) =>
+                  !reminder.sent &&
+                  !reminder.remindAt.toUtc().isAfter(now.toUtc()),
+            ));
+    if (shouldRefresh) {
       unawaited(cubit.refreshSilently());
     }
   }

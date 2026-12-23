@@ -1,4 +1,5 @@
 import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/features/reminders/data/reminder_scheduler.dart';
 import 'package:aqdy/features/reminders/domain/entities/contract_summary.dart';
 import 'package:aqdy/features/reminders/domain/entities/key_date.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
@@ -10,12 +11,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Drives the create/edit reminder modal.
 ///
-/// Create starts on local today at 09:00 and loads the contracts for the
-/// dropdown. Edit prefills the reminder, locks its contract and loads that
-/// contract's key-date suggestions. Submits always send UTC times.
+/// Create starts at the next local 09:00 that is still in the future and
+/// loads the contracts for the dropdown. Edit prefills the reminder, locks its
+/// contract and loads that contract's key-date suggestions. Submits always
+/// send UTC times.
 class ReminderFormCubit extends Cubit<ReminderFormState> {
   ReminderFormCubit(
     this._repository, {
+    this._scheduler,
     Reminder? initial,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
@@ -23,6 +26,7 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
        super(_initialState(initial, clock ?? DateTime.now));
 
   final RemindersRepository _repository;
+  final ReminderScheduler? _scheduler;
   final DateTime Function() _clock;
   final Reminder? _original;
 
@@ -42,10 +46,14 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
       );
     }
     final now = clock();
+    var scheduledAt = DateTime(now.year, now.month, now.day, 9);
+    if (!scheduledAt.isAfter(now)) {
+      scheduledAt = DateTime(now.year, now.month, now.day + 1, 9);
+    }
     return ReminderFormState(
       mode: ReminderFormMode.create,
       name: '',
-      scheduledAt: DateTime(now.year, now.month, now.day, 9),
+      scheduledAt: scheduledAt,
     );
   }
 
@@ -118,6 +126,8 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
           current.hour,
           current.minute,
           current.second,
+          current.millisecond,
+          current.microsecond,
         ),
         nameError: null,
         dateTimeError: null,
@@ -137,6 +147,8 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
           current.hour,
           current.minute,
           current.second,
+          current.millisecond,
+          current.microsecond,
         ),
         dateTimeError: null,
         submitError: null,
@@ -146,6 +158,9 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
 
   void setTime({required int hour, required int minute}) {
     final current = state.scheduledAt;
+    // Re-picking the same displayed minute (the picker has no seconds) must
+    // not silently drop the reminder's existing seconds/fraction.
+    final sameMinute = current.hour == hour && current.minute == minute;
     _emit(
       state.copyWith(
         scheduledAt: DateTime(
@@ -154,6 +169,9 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
           current.day,
           hour,
           minute,
+          sameMinute ? current.second : 0,
+          sameMinute ? current.millisecond : 0,
+          sameMinute ? current.microsecond : 0,
         ),
         dateTimeError: null,
         submitError: null,
@@ -222,7 +240,24 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
         reminderId: original.reminderId,
         update: update,
       );
-      _handleResult(result);
+      if (isClosed) return;
+      if (result is Success<Reminder>) {
+        final updated = result.value;
+        await _scheduler?.cancel(original.reminderId);
+        await _scheduler?.schedule(updated);
+        if (isClosed) return;
+        _emit(
+          state.copyWith(submitting: false, submitted: true, submitError: null),
+        );
+      } else {
+        final failure = (result as ResultFailure<Reminder>).failure;
+        _emit(
+          state.copyWith(
+            submitting: false,
+            submitError: remindersErrorOf(failure),
+          ),
+        );
+      }
       return;
     }
 
@@ -231,7 +266,23 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
       chatId: current.selectedChatId!,
       remindAt: current.scheduledAt.toUtc(),
     );
-    _handleResult(result);
+    if (isClosed) return;
+    if (result is Success<Reminder>) {
+      final created = result.value;
+      await _scheduler?.schedule(created);
+      if (isClosed) return;
+      _emit(
+        state.copyWith(submitting: false, submitted: true, submitError: null),
+      );
+    } else {
+      final failure = (result as ResultFailure<Reminder>).failure;
+      _emit(
+        state.copyWith(
+          submitting: false,
+          submitError: remindersErrorOf(failure),
+        ),
+      );
+    }
   }
 
   Future<void> _loadSuggestions(String chatId) async {
@@ -254,25 +305,6 @@ class ReminderFormCubit extends Cubit<ReminderFormState> {
       },
       failure: (_) {
         _emit(state.copyWith(suggestions: const [], suggestionsLoading: false));
-      },
-    );
-  }
-
-  void _handleResult(Result<Reminder> result) {
-    if (isClosed) return;
-    result.when(
-      success: (_) {
-        _emit(
-          state.copyWith(submitting: false, submitted: true, submitError: null),
-        );
-      },
-      failure: (failure) {
-        _emit(
-          state.copyWith(
-            submitting: false,
-            submitError: remindersErrorOf(failure),
-          ),
-        );
       },
     );
   }

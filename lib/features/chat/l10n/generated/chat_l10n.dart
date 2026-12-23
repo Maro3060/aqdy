@@ -377,8 +377,20 @@ abstract class ChatL10n {
   /// Error card text for code rate_limited.
   ///
   /// In en, this message translates to:
-  /// **'Too many requests. Try again shortly'**
+  /// **'The AI is busy right now (Gemini free tier per-minute limit). Try again in a minute'**
   String get errorRateLimited;
+
+  /// Error card text for code quota_exhausted when the reset time is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Aqdy\'s free AI limit for today (Gemini free tier) is used up. It resets in a few hours. Try again then'**
+  String get errorQuotaExhausted;
+
+  /// Error card text for code quota_exhausted; time is the local reset time, e.g. 10:00 AM.
+  ///
+  /// In en, this message translates to:
+  /// **'Aqdy\'s free AI limit for today (Gemini free tier) is used up. It resets at {time}. Try again then'**
+  String errorQuotaExhaustedAt(String time);
 
   /// Error card text for code internal.
   ///

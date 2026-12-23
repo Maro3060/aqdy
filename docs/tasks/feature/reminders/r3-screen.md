@@ -35,9 +35,10 @@ uncommitted changes (`.metadata`, `analysis_options.yaml`, `pubspec.lock`, `web/
   - Delete confirmation dialog before deleting.
   - Modal (create/edit): title + close; Reminder name; Select contract (active dropdown in create;
     read-only field in edit because PATCH accepts only `name` and `remind_at`); suggestions chips from the
-    chosen contract's `key_dates` (prefill name + date, keep time); Date and Time side-by-side fields
-    (date picker, time picker; default local date today + 09:00); gradient "Create reminder" / "Save";
-    Cancel.
+    chosen contract's `key_dates` (prefill name + date, keep time; invalid dates are skipped without
+    hiding the other suggestions); Date and Time side-by-side fields (date picker, time picker; default
+    is the next future local 09:00, so tomorrow 09:00 when today's 09:00 has passed); gradient
+    "Create reminder" / "Save"; Cancel. The contract dropdown loads all pages from `GET /v1/chats`.
   - Both themes and EN/AR (RTL-safe directional widgets), theme colors/text styles only.
 - Skipped (from the Skip list and "Differences on every screen"): "Legal Deadlines" heading block
   ("3 Active", subtitle, bell), third "Expired" tab, priority/type pills, info note, done and snooze

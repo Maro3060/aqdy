@@ -1,5 +1,11 @@
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
+import 'package:aqdy/features/reminders/domain/entities/reminder_page.dart';
 import 'package:aqdy/features/reminders/domain/reminders_failure.dart';
+
+import 'dart:io' show Platform;
+import 'dart:async';
+
+import 'package:aqdy/features/reminders/data/reminder_scheduler.dart';
 import 'package:aqdy/features/reminders/domain/repositories/reminders_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -66,9 +72,13 @@ final class RemindersLoadFailure extends RemindersState {
 }
 
 class RemindersCubit extends Cubit<RemindersState> {
-  RemindersCubit(this._repository) : super(const RemindersInitial());
+  RemindersCubit(this._repository, [this._scheduler, bool? isIos])
+    : _isIos = isIos ?? Platform.isIOS,
+      super(const RemindersInitial());
 
   final RemindersRepository _repository;
+  final ReminderScheduler? _scheduler;
+  final bool _isIos;
 
   ReminderStatus _status = ReminderStatus.upcoming;
 
@@ -201,7 +211,41 @@ class RemindersCubit extends Cubit<RemindersState> {
     );
   }
 
-  /// Deletes a reminder and removes it from the loaded list on success.
+  /// Reloads every upcoming reminder from the API, cancels all scheduled
+  /// reminder notifications, then reschedules them in order.
+  Future<void> resyncScheduledReminders() async {
+    final scheduler = _scheduler;
+    if (scheduler == null) return;
+
+    final reminders = <Reminder>[];
+    String? cursor;
+    while (true) {
+      final result = await _repository.getReminders(
+        status: ReminderStatus.upcoming,
+        cursor: cursor,
+      );
+      if (isClosed) return;
+      final page = result.when<ReminderPage?>(
+        success: (value) => value,
+        failure: (_) => null,
+      );
+      if (page == null) return;
+      reminders.addAll(page.items);
+      if (page.nextCursor == null) break;
+      cursor = page.nextCursor;
+    }
+
+    await scheduler.cancelAll();
+    final toSchedule = _isIos
+        ? (List<Reminder>.of(reminders)
+          ..sort((a, b) => a.remindAt.compareTo(b.remindAt)))
+          .take(60)
+          .toList()
+        : reminders;
+    for (final reminder in toSchedule) {
+      await scheduler.schedule(reminder);
+    }
+  }
   ///
   /// Returns the mapped error on failure; the loaded items stay untouched.
   Future<RemindersError?> deleteReminder(String reminderId) async {
@@ -209,6 +253,7 @@ class RemindersCubit extends Cubit<RemindersState> {
     if (isClosed) return null;
     return result.when<RemindersError?>(
       success: (_) {
+        unawaited(_scheduler?.cancel(reminderId));
         final current = state;
         if (current is RemindersLoaded) {
           emit(

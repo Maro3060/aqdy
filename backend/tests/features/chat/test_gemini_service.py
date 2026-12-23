@@ -372,3 +372,42 @@ def test_analyze_contract_429_does_not_retry(monkeypatch, tmp_path, caplog):
     assert mock_client.models.generate_content.call_count == 1
     assert "429" in caplog.text
     assert "SECRET_QUOTA_MSG" not in caplog.text
+
+
+def _quota_error(quota_id: str):
+    import httpx
+    from google.genai import errors as genai_errors
+
+    body = {"error": {"code": 429, "message": "m", "status": "RESOURCE_EXHAUSTED", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": quota_id}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "32782s"},
+    ]}}
+    return genai_errors.ClientError(429, httpx.Response(429, json=body))
+
+
+def test_is_daily_quota_true_for_per_day_quota():
+    from app.features.chat.gemini_service import is_daily_quota
+
+    assert is_daily_quota(_quota_error("GenerateRequestsPerDayPerProjectPerModel-FreeTier"))
+
+
+def test_is_daily_quota_false_for_per_minute_quota_and_other_errors():
+    from app.features.chat.gemini_service import is_daily_quota
+
+    assert not is_daily_quota(_quota_error("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"))
+    assert not is_daily_quota(ValueError("x"))
+
+
+def test_next_quota_reset_is_next_pacific_midnight():
+    from datetime import datetime, timezone
+
+    from app.features.chat.gemini_service import next_quota_reset
+
+    # Winter (PST, UTC-8) and summer (PDT, UTC-7).
+    assert next_quota_reset(datetime(2026, 12, 20, 22, 53, tzinfo=timezone.utc)) == datetime(
+        2026, 12, 21, 8, 0, tzinfo=timezone.utc)
+    assert next_quota_reset(datetime(2026, 7, 1, 12, 0, tzinfo=timezone.utc)) == datetime(
+        2026, 7, 2, 7, 0, tzinfo=timezone.utc)
+    # Naive times are UTC (as in some tests); just after midnight PT waits a full day.
+    assert next_quota_reset(datetime(2026, 12, 21, 8, 1)) == datetime(2026, 12, 22, 8, 0, tzinfo=timezone.utc)

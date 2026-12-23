@@ -45,7 +45,7 @@ def _parse_name(value: object) -> str:
     if not isinstance(value, str):
         raise ApiError(400, "validation_failed", "name must be a string")
     stripped = value.strip()
-    if not stripped or len(value) > MAX_NAME_LENGTH:
+    if not stripped or len(stripped) > MAX_NAME_LENGTH:
         raise ApiError(
             400, "validation_failed", f"name must be 1-{MAX_NAME_LENGTH} characters"
         )
@@ -96,7 +96,12 @@ def _decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         padding = "=" * (-len(cursor) % 4)
         raw = base64.urlsafe_b64decode((cursor + padding).encode("ascii"))
         data = json.loads(raw.decode("utf-8"))
-        if not isinstance(data, dict) or set(data.keys()) != {"t", "id"}:
+        if (
+            not isinstance(data, dict)
+            or set(data.keys()) != {"t", "id"}
+            or not isinstance(data["t"], str)
+            or not isinstance(data["id"], str)
+        ):
             raise ValueError("invalid cursor payload")
         remind_at = datetime.fromisoformat(data["t"])
         if remind_at.tzinfo is None or remind_at.utcoffset() is None:
@@ -137,8 +142,9 @@ def list_reminders(
         .join(Chat, Chat.id == Reminder.chat_id)
         .where(Reminder.user_id == user_id)
     )
+    now = datetime.now(timezone.utc)
     if resolved_status == "upcoming":
-        stmt = stmt.where(Reminder.sent.is_(False))
+        stmt = stmt.where(Reminder.remind_at > now)
         if cursor_pair is not None:
             cursor_at, cursor_id = cursor_pair
             stmt = stmt.where(
@@ -149,7 +155,7 @@ def list_reminders(
             )
         stmt = stmt.order_by(Reminder.remind_at.asc(), Reminder.id.asc())
     else:
-        stmt = stmt.where(Reminder.sent.is_(True))
+        stmt = stmt.where(Reminder.remind_at <= now)
         if cursor_pair is not None:
             cursor_at, cursor_id = cursor_pair
             stmt = stmt.where(

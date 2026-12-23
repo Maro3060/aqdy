@@ -25,6 +25,7 @@ sealed class ChatState extends Equatable {
     this.isExportingPdf = false,
     this.composerIssue,
     this.errorCode,
+    this.quotaResetAt,
   });
 
   /// The open chat, or null before the first message succeeds.
@@ -53,6 +54,10 @@ sealed class ChatState extends Equatable {
   /// Error of the last open, send, job or export, shown as a card.
   final ChatErrorCode? errorCode;
 
+  /// When the Gemini quota resets, for a [ChatErrorCode.quotaExhausted] error.
+  final DateTime? quotaResetAt;
+
+  /// Setting [errorCode] without [quotaResetAt] clears the reset time.
   ChatConversationState copyWith({
     String? chatId,
     String? title,
@@ -63,6 +68,7 @@ sealed class ChatState extends Equatable {
     bool? isExportingPdf,
     Object? composerIssue = _unset,
     Object? errorCode = _unset,
+    Object? quotaResetAt = _unset,
   }) {
     return ChatConversationState(
       chatId: chatId ?? this.chatId,
@@ -78,6 +84,9 @@ sealed class ChatState extends Equatable {
       errorCode: identical(errorCode, _unset)
           ? this.errorCode
           : errorCode as ChatErrorCode?,
+      quotaResetAt: identical(quotaResetAt, _unset)
+          ? (identical(errorCode, _unset) ? this.quotaResetAt : null)
+          : quotaResetAt as DateTime?,
     );
   }
 
@@ -92,6 +101,7 @@ sealed class ChatState extends Equatable {
     isExportingPdf,
     composerIssue,
     errorCode,
+    quotaResetAt,
   ];
 }
 
@@ -108,5 +118,6 @@ final class ChatConversationState extends ChatState {
     super.isExportingPdf,
     super.composerIssue,
     super.errorCode,
+    super.quotaResetAt,
   });
 }

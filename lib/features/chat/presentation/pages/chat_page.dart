@@ -137,7 +137,10 @@ class _ChatPageState extends State<ChatPage> {
                           if (state.errorCode != null) ...[
                             if (state.messages.isNotEmpty)
                               const SizedBox(height: 16),
-                            ChatErrorCard(code: state.errorCode!),
+                            ChatErrorCard(
+                              code: state.errorCode!,
+                              quotaResetAt: state.quotaResetAt,
+                            ),
                           ],
                         ],
                       ),

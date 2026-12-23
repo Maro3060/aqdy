@@ -1,6 +1,8 @@
 """/v1/reminders CRUD routes against docs/api-contract.md ("Reminders")."""
 
+import base64
 from datetime import datetime, timedelta, timezone
+import json
 import logging
 import uuid
 from urllib.parse import urlencode
@@ -31,6 +33,11 @@ def _past(hours: int = 24) -> datetime:
 def _parse_utc(value: str) -> datetime:
     assert value.endswith("Z"), f"Expected UTC timestamp ending in Z, got {value!r}"
     return datetime.fromisoformat(value[:-1] + "+00:00")
+
+
+def _raw_cursor(payload: object) -> str:
+    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
 @pytest.fixture
@@ -199,9 +206,14 @@ def test_post_accepts_name_boundary_lengths(api, db):
 
     r1 = api.post(json={"name": "A", "chat_id": str(chat_id), "remind_at": _utc(_future(1))})
     r100 = api.post(json={"name": "x" * 100, "chat_id": str(chat_id), "remind_at": _utc(_future(2))})
+    padded = api.post(
+        json={"name": f"  {'y' * 100}  ", "chat_id": str(chat_id), "remind_at": _utc(_future(3))}
+    )
 
     assert r1.status_code == 201
     assert r100.status_code == 201
+    assert padded.status_code == 201
+    assert padded.get_json()["name"] == "y" * 100
 
 
 def test_post_returns_404_for_missing_chat(api, db):
@@ -428,6 +440,29 @@ def test_get_rejects_invalid_query_params(api, db, query):
     assert resp.get_json()["error"]["code"] == "validation_failed"
 
 
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"t": "2027-01-15T09:00:00+00:00", "id": 123},
+        {"t": 123, "id": str(uuid.uuid4())},
+        {"t": "2027-01-15T09:00:00+00:00"},
+        {"t": "2027-01-15T09:00:00+00:00", "id": str(uuid.uuid4()), "extra": True},
+        {"t": "2027-01-15T09:00:00", "id": str(uuid.uuid4())},
+        {"t": "not-a-date", "id": str(uuid.uuid4())},
+        {"t": "2027-01-15T09:00:00+00:00", "id": "not-a-uuid"},
+        ["not", "a", "dict"],
+    ],
+)
+def test_get_rejects_malformed_cursor_payloads(api, db, payload):
+    _seed_user(db)
+    query = urlencode({"cursor": _raw_cursor(payload)})
+
+    resp = api.get(f"/v1/reminders?{query}")
+
+    assert resp.status_code == 400
+    assert resp.get_json()["error"]["code"] == "validation_failed"
+
+
 # --- PATCH /v1/reminders/{reminder_id} ---------------------------------------------------------------
 
 
@@ -443,6 +478,17 @@ def test_patch_updates_name_only(api, db):
     body = resp.get_json()
     _assert_reminder_shape(body, name="New name", chat_id=chat_id, chat_title="Vendor NDA", sent=False)
     assert _parse_utc(body["remind_at"]) == when
+
+
+def test_patch_accepts_trimmed_name_at_length_limit(api, db):
+    _seed_user(db)
+    chat_id = _seed_chat(db, title="Lease")
+    reminder_id = _seed_reminder(db, UID, chat_id, name="Old")
+
+    resp = api.patch(f"/v1/reminders/{reminder_id}", json={"name": f"  {'z' * 100}  "})
+
+    assert resp.status_code == 200
+    assert resp.get_json()["name"] == "z" * 100
 
 
 def test_patch_changing_remind_at_on_sent_reminder_makes_it_upcoming(api, db):
@@ -602,3 +648,18 @@ def test_reminders_do_not_log_names_or_chat_titles(api, db, caplog):
 
     assert reminder_name not in caplog.text
     assert chat_title not in caplog.text
+
+def test_get_filters_by_remind_at_not_sent_flag(api, db):
+    _seed_user(db, UID)
+    chat_id = _seed_chat(db, UID, title="Lease")
+
+    past_unsent_id = _seed_reminder(db, UID, chat_id, name="Past unsent", remind_at=_past(6), sent=False)
+    future_sent_id = _seed_reminder(db, UID, chat_id, name="Future sent", remind_at=_future(12), sent=True)
+
+    upcoming = api.get("/v1/reminders?status=upcoming")
+    past = api.get("/v1/reminders?status=past")
+
+    assert upcoming.status_code == 200
+    assert past.status_code == 200
+    assert [item["reminder_id"] for item in upcoming.get_json()["items"]] == [str(future_sent_id)]
+    assert [item["reminder_id"] for item in past.get_json()["items"]] == [str(past_unsent_id)]

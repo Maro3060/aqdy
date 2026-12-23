@@ -51,8 +51,12 @@ final class FirebasePushClient implements PushClient {
   final FirebaseAuth _auth;
   final FirebaseMessaging _messaging;
   final FlutterLocalNotificationsPlugin _notifications;
-  final StreamController<Map<String, String>> _tapController =
-      StreamController.broadcast();
+  late final StreamController<Map<String, String>> _tapController =
+      StreamController.broadcast(onListen: _flushInitialTap);
+
+  /// A push tap that launched the app from a terminated state. Held until the
+  /// app subscribes to [notificationTaps], after the router is ready.
+  Map<String, String>? _initialTap;
 
   bool _initialized = false;
   int _nextNotificationId = 1;
@@ -93,6 +97,17 @@ final class FirebasePushClient implements PushClient {
         }
       },
     );
+
+    // A push tapped while the app was in the background is shown by Android/
+    // FCM itself, so its tap arrives here, not through the callback above.
+    FirebaseMessaging.onMessageOpenedApp.listen(_emitTap);
+
+    // A push that launched the app from a terminated state is delivered once,
+    // before anything listens; hold it until the app subscribes after startup.
+    final initialMessage = await _messaging.getInitialMessage();
+    if (initialMessage != null) {
+      _initialTap = _tapData(initialMessage);
+    }
 
     final android = _notifications
         .resolvePlatformSpecificImplementation<
@@ -137,9 +152,30 @@ final class FirebasePushClient implements PushClient {
     return PushMessageData(
       title: notification.title,
       body: notification.body,
-      data: {
-        for (final entry in message.data.entries) entry.key: '${entry.value}',
-      },
+      data: _tapData(message) ?? const {},
     );
+  }
+
+  /// Emits a held initial tap to the first subscriber, then forgets it.
+  void _flushInitialTap() {
+    final tap = _initialTap;
+    if (tap == null) return;
+    _initialTap = null;
+    _tapController.add(tap);
+  }
+
+  void _emitTap(RemoteMessage message) {
+    final data = _tapData(message);
+    if (data != null) {
+      _tapController.add(data);
+    }
+  }
+
+  /// Stringifies [RemoteMessage.data] for the tap stream; null when empty.
+  Map<String, String>? _tapData(RemoteMessage message) {
+    if (message.data.isEmpty) return null;
+    return {
+      for (final entry in message.data.entries) entry.key: '${entry.value}',
+    };
   }
 }

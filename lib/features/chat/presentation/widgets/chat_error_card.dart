@@ -1,19 +1,29 @@
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/l10n/generated/chat_l10n_extension.dart';
 import 'package:aqdy/features/chat/presentation/chat_messages.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Inline error card shown after the messages when a send or job fails.
 class ChatErrorCard extends StatelessWidget {
-  const ChatErrorCard({super.key, required this.code});
+  const ChatErrorCard({super.key, required this.code, this.quotaResetAt});
 
   final ChatErrorCode code;
+
+  /// Shown as a local time for [ChatErrorCode.quotaExhausted].
+  final DateTime? quotaResetAt;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = context.chatL10n;
+    final resetAt = quotaResetAt;
+    final text = code == ChatErrorCode.quotaExhausted && resetAt != null
+        ? l10n.errorQuotaExhaustedAt(
+            DateFormat.jm(l10n.localeName).format(resetAt.toLocal()),
+          )
+        : l10n.errorText(code);
 
     return Container(
       width: double.infinity,
@@ -41,7 +51,7 @@ class ChatErrorCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  l10n.errorText(code),
+                  text,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.onErrorContainer,
                     height: 1.4,

@@ -21,6 +21,15 @@
       }
     }
   },
+  "notificationReminderDueBody": "حان موعد تذكيرك \"{title}\".",
+  "@notificationReminderDueBody": {
+    "description": "Body line for reminder_due notifications with the reminder name.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "notificationFailedGeneric": "فشل التحليل",
   "@notificationFailedGeneric": {
     "description": "Generic body text for analysis_failed notifications (no title)."

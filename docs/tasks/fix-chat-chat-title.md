@@ -33,3 +33,10 @@
 ## Progress log
 - 2026-12-20: Branched `fix/chat/chat-title` from `fix/chat/follow-up-retry` (`791cd90`). Confirmed Alembic head on `origin/develop` is `b7e4d2c9f013`.
 - 2026-12-20: Added TDD tests (4 unit tests failed before impl + 2 DB assertions), changed `routes.py` to `Chat(user_id=user_id)`, updated `chat.title` in `_run_analysis` before `db.commit()`, added migration `c8f1e3a4b902_backfill_chat_titles.py`. `pytest tests/features/chat tests/core -q` → 160 passed, 8 skipped; `python -m alembic heads` → `c8f1e3a4b902 (head)`.
+
+## Follow-up: consistent title across Chat API, Reminders and History
+- `GET /v1/chats` now returns `Chat.title` instead of the latest analysis JSON's `contract_title`, so
+  History matches `GET /v1/chats/{chat_id}` and Reminders' `chat_title`. See
+  `docs/tasks/fix/chat/title-consistency.md`.
+- Migration `d4e6f8a1b203_clear_legacy_new_chat_titles.py` clears remaining legacy `"New Chat"` titles with
+  no analysis `contract_title` to `NULL`.

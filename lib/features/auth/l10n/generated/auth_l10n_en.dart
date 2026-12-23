@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'auth_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -118,8 +117,7 @@ class AuthL10nEn extends AuthL10n {
   String get errorUnknown => 'Something went wrong. Try again';
 
   @override
-  String get errorProfileNotSaved =>
-      'Your account was created, but your details were not saved. Try again';
+  String get errorProfileNotSaved => 'Your account was created, but your details were not saved. Try again';
 
   @override
   String get forgotPassword => 'Forgot password?';
@@ -128,15 +126,13 @@ class AuthL10nEn extends AuthL10n {
   String get resetPasswordTitle => 'Reset your password';
 
   @override
-  String get resetPasswordBody =>
-      'Enter your email and we will send you a link to choose a new password.';
+  String get resetPasswordBody => 'Enter your email and we will send you a link to choose a new password.';
 
   @override
   String get sendResetLink => 'Send reset link';
 
   @override
-  String get resetLinkSent =>
-      'If an account uses this email, we sent it a link to reset the password';
+  String get resetLinkSent => 'If an account uses this email, we sent it a link to reset the password';
 
   @override
   String get emailHint => 'name@example.com';
@@ -152,7 +148,4 @@ class AuthL10nEn extends AuthL10n {
 
   @override
   String get ageHint => 'e.g. 30';
-
-  @override
-  String get brandTagline => 'عقدي للذكاء القانوني';
 }

@@ -10,7 +10,7 @@ from app.core.db import session
 from app.core.errors import ApiError
 from app.features.chat.models import Analysis, Chat, Message, Job
 from app.features.chat.services import FilesService, FileValidationError, JobRunner
-from app.features.chat.gemini_service import GeminiService
+from app.features.chat.gemini_service import GeminiService, next_quota_reset
 from app.features.me.services.limits import check_and_count
 
 bp = Blueprint("chat", __name__)
@@ -147,7 +147,11 @@ def _chunks(text):
 def _ended_job_events(job):
     """Contract events for a job that ended (docs/api-contract.md, job stream)."""
     if job.status == "failed":
-        yield _sse("error", {"code": job.error_code or "internal", "message": "Job failed"})
+        error = {"code": job.error_code or "internal", "message": "Job failed"}
+        if job.error_code == "quota_exhausted":
+            reset = next_quota_reset(job.updated_at)
+            error["retry_at"] = reset.strftime("%Y-%m-%dT%H:%M:%SZ")
+        yield _sse("error", error)
         return
 
     if job.kind == "analysis":

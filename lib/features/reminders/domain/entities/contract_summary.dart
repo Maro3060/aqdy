@@ -6,7 +6,7 @@ class ContractSummary extends Equatable {
 
   final String chatId;
 
-  /// Title of the chat's latest analysis; null while it has none yet.
+  /// Current title of the chat; null while it has none yet.
   final String? title;
 
   @override

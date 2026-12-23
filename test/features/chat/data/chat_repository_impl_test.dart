@@ -326,6 +326,28 @@ void main() {
       ]);
     });
 
+    test('a quota_exhausted error carries its reset time', () async {
+      source.events = Stream.fromIterable(const [
+        SseEvent(
+          name: 'error',
+          data: {
+            'code': 'quota_exhausted',
+            'message': 'x',
+            'retry_at': '2026-12-21T08:00:00Z',
+          },
+        ),
+      ]);
+
+      final events = await repository.jobEvents('job-1').toList();
+
+      expect(events, [
+        ChatErrorEvent(
+          ChatErrorCode.quotaExhausted,
+          retryAt: DateTime.utc(2026, 12, 21, 8),
+        ),
+      ]);
+    });
+
     test('ignores unknown event names', () async {
       source.events = Stream.fromIterable(const [
         SseEvent(name: 'message', data: {'status': 'running'}),

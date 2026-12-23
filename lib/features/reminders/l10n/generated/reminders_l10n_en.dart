@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'reminders_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -78,7 +79,8 @@ class RemindersL10nEn extends RemindersL10n {
   String get deleteDialogTitle => 'Delete reminder?';
 
   @override
-  String get deleteDialogMessage => 'This reminder will be deleted. This cannot be undone.';
+  String get deleteDialogMessage =>
+      'This reminder will be deleted. This cannot be undone.';
 
   @override
   String get cancelButton => 'Cancel';
@@ -154,4 +156,7 @@ class RemindersL10nEn extends RemindersL10n {
 
   @override
   String get loadingLabel => 'Loading reminders';
+
+  @override
+  String get notificationTitle => 'Reminder';
 }

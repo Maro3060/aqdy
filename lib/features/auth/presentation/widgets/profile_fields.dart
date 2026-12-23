@@ -52,6 +52,7 @@ class ProfileFields extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
+              flex: 9,
               child: LabeledField(
                 label: l10n.ageLabel,
                 child: AppTextField(
@@ -68,21 +69,24 @@ class ProfileFields extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
+              flex: 11,
               child: LabeledField(
                 label: l10n.genderLabel,
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                child: Row(
                   children: [
                     for (final (value, label) in [
                       (Gender.male, l10n.genderMale),
                       (Gender.female, l10n.genderFemale),
-                    ])
-                      _GenderChip(
-                        label: label,
-                        selected: gender == value,
-                        onSelected: () => onGenderChanged(value),
+                    ]) ...[
+                      if (value != Gender.male) const SizedBox(width: 6),
+                      Expanded(
+                        child: _GenderChip(
+                          label: label,
+                          selected: gender == value,
+                          onSelected: () => onGenderChanged(value),
+                        ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -104,13 +108,17 @@ class ProfileFields extends StatelessWidget {
   }
 }
 
-/// Stadium choice chip with a radio mark, as in the gender-chips frame.
+/// Choice with a radio mark, shaped and sized like the age field beside it
+/// (gender-chips frame).
 class _GenderChip extends StatelessWidget {
   const _GenderChip({
     required this.label,
     required this.selected,
     required this.onSelected,
   });
+
+  /// Height of an [AppTextField] with one line of body text.
+  static const double height = 60;
 
   final String label;
   final bool selected;
@@ -120,25 +128,55 @@ class _GenderChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return ChoiceChip(
-      label: Text(label),
-      labelStyle: theme.textTheme.labelMedium,
-      labelPadding: const EdgeInsetsDirectional.only(start: 2, end: 4),
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
-      visualDensity: VisualDensity.compact,
-      selected: selected,
-      showCheckmark: false,
-      avatar: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-        size: 16,
-        color: selected ? colors.primary : colors.onSurfaceVariant,
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(
+        color: selected ? colors.primary : colors.outlineVariant,
+        width: selected ? 1.5 : 1,
       ),
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? colors.primary : colors.outlineVariant,
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: selected
+            ? colors.primary.withValues(alpha: 0.08)
+            : colors.surfaceContainerLow,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onSelected,
+          customBorder: shape,
+          child: SizedBox(
+            height: height,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 16,
+                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: selected ? colors.primary : colors.onSurface,
+                      fontWeight: selected ? FontWeight.w700 : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      onSelected: (_) => onSelected(),
     );
   }
 }

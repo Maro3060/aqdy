@@ -1,4 +1,5 @@
 import 'package:aqdy/core/error/result.dart';
+import 'package:aqdy/features/reminders/data/reminder_scheduler.dart';
 import 'package:aqdy/features/reminders/domain/entities/contract_summary.dart';
 import 'package:aqdy/features/reminders/domain/entities/key_date.dart';
 import 'package:aqdy/features/reminders/domain/entities/reminder.dart';
@@ -109,6 +110,33 @@ class FakeRemindersRepository implements RemindersRepository {
   Future<Result<List<KeyDate>>> getKeyDates(String chatId) async {
     keyDateCalls.add(chatId);
     return (onGetKeyDates ?? (_) => const Result.success([]))(chatId);
+  }
+}
+
+/// Records scheduler calls for cubit tests.
+class FakeReminderScheduler implements ReminderScheduler {
+  final List<Reminder> scheduled = <Reminder>[];
+  final List<String> cancelled = <String>[];
+  final List<String> events = <String>[];
+  int cancelCalls = 0;
+  int cancelAllCalls = 0;
+
+  @override
+  Future<void> schedule(Reminder reminder) async {
+    scheduled.add(reminder);
+    events.add('schedule:${reminder.reminderId}');
+  }
+
+  @override
+  Future<void> cancel(String reminderId) async {
+    cancelled.add(reminderId);
+    cancelCalls++;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+    events.add('cancelAll');
   }
 }
 

@@ -10,11 +10,13 @@ import '../../helpers/fakes.dart';
 
 void main() {
   late FakeRemindersRepository repository;
+  late FakeReminderScheduler scheduler;
   late RemindersCubit cubit;
 
   setUp(() {
     repository = FakeRemindersRepository();
-    cubit = RemindersCubit(repository);
+    scheduler = FakeReminderScheduler();
+    cubit = RemindersCubit(repository, scheduler);
   });
 
   tearDown(() => cubit.close());
@@ -251,6 +253,8 @@ void main() {
 
     expect(error, isNull);
     expect(repository.deleteCalls, ['r1']);
+    expect(scheduler.cancelled, ['r1']);
+    expect(scheduler.scheduled, isEmpty);
     expect(
       cubit.state,
       RemindersLoaded(
@@ -274,9 +278,41 @@ void main() {
     final error = await cubit.deleteReminder('r1');
 
     expect(error, RemindersError.network);
+    expect(scheduler.cancelled, isEmpty);
+    expect(scheduler.scheduled, isEmpty);
     expect(
       cubit.state,
       RemindersLoaded(status: ReminderStatus.upcoming, items: [item]),
     );
+  });
+
+  test('resync loads all upcoming pages, cancels all, then schedules all', () async {
+    final first = sampleReminder(id: 'r1');
+    final second = sampleReminder(id: 'r2');
+    repository.onGetReminders = (status, cursor, limit) {
+      if (cursor == null) {
+        return Result.success(
+          ReminderPage(items: [first], nextCursor: 'c2'),
+        );
+      }
+      return Result.success(ReminderPage(items: [second]));
+    };
+
+    await cubit.resyncScheduledReminders();
+
+    expect(repository.listCalls, hasLength(2));
+    expect(scheduler.cancelAllCalls, 1);
+    expect(scheduler.scheduled.map((r) => r.reminderId), ['r1', 'r2']);
+    expect(scheduler.events, ['cancelAll', 'schedule:r1', 'schedule:r2']);
+  });
+
+  test('resync does not cancel or schedule when loading fails', () async {
+    repository.onGetReminders = (_, _, _) =>
+        const Result.failure(networkRemindersFailure);
+
+    await cubit.resyncScheduledReminders();
+
+    expect(scheduler.cancelAllCalls, 0);
+    expect(scheduler.scheduled, isEmpty);
   });
 }

@@ -168,6 +168,7 @@ def list_chats():
     rows = session.execute(
         select(
             Chat.id,
+            Chat.title,
             Chat.updated_at,
             latest.c.data,
             latest.c.risk_level,
@@ -191,7 +192,7 @@ def list_chats():
         "items": [
             {
                 "chat_id": str(row.id),
-                "title": (row.data or {}).get("contract_title"),
+                "title": row.title,
                 "risk_level": row.risk_level,
                 "contract_type": row.contract_type,
                 "updated_at": _iso_utc(row.updated_at),

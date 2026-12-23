@@ -127,11 +127,17 @@ void main() {
     expect(find.text('خلال 30 دقيقة'), findsOneWidget);
   });
 
-  testWidgets('falls back to the untitled contract text', (tester) async {
-    await _pumpCard(tester, _reminder(chatTitle: null));
+  testWidgets(
+    'falls back to Untitled contract when the title is null or empty',
+    (tester) async {
+      for (final title in <String?>[null, '', '   ']) {
+        await _pumpCard(tester, _reminder(chatTitle: title));
 
-    expect(find.text('Untitled contract'), findsOneWidget);
-  });
+        expect(find.text('Untitled contract'), findsOneWidget);
+        expect(find.text('Linked contract'), findsOneWidget);
+      }
+    },
+  );
 
   testWidgets('linked contract box opens the chat', (tester) async {
     final opened = <String>[];

@@ -46,8 +46,7 @@ void main() {
     await pump(tester);
 
     expect(find.byType(AppHeader), findsOneWidget);
-    expect(find.text('Aqdy'), findsOneWidget);
-    expect(find.text('عقدي للذكاء القانوني'), findsOneWidget);
+    expect(find.text('عقدي للذكاء القانوني'), findsNothing);
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('OR CONTINUE WITH'), findsOneWidget);
     expect(find.text('Forgot password?'), findsOneWidget);
@@ -57,6 +56,23 @@ void main() {
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Sign up'), findsOneWidget);
   });
+
+  for (final language in ['en', 'ar']) {
+    testWidgets('fits a 360x700 phone screen without scrolling ($language)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2100);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      await pump(tester, language: language);
+
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(scroll.position.maxScrollExtent, 0);
+    });
+  }
 
   testWidgets('text links are drawn in the primary color', (tester) async {
     await pump(tester);

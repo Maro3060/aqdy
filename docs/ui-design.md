@@ -132,7 +132,8 @@ Frames: [`login-light.png`](ui/login-light.png), [`login-dark.png`](ui/login-dar
 Layout:
 
 1. Auth header: AQ logo tile + "Aqdy AI", EN/عربي pill.
-2. Logo tile, app name, Arabic tagline.
+2. Logo tile (the header already shows the app name; no tagline). The whole screen fits a 360x700
+   phone with no scroll.
 3. "Welcome back" (serif heading) + one-line subtitle.
 4. Email field (envelope icon), password field (lock icon, eye toggle), "Forgot password?" text link at
    the end under the password (opens a small sheet: email field + "Send reset link"; Firebase
