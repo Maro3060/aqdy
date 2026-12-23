@@ -9,6 +9,9 @@
 #   3. writes the context.<feature>L10n extension
 # Then it rebuilds the delegate registry (l10n.dart) for all generated features.
 #
+# The app-wide string set "shared" (lib/core/l10n/shared_en.arb -> SharedL10n,
+# context.sharedL10n) is handled the same way. Only devs edit it (protected).
+#
 # Everything it writes is generated. Never hand-edit it; re-run this script.
 
 set -euo pipefail
@@ -43,6 +46,7 @@ cd "$ROOT"
 FLUTTER="${FLUTTER:-flutter}"
 REGISTRY="${L10N_REGISTRY:-lib/core/l10n/l10n.dart}"
 FEATURES_DIR="lib/features"
+CORE_L10N_DIR="lib/core/l10n"
 
 CHECK_ONLY=0
 DO_CHECK=1
@@ -103,9 +107,22 @@ write_if_changed() {
   fi
 }
 
-# Every feature that has an EN template, sorted (stable output).
+# Folder holding the ARB files of a feature, or of the app-wide "shared" set.
+l10n_dir() {
+  if [ "$1" = shared ]; then echo "$CORE_L10N_DIR"; else echo "$FEATURES_DIR/$1/l10n"; fi
+}
+
+# Import path (below lib/) of a feature's generated class.
+l10n_import() {
+  echo "${2#lib/}/generated/${1}_l10n.dart"
+}
+
+# Every feature that has an EN template, sorted (stable output), plus "shared".
 all_features() {
   local d f
+  if [ -f "$CORE_L10N_DIR/shared_en.arb" ]; then
+    echo shared
+  fi
   for d in "$FEATURES_DIR"/*/; do
     [ -d "$d" ] || continue
     f="$(basename "$d")"
@@ -116,7 +133,8 @@ all_features() {
 }
 
 validate_feature() {
-  local f="$1" dir="$FEATURES_DIR/$1/l10n"
+  local f="$1" dir
+  dir="$(l10n_dir "$1")"
   [ -f "$dir/${f}_en.arb" ] || {
     echo "  [$f] missing ${f}_en.arb" >&2
     return 1
@@ -160,15 +178,16 @@ PY
 }
 
 generate_feature() {
-  local f="$1" P C out
+  local f="$1" P C out dir
   P="$(pascal "$f")"
   C="$(camel "$f")"
-  out="$FEATURES_DIR/$f/l10n/generated"
+  dir="$(l10n_dir "$f")"
+  out="$dir/generated"
   mkdir -p "$out"
 
   # shellcheck disable=SC2086  # $FLUTTER may be several words (e.g. "fvm flutter")
   $FLUTTER gen-l10n \
-    --arb-dir="$FEATURES_DIR/$f/l10n" \
+    --arb-dir="$dir" \
     --output-dir="$out" \
     --template-arb-file="${f}_en.arb" \
     --output-localization-file="${f}_l10n.dart" \
@@ -191,7 +210,7 @@ build_registry() {
   local f list=()
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    if [ -f "$FEATURES_DIR/$f/l10n/generated/${f}_l10n.dart" ]; then
+    if [ -f "$(l10n_dir "$f")/generated/${f}_l10n.dart" ]; then
       list+=("$f")
     fi
   done < <(all_features)
@@ -205,7 +224,7 @@ build_registry() {
     echo
     if [ "${#list[@]}" -gt 0 ]; then
       for f in "${list[@]}"; do
-        echo "import 'package:$PKG/features/$f/l10n/generated/${f}_l10n.dart';"
+        echo "import 'package:$PKG/$(l10n_import "$f" "$(l10n_dir "$f")")';"
       done
       echo
     fi
@@ -233,8 +252,8 @@ else
       echo "Invalid feature name: $n (use snake_case)" >&2
       exit 2
     fi
-    if [ ! -f "$FEATURES_DIR/$n/l10n/${n}_en.arb" ]; then
-      echo "Feature '$n' has no $FEATURES_DIR/$n/l10n/${n}_en.arb" >&2
+    if [ ! -f "$(l10n_dir "$n")/${n}_en.arb" ]; then
+      echo "Feature '$n' has no $(l10n_dir "$n")/${n}_en.arb" >&2
       exit 2
     fi
     TARGETS+=("$n")

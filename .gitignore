@@ -48,3 +48,10 @@ app.*.map.json
 .widget_preview/
 
 .env*
+!.env.example
+
+# Firebase config: real files are shared privately, never committed
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+*firebase-adminsdk*.json

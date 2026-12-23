@@ -14,6 +14,15 @@ Files I expect to create/edit (must all be inside `lib/features/<feature>/`, `te
 
 Out of scope (explicitly not touching): <anything tempting but outside the task>
 
+## UI reference
+
+Only for tasks that build or change a screen or widget (otherwise write "None"). From `docs/ui-design.md`:
+
+- Section: <e.g. "Remind me">
+- Frames looked at: <e.g. `docs/ui/reminders-light-with-drawer.png`, `docs/ui/reminders-dark.png`>
+- Layout I will build: <short list, top to bottom>
+- Skipped (from the Skip list and "Differences on every screen"): <short list>
+
 ## Tests to write first
 
 - [ ] <test 1: behavior it proves>

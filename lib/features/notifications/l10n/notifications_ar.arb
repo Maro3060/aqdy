@@ -1,0 +1,89 @@
+{
+  "@@locale": "ar",
+  "notificationAnalysisReady": "التحليل جاهز",
+  "@notificationAnalysisReady": {
+    "description": "Localized title line for analysis_done notifications."
+  },
+  "notificationAnalysisFailed": "فشل التحليل",
+  "@notificationAnalysisFailed": {
+    "description": "Localized title line for analysis_failed notifications."
+  },
+  "notificationReminderDue": "تذكير",
+  "@notificationReminderDue": {
+    "description": "Localized title line for reminder_due notifications."
+  },
+  "notificationReviewReady": "مراجعتك لـ \"{title}\" جاهزة.",
+  "@notificationReviewReady": {
+    "description": "Body line for analysis_done notifications with the contract title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationReviewReadyFallback": "مراجعتك جاهزة.",
+  "@notificationReviewReadyFallback": {
+    "description": "Body line for analysis_done notifications when the contract title is missing."
+  },
+  "notificationReminderDueBody": "حان موعد تذكيرك \"{title}\".",
+  "@notificationReminderDueBody": {
+    "description": "Body line for reminder_due notifications with the reminder name.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationReminderDueFallback": "حان موعد تذكيرك.",
+  "@notificationReminderDueFallback": {
+    "description": "Body line for reminder_due notifications when the reminder name is missing."
+  },
+  "notificationFailedGeneric": "افتح المحادثة وحاول مرة أخرى.",
+  "@notificationFailedGeneric": {
+    "description": "Body line for analysis_failed notifications, inviting the user to retry in the chat."
+  },
+  "navNotificationsLabel": "الإشعارات",
+  "@navNotificationsLabel": {
+    "description": "Notifications screen title and drawer nav item label."
+  },
+  "markAllRead": "تحديد الكل كمقروء",
+  "@markAllRead": {
+    "description": "Button above the notifications list that marks every notification as read."
+  },
+  "filterAll": "الكل",
+  "@filterAll": {
+    "description": "Notifications filter chip showing every notification type."
+  },
+  "filterAnalyses": "التحليلات",
+  "@filterAnalyses": {
+    "description": "Notifications filter chip showing analysis notifications only."
+  },
+  "filterReminders": "التذكيرات",
+  "@filterReminders": {
+    "description": "Notifications filter chip showing reminder notifications only."
+  },
+  "groupToday": "اليوم",
+  "@groupToday": {
+    "description": "Day group label for notifications created today."
+  },
+  "groupEarlier": "سابقاً",
+  "@groupEarlier": {
+    "description": "Day group label for notifications created before today."
+  },
+  "emptyNotifications": "لا توجد إشعارات",
+  "@emptyNotifications": {
+    "description": "Notifications empty state when the feed or selected filter has no items."
+  },
+  "retry": "إعادة المحاولة",
+  "@retry": {
+    "description": "Button that retries loading notifications or the next page."
+  },
+  "errorNetwork": "لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى",
+  "@errorNetwork": {
+    "description": "Error message when notifications fail because the device is offline."
+  },
+  "errorGeneric": "حدث خطأ ما. حاول مرة أخرى",
+  "@errorGeneric": {
+    "description": "Generic error message for notifications actions."
+  }
+}
