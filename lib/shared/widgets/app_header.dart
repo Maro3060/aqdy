@@ -75,8 +75,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         )
       else if (showLanguageSwitch)
         // Auth header: brand mark instead of the menu (no drawer there).
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+        ClipOval(
           child: Image.asset(
             'assets/brand/logo.png',
             width: 40,
