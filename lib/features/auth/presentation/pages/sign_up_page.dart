@@ -46,68 +46,78 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.authL10n;
-    return BlocConsumer<SignUpCubit, AuthFormState>(
-      listener: (context, state) {
-        if (state is AuthFormSuccess) widget.onSignedIn(state.outcome);
+    // Sign up replaces login in the router, so without this the system back
+    // button would leave the app.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) widget.onGoToLogin();
       },
-      builder: (context, state) {
-        final cubit = context.read<SignUpCubit>();
-        final busy = state.isSubmitting;
-        void submit() => cubit.submit(
-          fullName: _name.text,
-          gender: _gender,
-          age: _age.text,
-          email: _email.text,
-          password: _password.text,
-          locale: Localizations.localeOf(context).languageCode,
-        );
+      child: BlocConsumer<SignUpCubit, AuthFormState>(
+        listener: (context, state) {
+          if (state is AuthFormSuccess) widget.onSignedIn(state.outcome);
+        },
+        builder: (context, state) {
+          final cubit = context.read<SignUpCubit>();
+          final busy = state.isSubmitting;
+          void submit() => cubit.submit(
+            fullName: _name.text,
+            gender: _gender,
+            age: _age.text,
+            email: _email.text,
+            password: _password.text,
+            locale: Localizations.localeOf(context).languageCode,
+          );
 
-        return AuthFormLayout(
-          title: l10n.signUpTitle,
-          subtitle: l10n.signUpSubtitle,
-          busy: busy,
-          inCard: true,
-          children: [
-            ProfileFields(
-              nameController: _name,
-              ageController: _age,
-              gender: _gender,
-              onGenderChanged: (gender) => setState(() => _gender = gender),
-              state: state,
-            ),
-            const SizedBox(height: 16),
-            EmailField(
-              controller: _email,
-              errorText: l10n.fieldErrorText(state.fieldError(AuthField.email)),
-            ),
-            const SizedBox(height: 16),
-            PasswordField(
-              controller: _password,
-              isNewPassword: true,
-              errorText: l10n.fieldErrorText(
-                state.fieldError(AuthField.password),
+          return AuthFormLayout(
+            title: l10n.signUpTitle,
+            subtitle: l10n.signUpSubtitle,
+            busy: busy,
+            inCard: true,
+            children: [
+              ProfileFields(
+                nameController: _name,
+                ageController: _age,
+                gender: _gender,
+                onGenderChanged: (gender) => setState(() => _gender = gender),
+                state: state,
               ),
-              onSubmitted: busy ? null : (_) => submit(),
-            ),
-            AuthErrorText(l10n.errorText(state.formError)),
-            const SizedBox(height: 24),
-            AppPrimaryButton(
-              label: l10n.createAccountButton,
-              onPressed: busy ? null : submit,
-            ),
-            const OrDivider(),
-            GoogleButton(
-              label: l10n.signUpWithGoogle,
-              onPressed: busy ? null : cubit.signInWithGoogle,
-            ),
-            SwitchAuthLink(
-              prompt: l10n.haveAccountPrompt,
-              action: l10n.goToLogin,
-              onTap: widget.onGoToLogin,
-            ),
-          ],
-        );
-      },
+              const SizedBox(height: 16),
+              EmailField(
+                controller: _email,
+                errorText: l10n.fieldErrorText(
+                  state.fieldError(AuthField.email),
+                ),
+              ),
+              const SizedBox(height: 16),
+              PasswordField(
+                controller: _password,
+                isNewPassword: true,
+                errorText: l10n.fieldErrorText(
+                  state.fieldError(AuthField.password),
+                ),
+                onSubmitted: busy ? null : (_) => submit(),
+              ),
+              AuthErrorText(l10n.errorText(state.formError)),
+              const SizedBox(height: 24),
+              AppPrimaryButton(
+                label: l10n.createAccountButton,
+                onPressed: busy ? null : submit,
+              ),
+              const OrDivider(),
+              GoogleButton(
+                label: l10n.signUpWithGoogle,
+                onPressed: busy ? null : cubit.signInWithGoogle,
+              ),
+              SwitchAuthLink(
+                prompt: l10n.haveAccountPrompt,
+                action: l10n.goToLogin,
+                onTap: widget.onGoToLogin,
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
