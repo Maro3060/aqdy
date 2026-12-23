@@ -1,21 +1,15 @@
-<p align="center">
-  <img src="docs/ui/logo.png" alt="Aqdy logo" width="120" />
-</p>
+![Aqdy logo](docs/ui/logo.png)
 
-<h1 align="center">Aqdy (عقدي)</h1>
+# Aqdy (عقدي)
 
-<p align="center">
-  An AI-powered mobile legal assistant that reviews contracts, explains them in plain language,
-  and flags scams, exploitation, and unfair clauses.
-</p>
+An AI-powered mobile legal assistant that reviews contracts, explains them in plain language,
+and flags scams, exploitation, and unfair clauses.
 
-<p align="center">
-  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white" />
-  <img alt="Flask" src="https://img.shields.io/badge/Flask-Python%203.12%2B-000000?logo=flask&logoColor=white" />
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS-3DDC84" />
-  <img alt="Languages" src="https://img.shields.io/badge/languages-English%20%7C%20Arabic-blue" />
-  <img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-green" />
-</p>
+![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-Python%203.12%2B-000000?logo=flask&logoColor=white)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-3DDC84)
+![Languages](https://img.shields.io/badge/languages-English%20%7C%20Arabic-blue)
+![License](https://img.shields.io/badge/license-GPL--2.0-green)
 
 ## Overview
 
