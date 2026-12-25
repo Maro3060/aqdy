@@ -9,8 +9,6 @@ and flags scams, exploitation, and unfair clauses.
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Arabic-blue)
 ![License](https://img.shields.io/badge/license-GPL--2.0-green)
 
-> **Note:** This app was a project for us to work on and to test how far we could get.
-
 ## Overview
 
 Users upload photos or PDFs of a contract. Aqdy extracts and analyzes the document with Google Gemini,
@@ -23,23 +21,17 @@ The app is fully bilingual (**English LTR** and **Arabic RTL**) and supports **l
 
 ## Features
 
-* **Contract analysis** — upload JPG, PNG, HEIC, or PDF files; get a structured analysis with risk level,
+* **Contract analysis**: upload JPG, PNG, HEIC, or PDF files; get a structured analysis with risk level,
   flagged clauses (with short quotes), key dates, summary, and a plain-language explanation.
-* **Streaming results** — analysis parts appear progressively as they are generated over Server-Sent Events.
-* **Follow-up questions** — ask further questions about the stored analysis in the same chat.
-* **Read-only PDF export** — download a flattened PDF with no form fields or editable blocks.
-* **History** — search and filter past contracts by risk level, date, or contract type, and delete chats.
-* **Notifications** — get notified when an analysis finishes while the app is in the background.
-* **Reminders** — create, edit, and delete reminders; the phone schedules local notifications and offers
+* **Streaming results**: analysis parts appear progressively as they are generated over Server-Sent Events.
+* **Follow-up questions**: ask further questions about the stored analysis in the same chat.
+* **Read-only PDF export**: download a flattened PDF with no form fields or editable blocks.
+* **History**: search and filter past contracts by risk level, date, or contract type, and delete chats.
+* **Notifications**: get notified when an analysis finishes while the app is in the background.
+* **Reminders**: create, edit, and delete reminders; the phone schedules local notifications and offers
   key dates from the analysis as suggestions.
-* **Authentication** — email/password and Google sign-in through Firebase Authentication.
-* **Plans** — Standard and Pro tiers; payment is UI-only in v1 (no real billing).
-
-| Chat (light)                                                                                | Chat (dark)                                                                              | Chat (Arabic, RTL)                                                                          |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| <img src="docs/ui/chat-light-with-drawer.png" alt="Chat screen, light theme" width="220" /> | <img src="docs/ui/chat-dark.png" alt="Chat screen, dark theme" width="220" />            | <img src="docs/ui/chat-ar-light-with-drawer.png" alt="Chat screen in Arabic" width="220" /> |
-| **Login**                                                                                   | **Reminders**                                                                            | **Notifications**                                                                           |
-| <img src="docs/ui/login-light.png" alt="Login screen" width="220" />                        | <img src="docs/ui/reminders-light-with-drawer.png" alt="Reminders screen" width="220" /> | <img src="docs/ui/notifications-light.png" alt="Notifications screen" width="220" />        |
+* **Authentication**: email/password and Google sign-in through Firebase Authentication.
+* **Plans**: Standard and Pro tiers; payment is UI-only in v1 (no real billing).
 
 ## Tech stack
 
@@ -201,14 +193,18 @@ AI agents (Claude Code, Antigravity, Cursor, Copilot) read `AGENTS.md` through `
 
 ## Team
 
-| Contributor                                            | Area                                                                     |
-| ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| [@hh11909](https://github.com/hh11909)                 | Flutter platform lead: core groundwork, settings, subscription           |
-| [@MazenGomaa](https://github.com/MazenGomaa)           | Backend lead: Flask groundwork, auth, profile/me, PDF export, deployment |
-| [@amr0khaled](https://github.com/amr0khaled)           | Chat backend: uploads, Gemini, jobs/SSE, follow-ups                      |
-| [@Maro3060](https://github.com/Maro3060)               | Flutter chat screen                                                      |
-| [@nesmaelsayed393](https://github.com/nesmaelsayed393) | History and notifications (Flutter + Flask)                              |
-| [@8asmalaHesham](https://github.com/8asmalaHesham)     | Reminders (Flutter + Flask)                                              |
+| Contributor                                         | Area                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Mohamed Ashraf](https://github.com/hh11909)        | Flutter platform lead: core groundwork, settings, subscription           |
+| [Mazen Gomaa](https://github.com/MazenGomaa)        | Backend lead: Flask groundwork, auth, profile/me, PDF export, deployment |
+| [Amr khaled](https://github.com/amr0khaled)         | Chat backend: uploads, Gemini, jobs/SSE, follow-ups                      |
+| [Marwan Mohamed](https://github.com/Maro3060)       | Flutter chat screen                                                      |
+| [Nesma Elsayed](https://github.com/nesmaelsayed393) | History and notifications (Flutter + Flask)                              |
+| [Basmala Hesham](https://github.com/8asmalaHesham)  | Reminders (Flutter + Flask)                                              |
+
+
+
+> Done by: 4th year computers and information technology students for: Mobile programming Project Date: December 2026
 
 ## Contributing
 
